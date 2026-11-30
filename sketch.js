@@ -94,11 +94,11 @@ function setup() {
         height: 1,
         x: 0, y: 40, z: 0,
         asset: 'stoneWall',
-        repeatX: 20, repeatY: 2,
+        repeatX: 8, repeatY: 8,
         red: 255, green: 255, blue: 255
     });
     world.add(balcony);
-    applyStoneMaterial(balcony, 20, 2, false);
+    applyStoneMaterial(balcony, 8, 8, false);
 
     for (let i = 0; i < 8; i++) {
         let angle = TWO_PI / 8 * i;
@@ -111,11 +111,11 @@ function setup() {
             y: 44,
             z: sin(angle) * 8,
             asset: 'stoneWall',
-            repeatX: 1, repeatY: 3,
+            repeatX: 1, repeatY: 14,
             red: 255, green: 255, blue: 255
         });
         world.add(pillar);
-        applyStoneMaterial(pillar, 1, 3, false);
+        applyStoneMaterial(pillar, 1, 14, false);
     }
 
     let roof = new AFrameP5.Cone({
