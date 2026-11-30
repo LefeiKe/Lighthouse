@@ -93,9 +93,12 @@ function setup() {
         radius: 12,
         height: 1,
         x: 0, y: 40, z: 0,
-        red: 0, green: 0, blue: 0
+        asset: 'stoneWall',
+        repeatX: 20, repeatY: 2,
+        red: 255, green: 255, blue: 255
     });
     world.add(balcony);
+    applyStoneMaterial(balcony, 20, 2, false);
 
     for (let i = 0; i < 8; i++) {
         let angle = TWO_PI / 8 * i;
@@ -107,9 +110,12 @@ function setup() {
             x: cos(angle) * 8,
             y: 44,
             z: sin(angle) * 8,
-            red: 0, green: 0, blue: 0
+            asset: 'stoneWall',
+            repeatX: 1, repeatY: 3,
+            red: 255, green: 255, blue: 255
         });
         world.add(pillar);
+        applyStoneMaterial(pillar, 1, 3, false);
     }
 
     let roof = new AFrameP5.Cone({
@@ -117,9 +123,12 @@ function setup() {
         radiusTop: 0,
         height: 8,
         x: 0, y: 51, z: 0,
-        red: 0, green: 0, blue: 0
+        asset: 'stoneWall',
+        repeatX: 16, repeatY: 3,
+        red: 255, green: 255, blue: 255
     });
     world.add(roof);
+    applyStoneMaterial(roof, 16, 3, false);
 
     let stairs = [];
     let stepHeight = 0.25;
