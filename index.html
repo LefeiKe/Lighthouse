@@ -33,16 +33,7 @@
     background="color: #454d59"
     fog="type: linear; color: #454d59; near: 5; far: 25">
 
-        <!--
-		       The 'a-assets' container is used to load in any external artwork you may want to use as "textures" for your objects. Ensure that this element has an ID of 'VRAssets'
-
-		       Textures can be loaded by creating a new 'img' tag inside of the 'a-assets' container.
-		       When doing this you will need to make sure to give your textures a unique ID -
-		       this will be used by p5 to create new objects.
-
-		       Example:
-
-               <a-assets id="VRAssets">
+        <a-assets id="VRAssets" timeout="30000">
             <img id="nightSky" src="images/sky2.jpg">
             <img id="beach" src="images/sand_COL.jpg">
             <img id="beachNormal" src="images/sand_NRM.jpg">
@@ -54,12 +45,6 @@
             <a-asset-item id="driftwood" src="models/TreeLog008_textured.glb"></a-asset-item>
             <a-asset-item id="treeTrunk" src="models/dead_tree_trunk_02_4k.gltf/dead_tree_trunk_02_4k.gltf"></a-asset-item>
             <a-asset-item id="dryBranches" src="models/dry_branches_medium_01_4k.gltf/dry_branches_medium_01_4k.gltf"></a-asset-item>
-        </a-assets>
-		-->
-
-        <a-assets id="VRAssets">
-            <img id="nightSky" src="images/sky2.jpg">
-            <img id="beach" src="images/sand.jpg">
         </a-assets>
         
         <a-sky

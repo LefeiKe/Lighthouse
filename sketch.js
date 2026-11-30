@@ -247,7 +247,7 @@ function addModel(asset, x, z, size, rotation) {
         let mesh = model.getObject3D('mesh');
         if (!mesh) return;
         // Compute bounds in model space, before the holder's world transform.
-        mesh.updateMatrixWorld(true);
+        model.object3D.updateWorldMatrix(true, true);
         let bounds = new AFRAME.THREE.Box3();
         let inverse = model.object3D.matrixWorld.clone().invert();
         mesh.traverse(function (child) {
@@ -257,8 +257,8 @@ function addModel(asset, x, z, size, rotation) {
             bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
         });
         if (bounds.isEmpty()) return;
-        let dimensions = bounds.getSize(new THREE.Vector3());
-        let center = bounds.getCenter(new THREE.Vector3());
+        let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
+        let center = bounds.getCenter(new AFRAME.THREE.Vector3());
         let span = Math.max(dimensions.x, dimensions.z);
         if (span <= 0) return;
         let scale = size / span;
@@ -268,6 +268,9 @@ function addModel(asset, x, z, size, rotation) {
             y: -bounds.min.y * scale,
             z: -center.z * scale
         });
+    });
+    model.addEventListener('model-error', function (event) {
+        console.error('Failed to load model:', asset, event.detail);
     });
     model.setAttribute('gltf-model', '#' + asset);
     document.querySelector('#VRScene').appendChild(holder);
