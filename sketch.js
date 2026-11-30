@@ -41,7 +41,7 @@ function setup() {
     for (let zone of [[-96, -58], [-52, 100]]) {
         for (let i = 0; i < 16; i++) {
             let isRock = i < 11;
-            let assets = isRock ? ['mossRock1', 'mossRock2'] :
+            let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
                 ['driftwood', 'treeTrunk', 'dryBranches'];
             let size = isRock ? random(1.2, 3.5) : random(1.5, 4);
             for (let attempt = 0; attempt < 40; attempt++) {
@@ -50,7 +50,7 @@ function setup() {
                 if (dist(x, z, 0, 0) < 20 ||
                     dist(x, z, -90, 80) < 12) continue;
                 if (placed.some(p => dist(x, z, p.x, p.z) < 5 + size + p.size)) continue;
-                addModel(assets[i % assets.length], x, z, size, random(0, 360));
+                addModel(random(assets), x, z, size, random(0, 360));
                 placed.push({x, z, size});
                 break;
             }
