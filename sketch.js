@@ -36,11 +36,12 @@ function setup() {
     });
     world.add(ocean);
 
-    // Scatter both rock and wood models across the two terrain types.
+    // Scatter rocks on rocky ground and wood on sand.
     let placed = [];
     for (let zone of [[-96, -58], [-52, 100]]) {
-        for (let i = 0; i < 16; i++) {
-            let isRock = i < 11;
+        let isRock = zone[0] >= -55;
+        let count = isRock ? 22 : 10;
+        for (let i = 0; i < count; i++) {
             let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
                 ['driftwood', 'treeTrunk', 'deadTreeTrunk'];
             let size = isRock ? random(2.5, 5.5) : random(1.5, 4);
