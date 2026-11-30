@@ -32,9 +32,25 @@ function setup() {
         width: 1000, height: 1000,
         x: -600, y: 0, z: 0,
         rotationX: -90,
-        red: 15, green: 30, blue: 40
+        asset: 'water',
+        repeatX: 125, repeatY: 125,
+        red: 255, green: 255, blue: 255
     });
     world.add(ocean);
+
+    if (ocean.tag && typeof ocean.tag.setAttribute === 'function') {
+        ocean.tag.setAttribute('material', {
+            shader: 'standard',
+            src: '#water',
+            color: '#ffffff',
+            repeat: {x: 125, y: 125},
+            normalMap: '#waterNormal',
+            normalTextureRepeat: {x: 125, y: 125},
+            normalScale: {x: 1, y: 1},
+            roughness: 0.65,
+            metalness: 0
+        });
+    }
 
     // Scatter rocks on rocky ground and wood on sand.
     let placed = [];
