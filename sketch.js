@@ -43,7 +43,7 @@ function setup() {
             let isRock = i < 11;
             let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
                 ['driftwood', 'treeTrunk', 'dryBranches'];
-            let size = isRock ? random(1.2, 3.5) : random(1.5, 4);
+            let size = isRock ? random(2.5, 5.5) : random(1.5, 4);
             for (let attempt = 0; attempt < 40; attempt++) {
                 let x = random(zone[0], zone[1]);
                 let z = random(-120, 140);
@@ -224,7 +224,8 @@ function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
     plane.setAttribute('rotation', {x: -90, y: 0, z: yaw});
     plane.setAttribute('width', width);
     plane.setAttribute('height', height);
-    let repeat = {x: width / 5, y: height / 5};
+    let tileSize = asset === 'rockGround' ? 2 : 5;
+    let repeat = {x: width / tileSize, y: height / tileSize};
     let material = {src: '#' + asset, repeat: repeat, roughness: 1, metalness: 0};
     if (normalAsset) {
         material.normalMap = '#' + normalAsset;
@@ -265,7 +266,7 @@ function addModel(asset, x, z, size, rotation) {
         model.setAttribute('scale', {x: scale, y: scale, z: scale});
         model.setAttribute('position', {
             x: -center.x * scale,
-            y: -bounds.min.y * scale,
+            y: -bounds.min.y * scale - (asset.startsWith('mossRock') ? dimensions.y * scale * 0.15 : 0),
             z: -center.z * scale
         });
     });
