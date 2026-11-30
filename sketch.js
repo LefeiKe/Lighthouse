@@ -150,14 +150,14 @@ function setup() {
 
             rotationY: -degrees(angle),
 
-            asset: 'stoneWall',
+            asset: 'innerBrick',
             repeatX: 2, repeatY: 1,
             red: 180, green: 180, blue: 180,
             solid: true
         });
 
         world.add(step);
-        applyStoneMaterial(step, 2, 1, false);
+
         stairs.push(step);
     }
 
@@ -181,14 +181,14 @@ function setup() {
             x: 0,
             y: y - floorThickness / 2,
             z: 0,
-            asset: 'stoneWall',
+            asset: 'innerBrick',
             repeatX: 8, repeatY: 8,
             red: 180, green: 180, blue: 180,
             segmentsRadial: 128
         });
 
         world.add(floor);
-        applyStoneMaterial(floor, 8, 8, false);
+
         floors.push(floor);
     }
 
