@@ -42,7 +42,7 @@ function setup() {
         for (let i = 0; i < 16; i++) {
             let isRock = i < 11;
             let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
-                ['driftwood', 'treeTrunk', 'dryBranches'];
+                ['driftwood', 'treeTrunk', 'deadTreeTrunk'];
             let size = isRock ? random(2.5, 5.5) : random(1.5, 4);
             for (let attempt = 0; attempt < 40; attempt++) {
                 let x = random(zone[0], zone[1]);
