@@ -38,8 +38,9 @@
             <img id="beach" src="images/sand_COL.jpg">
             <img id="beachNormal" src="images/sand_NRM.jpg">
             <img id="rockGround" src="images/grayrocks.jpg">
-            <img id="stoneWall" src="images/stonewall.jpg">
-            <img id="stoneFloor" src="images/stonewall2.jpg">
+            <img id="stoneWall" src="images/stone_wall_diff_4k.jpg">
+            <img id="stoneNormal" src="images/stone_wall_nor_gl_2k.png">
+            <img id="stoneRoughness" src="images/stone_wall_rough_2k.png">
             <a-asset-item id="mossRock01" src="models/rock_moss_set_01_4k.gltf/rock_01.gltf"></a-asset-item>
             <a-asset-item id="mossRock02" src="models/rock_moss_set_01_4k.gltf/rock_02.gltf"></a-asset-item>
             <a-asset-item id="mossRock03" src="models/rock_moss_set_01_4k.gltf/rock_03.gltf"></a-asset-item>
@@ -58,6 +59,9 @@
             <a-asset-item id="deadTreeTrunk" src="models/dead_tree_trunk_4k.gltf/dead_tree_trunk_4k.gltf"></a-asset-item>
         </a-assets>
         
+        <a-entity light="type: ambient; color: #aab5cb; intensity: 0.65"></a-entity>
+        <a-entity light="type: directional; color: #e0e8ff; intensity: 1.2" position="-30 45 20"></a-entity>
+
         <a-sky
             src="#nightSky"
             material="shader: flat; fog: false; color: #788391">

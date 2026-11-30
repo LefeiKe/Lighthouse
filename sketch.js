@@ -72,6 +72,7 @@ function setup() {
         thetaLength: 340
     });
     world.add(towerBase);
+    applyStoneMaterial(towerBase, 20, 1, true);
     
     let tower = new AFrameP5.Cone({
         radiusBottom: 11.7,
@@ -86,6 +87,7 @@ function setup() {
         segmentsRadial: 128
     });
     world.add(tower);
+    applyStoneMaterial(tower, 20, 9, true);
 
     let balcony = new AFrameP5.Cylinder({
         radius: 12,
@@ -148,13 +150,14 @@ function setup() {
 
             rotationY: -degrees(angle),
 
-            asset: 'stoneFloor',
+            asset: 'stoneWall',
             repeatX: 2, repeatY: 1,
             red: 180, green: 180, blue: 180,
             solid: true
         });
 
         world.add(step);
+        applyStoneMaterial(step, 2, 1, false);
         stairs.push(step);
     }
 
@@ -178,13 +181,14 @@ function setup() {
             x: 0,
             y: y - floorThickness / 2,
             z: 0,
-            asset: 'stoneFloor',
+            asset: 'stoneWall',
             repeatX: 8, repeatY: 8,
             red: 180, green: 180, blue: 180,
             segmentsRadial: 128
         });
 
         world.add(floor);
+        applyStoneMaterial(floor, 8, 8, false);
         floors.push(floor);
     }
 
@@ -276,4 +280,29 @@ function addModel(asset, x, z, size, rotation) {
     model.setAttribute('gltf-model', '#' + asset);
     document.querySelector('#VRScene').appendChild(holder);
     return holder;
+}
+
+
+// Apply the three matching stone maps through A-Frame's standard material.
+function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
+    let element = object.tag;
+    if (!element || typeof element.setAttribute !== 'function') {
+        console.warn('Stone material: AFrameP5 entity element unavailable');
+        return;
+    }
+    let repeat = {x: repeatX, y: repeatY};
+    element.setAttribute('material', {
+        shader: 'standard',
+        src: '#stoneWall',
+        color: '#ffffff',
+        repeat: repeat,
+        normalMap: '#stoneNormal',
+        normalTextureRepeat: repeat,
+        normalScale: {x: 2, y: 2},
+        roughnessMap: '#stoneRoughness',
+        roughnessTextureRepeat: repeat,
+        roughness: 1,
+        metalness: 0,
+        side: doubleSided ? 'double' : 'front'
+    });
 }
