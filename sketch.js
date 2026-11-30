@@ -23,14 +23,11 @@ function setup() {
     })
     */
 
-    let beach = new AFrameP5.Plane({
-        width: 1000, height: 1000,
-        x: 0, y: -0.05, z: 0,
-        rotationX: -90,
-        red: 65, green: 62, blue: 57
-    });
-    world.add(beach);
-    
+    // The coastline is at x = -100. Sand occupies the next 45 meters.
+    // Rotating the plane around its vertical axis rotates both texture maps.
+    addTerrain('beach', -77.5, 0, 1000, 45, -90, 'beachNormal');
+    addTerrain('rockGround', 222.5, 0, 555, 1000, 0);
+
     let ocean = new AFrameP5.Plane({
         width: 1000, height: 1000,
         x: -600, y: 0, z: 0,
@@ -39,66 +36,25 @@ function setup() {
     });
     world.add(ocean);
 
-    let rocks = [];
-    let numRocks = 45;
-    let minDistance = 8;
-
-    for (let i = 0; i < numRocks; i++) {
-        let x;
-        let z;
-        let size = random(0.5, 1.8);
-        let validPosition = false;
-
-        // Try finding a position that isn't too close to other rocks
-        for (let attempt = 0; attempt < 30; attempt++) {
-            x = random(-95, 100);
-            z = random(-120, 140);
-
-            validPosition = true;
-
-            // Keep rocks away from the lighthouse and player spawn
-            if (dist(x, z, 0, 0) < 20 ||
-                dist(x, z, -90, 80) < 12) {
-                validPosition = false;
-            }
-
-            // Check distance from existing rocks
-            for (let rock of rocks) {
-                if (dist(x, z, rock.x, rock.z) < minDistance + size + rock.size) {
-                    validPosition = false;
-                    break;
-                }
-            }
-
-            if (validPosition) {
+    // Scatter both rock and wood models across the two terrain types.
+    let placed = [];
+    for (let zone of [[-96, -58], [-52, 100]]) {
+        for (let i = 0; i < 16; i++) {
+            let isRock = i < 11;
+            let assets = isRock ? ['mossRock1', 'mossRock2'] :
+                ['driftwood', 'treeTrunk', 'dryBranches'];
+            let size = isRock ? random(1.2, 3.5) : random(1.5, 4);
+            for (let attempt = 0; attempt < 40; attempt++) {
+                let x = random(zone[0], zone[1]);
+                let z = random(-120, 140);
+                if (dist(x, z, 0, 0) < 20 ||
+                    dist(x, z, -90, 80) < 12) continue;
+                if (placed.some(p => dist(x, z, p.x, p.z) < 5 + size + p.size)) continue;
+                addModel(assets[i % assets.length], x, z, size, random(0, 360));
+                placed.push({x, z, size});
                 break;
             }
         }
-
-        if (!validPosition) {
-            continue;
-        }
-
-        let rock = new AFrameP5.Sphere({
-            x: x,
-            y: size * 0.35,
-            z: z,
-            radius: size,
-            scaleX: random(0.8, 1.3),
-            scaleY: random(0.35, 0.65),
-            scaleZ: random(0.8, 1.3),
-            red: random(45, 65),
-            green: random(47, 65),
-            blue: random(47, 65)
-        });
-
-        world.add(rock);
-
-        rocks.push({
-            x: x,
-            z: z,
-            size: size
-        });
     }
 
     let towerBase = new AFrameP5.Cone({
@@ -106,7 +62,9 @@ function setup() {
         radiusTop: 11.7,
         height: 4,
         x: 0, y: 2, z: 0,
-        red: 0, green: 0, blue: 0,
+        asset: 'stoneWall',
+        repeatX: 20, repeatY: 1,
+        red: 255, green: 255, blue: 255,
         openEnded: true,
         side: 'double',
         segmentsRadial: 128,
@@ -120,7 +78,9 @@ function setup() {
         radiusTop: 9,
         height: 36,
         x: 0, y: 22, z: 0,
-        red: 0, green: 0, blue: 0,
+        asset: 'stoneWall',
+        repeatX: 20, repeatY: 9,
+        red: 255, green: 255, blue: 255,
         openEnded: true,
         side: 'double',
         segmentsRadial: 128
@@ -188,7 +148,9 @@ function setup() {
 
             rotationY: -degrees(angle),
 
-            red: 40, green: 40, blue: 40,
+            asset: 'stoneFloor',
+            repeatX: 2, repeatY: 1,
+            red: 180, green: 180, blue: 180,
             solid: true
         });
 
@@ -216,7 +178,9 @@ function setup() {
             x: 0,
             y: y - floorThickness / 2,
             z: 0,
-            red: 40, green: 40, blue: 40,
+            asset: 'stoneFloor',
+            repeatX: 8, repeatY: 8,
+            red: 180, green: 180, blue: 180,
             segmentsRadial: 128
         });
 
@@ -250,4 +214,62 @@ function collectTreasure(entity) {
             console.log("All treasures collected!");
         }
     }
+}
+
+
+// Native A-Frame terrain allows independent diffuse and normal map tiling.
+function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
+    let plane = document.createElement('a-plane');
+    plane.setAttribute('position', {x: x, y: -0.05, z: z});
+    plane.setAttribute('rotation', {x: -90, y: 0, z: yaw});
+    plane.setAttribute('width', width);
+    plane.setAttribute('height', height);
+    let repeat = {x: width / 5, y: height / 5};
+    let material = {src: '#' + asset, repeat: repeat, roughness: 1, metalness: 0};
+    if (normalAsset) {
+        material.normalMap = '#' + normalAsset;
+        material.normalTextureRepeat = repeat;
+        material.normalScale = {x: 1.5, y: 1.5};
+    }
+    plane.setAttribute('material', material);
+    document.querySelector('#VRScene').appendChild(plane);
+}
+
+// Normalize each model to a target horizontal footprint and align its base
+// with the ground, regardless of its original units or pivot.
+function addModel(asset, x, z, size, rotation) {
+    let holder = document.createElement('a-entity');
+    holder.setAttribute('position', {x: x, y: -0.05, z: z});
+    holder.setAttribute('rotation', {x: 0, y: rotation, z: 0});
+    let model = document.createElement('a-entity');
+    holder.appendChild(model);
+    model.addEventListener('model-loaded', function () {
+        let mesh = model.getObject3D('mesh');
+        if (!mesh) return;
+        // Compute bounds in model space, before the holder's world transform.
+        mesh.updateMatrixWorld(true);
+        let bounds = new AFRAME.THREE.Box3();
+        let inverse = model.object3D.matrixWorld.clone().invert();
+        mesh.traverse(function (child) {
+            if (!child.isMesh || !child.geometry) return;
+            child.geometry.computeBoundingBox();
+            let transform = inverse.clone().multiply(child.matrixWorld);
+            bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
+        });
+        if (bounds.isEmpty()) return;
+        let dimensions = bounds.getSize(new THREE.Vector3());
+        let center = bounds.getCenter(new THREE.Vector3());
+        let span = Math.max(dimensions.x, dimensions.z);
+        if (span <= 0) return;
+        let scale = size / span;
+        model.setAttribute('scale', {x: scale, y: scale, z: scale});
+        model.setAttribute('position', {
+            x: -center.x * scale,
+            y: -bounds.min.y * scale,
+            z: -center.z * scale
+        });
+    });
+    model.setAttribute('gltf-model', '#' + asset);
+    document.querySelector('#VRScene').appendChild(holder);
+    return holder;
 }
