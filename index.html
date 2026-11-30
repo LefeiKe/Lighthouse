@@ -28,7 +28,10 @@
 <body>
 
     <!-- container to hold our VR scene - make sure to give this element an ID of 'VRScene' -->
-    <a-scene id="VRScene">
+    <a-scene
+    id="VRScene"
+    background="color: #454d59"
+    fog="type: linear; color: #454d59; near: 5; far: 25">
 
         <!--
 		       The 'a-assets' container is used to load in any external artwork you may want to use as "textures" for your objects. Ensure that this element has an ID of 'VRAssets'
@@ -45,7 +48,14 @@
 		-->
 
         <a-assets id="VRAssets">
+            <img id="nightSky" src="images/sky2.jpg">
+            <img id="beach" src="images/sand.jpg">
         </a-assets>
+        
+        <a-sky
+            src="#nightSky"
+            material="shader: flat; fog: false; color: #788391">
+        </a-sky>
 
     </a-scene>
 
