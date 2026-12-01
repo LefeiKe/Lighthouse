@@ -30,13 +30,13 @@ function setup() {
                 ['driftwood', 'treeTrunk', 'deadTreeTrunk'];
             let size;
             if (isRock) {
-                size = random(2.5, 5.5);
+                size = random(1.2, 3);
             } else if (i < 11) {
-                size = random(0.5, 1.5);
+                size = random(2, 3.5);
             } else if (i < 16) {
-                size = random(1.5, 3);
+                size = random(3.5, 5);
             } else {
-                size = random(3, 5);
+                size = random(5, 7);
             }
             for (let attempt = 0; attempt < 40; attempt++) {
                 let angle = random(TWO_PI);
