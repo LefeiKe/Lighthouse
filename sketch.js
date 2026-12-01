@@ -405,9 +405,9 @@ function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
 class Boat {
     constructor(angle, hasTreasure) {
         this.angle = angle;
-        this.x = sin(angle) * 124;
-        this.z = cos(angle) * 124;
-        this.radius = 124;
+        this.radius = 150;
+        this.x = sin(angle) * this.radius;
+        this.z = cos(angle) * this.radius;
         this.state = 'idle';
         this.hasTreasure = hasTreasure;
         this.opened = false;
@@ -427,7 +427,15 @@ class Boat {
             let mesh = hull.tag.getObject3D('mesh');
             if (!mesh) return;
             hull.tag.object3D.updateWorldMatrix(true, true);
-            let bounds = new AFRAME.THREE.Box3().setFromObject(mesh);
+            let bounds = new AFRAME.THREE.Box3();
+            let inverse = hull.tag.object3D.matrixWorld.clone().invert();
+            mesh.traverse(function (child) {
+                if (!child.isMesh || !child.geometry) return;
+                child.geometry.computeBoundingBox();
+                let transform = inverse.clone().multiply(child.matrixWorld);
+                bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
+            });
+            if (bounds.isEmpty()) return;
             let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
             let center = bounds.getCenter(new AFRAME.THREE.Vector3());
             let scale = 8 / Math.max(dimensions.x, dimensions.z);
@@ -438,9 +446,9 @@ class Boat {
             else scaleZ *= 1.2;
             hull.tag.setAttribute('scale', {x: scaleX, y: scale, z: scaleZ});
             hull.tag.setAttribute('position', {
-                x: (this.x - center.x) * scaleX,
-                y: (oceanY - bounds.min.y) * scale - dimensions.y * scale * 0.2,
-                z: (this.z - center.z) * scaleZ
+                x: -center.x * scaleX,
+                y: -bounds.min.y * scale - dimensions.y * scale * 0.2,
+                z: -center.z * scaleZ
             });
             let width = Math.min(dimensions.x * scaleX, dimensions.z * scaleZ);
             let height = dimensions.y * scale;
@@ -472,7 +480,7 @@ class Boat {
 
     update() {
         if (this.state !== 'approaching') return;
-        this.radius = Math.max(109.5, this.radius - 0.10);
+        this.radius = Math.max(109.5, this.radius - 0.18);
         this.x = sin(this.angle) * this.radius;
         this.z = cos(this.angle) * this.radius;
         this.container.tag.setAttribute('position', {x: this.x, y: oceanY, z: this.z});
