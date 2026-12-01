@@ -32,6 +32,7 @@ function setup() {
         width: 1000, height: 1000,
         x: -600, y: 0, z: 0,
         rotationX: -90,
+        rotationZ: 90,
         asset: 'water',
         repeatX: 250, repeatY: 250,
         red: 255, green: 255, blue: 255
