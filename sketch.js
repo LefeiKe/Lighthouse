@@ -12,7 +12,7 @@ function setup() {
     // construct the A-Frame world
     // this function requires a reference to the ID of the 'a-scene' tag in our HTML document
     world = new AFrameP5.World('VRScene');
-    world.setUserPosition(-90, 1.6, 80);
+    world.setUserPosition(-90, beachHeight(-90) + 1.65, 80);
     world.setFlying(true);
     /*
     world.setGravity({
@@ -25,12 +25,12 @@ function setup() {
 
     // The coastline is at x = -100. Sand occupies the next 45 meters.
     // Rotating the plane around its vertical axis rotates both texture maps.
-    addTerrain('beach', -77.5, 0, 1000, 45, -90, 'beachNormal');
+    addTerrain('beach', -77.5, 0, 1000, 45 / cos(radians(4)), -90, 'beachNormal');
     addTerrain('rockGround', 222.5, 0, 555, 1000, 0);
 
     let ocean = new AFrameP5.Plane({
         width: 1000, height: 1000,
-        x: -600, y: 0, z: 0,
+        x: -599, y: -3.05, z: 0,
         rotationX: -90,
         rotationZ: 90,
         asset: 'water',
@@ -57,18 +57,36 @@ function setup() {
     let placed = [];
     for (let zone of [[-96, -58], [-52, 100]]) {
         let isRock = zone[0] >= -55;
-        let count = isRock ? 22 : 10;
+        let count = isRock ? 22 : 18;
         for (let i = 0; i < count; i++) {
             let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
                 ['driftwood', 'treeTrunk', 'deadTreeTrunk'];
-            let size = isRock ? random(2.5, 5.5) : random(1.5, 4);
+            let size;
+            if (isRock) {
+                size = random(2.5, 5.5);
+            } else if (i < 11) {
+                size = random(0.5, 1.5);
+            } else if (i < 16) {
+                size = random(1.5, 3);
+            } else {
+                size = random(3, 5);
+            }
             for (let attempt = 0; attempt < 40; attempt++) {
                 let x = random(zone[0], zone[1]);
+                if (!isRock) {
+                    if (i < 11) x = random(-97, -82);
+                    else if (i < 16) x = random(-93, -68);
+                    else x = random(-78, -59);
+                }
                 let z = random(-120, 140);
                 if (dist(x, z, 0, 0) < 20 ||
                     dist(x, z, -90, 80) < 12) continue;
-                if (placed.some(p => dist(x, z, p.x, p.z) < 5 + size + p.size)) continue;
-                addModel(random(assets), x, z, size, random(0, 360));
+                let spacing = 5;
+                if (!isRock) spacing = 1;
+                if (placed.some(p => dist(x, z, p.x, p.z) < spacing + size + p.size)) continue;
+                let rotation = random(0, 360);
+                if (!isRock) rotation = random(-30, 30) + random([0, 180]);
+                addModel(random(assets), x, z, size, rotation);
                 placed.push({x, z, size});
                 break;
             }
@@ -249,10 +267,19 @@ function collectTreasure(entity) {
 
 
 // Native A-Frame terrain allows independent diffuse and normal map tiling.
+function beachHeight(x) {
+    return -0.05 + (x + 55) * tan(radians(4));
+}
+
 function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
     let plane = document.createElement('a-plane');
     plane.setAttribute('position', {x: x, y: -0.05, z: z});
     plane.setAttribute('rotation', {x: -90, y: 0, z: yaw});
+    if (asset === 'beach') {
+        plane.setAttribute('position', {x: x, y: beachHeight(x), z: z});
+        // With A-Frame's XYZ rotation order, this tilts the sand across X.
+        plane.setAttribute('rotation', {x: -90, y: 4, z: yaw});
+    }
     plane.setAttribute('width', width);
     plane.setAttribute('height', height);
     let tileSize = asset === 'rockGround' ? 1 : 2;
@@ -273,8 +300,19 @@ function addModel(asset, x, z, size, rotation) {
     let holder = document.createElement('a-entity');
     holder.setAttribute('position', {x: x, y: -0.05, z: z});
     holder.setAttribute('rotation', {x: 0, y: rotation, z: 0});
+    if (!asset.startsWith('mossRock')) {
+        holder.setAttribute('position', {x: x, y: beachHeight(x), z: z});
+        holder.setAttribute('rotation', {x: 0, y: 0, z: 4});
+    }
     let model = document.createElement('a-entity');
-    holder.appendChild(model);
+    if (!asset.startsWith('mossRock')) {
+        let pivot = document.createElement('a-entity');
+        pivot.setAttribute('rotation', {x: 0, y: rotation, z: 0});
+        holder.appendChild(pivot);
+        pivot.appendChild(model);
+    } else {
+        holder.appendChild(model);
+    }
     model.addEventListener('model-loaded', function () {
         let mesh = model.getObject3D('mesh');
         if (!mesh) return;
@@ -297,7 +335,7 @@ function addModel(asset, x, z, size, rotation) {
         model.setAttribute('scale', {x: scale, y: scale, z: scale});
         model.setAttribute('position', {
             x: -center.x * scale,
-            y: -bounds.min.y * scale - (asset.startsWith('mossRock') ? dimensions.y * scale * 0.15 : 0),
+            y: -bounds.min.y * scale - dimensions.y * scale * 0.15,
             z: -center.z * scale
         });
     });
