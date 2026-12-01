@@ -33,7 +33,7 @@ function setup() {
         x: -600, y: 0, z: 0,
         rotationX: -90,
         asset: 'water',
-        repeatX: 125, repeatY: 125,
+        repeatX: 250, repeatY: 250,
         red: 255, green: 255, blue: 255
     });
     world.add(ocean);
@@ -41,12 +41,11 @@ function setup() {
     if (ocean.tag && typeof ocean.tag.setAttribute === 'function') {
         ocean.tag.setAttribute('material', {
             shader: 'standard',
-        anisotropy: 4,
             src: '#water',
             color: '#ffffff',
-            repeat: {x: 125, y: 125},
+            repeat: {x: 250, y: 250},
             normalMap: '#waterNormal',
-            normalTextureRepeat: {x: 125, y: 125},
+            normalTextureRepeat: {x: 250, y: 250},
             normalScale: {x: 1, y: 1},
             roughness: 0.65,
             metalness: 0
@@ -81,7 +80,7 @@ function setup() {
         height: 4,
         x: 0, y: 2, z: 0,
         asset: 'stoneWall',
-        repeatX: 20, repeatY: 1,
+        repeatX: 40, repeatY: 2,
         red: 255, green: 255, blue: 255,
         openEnded: true,
         side: 'double',
@@ -90,7 +89,7 @@ function setup() {
         thetaLength: 340
     });
     world.add(towerBase);
-    applyStoneMaterial(towerBase, 20, 1, true);
+    applyStoneMaterial(towerBase, 40, 2, true);
     
     let tower = new AFrameP5.Cone({
         radiusBottom: 11.7,
@@ -98,25 +97,25 @@ function setup() {
         height: 36,
         x: 0, y: 22, z: 0,
         asset: 'stoneWall',
-        repeatX: 20, repeatY: 9,
+        repeatX: 40, repeatY: 18,
         red: 255, green: 255, blue: 255,
         openEnded: true,
         side: 'double',
         segmentsRadial: 128
     });
     world.add(tower);
-    applyStoneMaterial(tower, 20, 9, true);
+    applyStoneMaterial(tower, 40, 18, true);
 
     let balcony = new AFrameP5.Cylinder({
         radius: 12,
         height: 1,
         x: 0, y: 40, z: 0,
         asset: 'stoneWall',
-        repeatX: 8, repeatY: 8,
+        repeatX: 16, repeatY: 16,
         red: 255, green: 255, blue: 255
     });
     world.add(balcony);
-    applyStoneMaterial(balcony, 8, 8, false);
+    applyStoneMaterial(balcony, 16, 16, false);
 
     for (let i = 0; i < 8; i++) {
         let angle = TWO_PI / 8 * i;
@@ -129,11 +128,11 @@ function setup() {
             y: 44,
             z: sin(angle) * 8,
             asset: 'stoneWall',
-            repeatX: 1, repeatY: 14,
+            repeatX: 2, repeatY: 28,
             red: 255, green: 255, blue: 255
         });
         world.add(pillar);
-        applyStoneMaterial(pillar, 1, 14, false);
+        applyStoneMaterial(pillar, 2, 28, false);
     }
 
     let roof = new AFrameP5.Cone({
@@ -142,11 +141,11 @@ function setup() {
         height: 8,
         x: 0, y: 51, z: 0,
         asset: 'stoneWall',
-        repeatX: 16, repeatY: 3,
+        repeatX: 32, repeatY: 6,
         red: 255, green: 255, blue: 255
     });
     world.add(roof);
-    applyStoneMaterial(roof, 16, 3, false);
+    applyStoneMaterial(roof, 32, 6, false);
 
     let stairs = [];
     let stepHeight = 0.25;
@@ -178,7 +177,7 @@ function setup() {
             rotationY: -degrees(angle),
 
             asset: 'innerBrick',
-            repeatX: 2, repeatY: 1,
+            repeatX: 4, repeatY: 2,
             red: 180, green: 180, blue: 180,
             solid: true
         });
@@ -209,7 +208,7 @@ function setup() {
             y: y - floorThickness / 2,
             z: 0,
             asset: 'innerBrick',
-            repeatX: 8, repeatY: 8,
+            repeatX: 16, repeatY: 16,
             red: 180, green: 180, blue: 180,
             segmentsRadial: 128
         });
@@ -255,9 +254,9 @@ function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
     plane.setAttribute('rotation', {x: -90, y: 0, z: yaw});
     plane.setAttribute('width', width);
     plane.setAttribute('height', height);
-    let tileSize = asset === 'rockGround' ? 2 : 5;
+    let tileSize = asset === 'rockGround' ? 1 : 2;
     let repeat = {x: width / tileSize, y: height / tileSize};
-    let material = {src: '#' + asset, repeat: repeat, roughness: 1, metalness: 0, anisotropy: 4};
+    let material = {src: '#' + asset, repeat: repeat, roughness: 1, metalness: 0};
     if (normalAsset) {
         material.normalMap = '#' + normalAsset;
         material.normalTextureRepeat = repeat;
@@ -320,7 +319,6 @@ function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
     let repeat = {x: repeatX, y: repeatY};
     element.setAttribute('material', {
         shader: 'standard',
-        anisotropy: 4,
         src: '#stoneWall',
         color: '#ffffff',
         repeat: repeat,
