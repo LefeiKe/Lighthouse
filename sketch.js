@@ -464,26 +464,26 @@ function addBoatAccessories(boat, alongX, width, height) {
     addPart(AFrameP5.Cylinder, {
         radius: 0.09, height: poleHeight,
         ...wood
-    }, 0, -2.65, deck + poleHeight / 2);
+    }, 0, -3.5, deck + poleHeight / 2);
 
     addPart(AFrameP5.Cylinder, {
         radius: 0.25, height: 0.12,
         ...darkMetal
-    }, 0, -2.65, lanternY + 0.06);
+    }, 0, -3.5, lanternY + 0.06);
 
     let bulb = addPart(AFrameP5.Sphere, {
         radius: 0.16,
         red: 255, green: 194, blue: 85
-    }, 0, -2.65, lanternY + 0.38);
+    }, 0, -3.5, lanternY + 0.38);
 
     bulb.tag.setAttribute('material', 'emissive', '#ffbf55');
     bulb.tag.setAttribute('material', 'emissiveIntensity', 1.5);
 
     let lamp = document.createElement('a-entity');
     lamp.setAttribute('position', {
-        x: alongX ? -2.65 : 0,
+        x: alongX ? -3.5 : 0,
         y: lanternY + 0.38,
-        z: alongX ? 0 : -2.65
+        z: alongX ? 0 : -3.5
     });
     lamp.setAttribute('light', {
         type: 'point', color: '#ffbf55', intensity: 2, distance: 12, decay: 2
@@ -495,14 +495,14 @@ function addBoatAccessories(boat, alongX, width, height) {
             addPart(AFrameP5.Box, {
                 width: 0.055, depth: 0.055, height: 0.56,
                 ...darkMetal
-            }, across, -2.65 + offset, lanternY + 0.39);
+            }, across, -3.5 + offset, lanternY + 0.39);
         }
     }
 
     addPart(AFrameP5.Cone, {
         radiusBottom: 0.3, radiusTop: 0.09, height: 0.24,
         ...darkMetal
-    }, 0, -2.65, lanternY + 0.79);
+    }, 0, -3.5, lanternY + 0.79);
 
     addPart(AFrameP5.Box, {
         width: 0.95, height: 0.52, depth: 0.65,
