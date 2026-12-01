@@ -3,6 +3,7 @@ let treasuresCollected = 0;
 let totalTreasures = 5;
 
 let fogDistances = [25, 35, 50, 70, 95, 140];
+let skyOpacities = [0, 0, 0.1, 0.3, 0.6, 1];
 
 function setup() {
     noCanvas();
@@ -240,6 +241,11 @@ function updateFog() {
     let scene = document.querySelector('#VRScene');
 
     scene.setAttribute('fog', 'far', fogDistances[treasuresCollected]);
+
+    let sky = document.querySelector('#gameSky');
+    let opacity = skyOpacities[treasuresCollected];
+    sky.setAttribute('material', 'opacity', opacity);
+    sky.setAttribute('visible', opacity > 0);
 }
 
 function collectTreasure(entity) {

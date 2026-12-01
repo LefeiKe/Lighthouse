@@ -60,8 +60,10 @@
         <a-entity light="type: directional; color: #e0e8ff; intensity: 1.2" position="-30 45 20"></a-entity>
 
         <a-sky
+            id="gameSky"
             src="#nightSky"
-            material="shader: flat; fog: false; color: #788391">
+            visible="false"
+            material="shader: flat; fog: false; color: #788391; transparent: true; opacity: 0; depthWrite: false">
         </a-sky>
 
     </a-scene>
