@@ -1,4 +1,3 @@
-// variable to hold a reference to our A-Frame world
 let world;
 let treasuresCollected = 0;
 let totalTreasures = 5;
@@ -6,25 +5,18 @@ let totalTreasures = 5;
 let fogDistances = [25, 35, 50, 70, 95, 140];
 
 function setup() {
-    // no canvas needed
     noCanvas();
 
-    // construct the A-Frame world
-    // this function requires a reference to the ID of the 'a-scene' tag in our HTML document
     world = new AFrameP5.World('VRScene');
     world.setUserPosition(-90, beachHeight(-90) + 1.65, 80);
-    world.setFlying(true);
-    /*
+    world.setFlying(false);
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
         floorY: 0,
         stepHeight: 0.5
-    })
-    */
+    });
 
-    // The coastline is at x = -100. Sand occupies the next 45 meters.
-    // Rotating the plane around its vertical axis rotates both texture maps.
     addTerrain('beach', -77.5, 0, 1000, 45 / cos(radians(4)), -90, 'beachNormal');
     addTerrain('rockGround', 222.5, 0, 555, 1000, 0);
 
@@ -53,7 +45,6 @@ function setup() {
         });
     }
 
-    // Scatter rocks on rocky ground and wood on sand.
     let placed = [];
     for (let zone of [[-96, -58], [-52, 100]]) {
         let isRock = zone[0] >= -55;
@@ -178,10 +169,8 @@ function setup() {
         let y = i * stepHeight + stepHeight / 2;
         let angle = i * angleIncrement;
 
-        // Calculate the tower's radius at this height
         let towerRadius = 12 - (3 * y / 40);
 
-        // Keep the stairs inside the tower wall
         let stairRadius = towerRadius - 1.7;
 
         let step = new AFrameP5.Box({
@@ -214,10 +203,8 @@ function setup() {
 
         let y = i * floorHeight;
 
-        // Calculate the tower radius at this height
         let towerRadius = 12 - (3 * y / 40);
 
-        // Leave room for the spiral staircase
         let floorRadius = towerRadius - 3;
 
         let floor = new AFrameP5.Cylinder({
@@ -236,9 +223,6 @@ function setup() {
 
         floors.push(floor);
     }
-
-
-
 
 }
 
@@ -265,8 +249,6 @@ function collectTreasure(entity) {
     }
 }
 
-
-// Native A-Frame terrain allows independent diffuse and normal map tiling.
 function beachHeight(x) {
     return -0.05 + (x + 55) * tan(radians(4));
 }
@@ -287,7 +269,6 @@ function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
     }
     plane.setAttribute('material', material);
     if (asset === 'beach') {
-        // Rotate around the shoreline (world Z axis), not the texture.
         let slope = document.createElement('a-entity');
         slope.setAttribute('position', {x: x, y: beachHeight(x), z: z});
         slope.setAttribute('rotation', {x: 0, y: 0, z: 4});
@@ -299,8 +280,6 @@ function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
     }
 }
 
-// Normalize each model to a target horizontal footprint and align its base
-// with the ground, regardless of its original units or pivot.
 function addModel(asset, x, z, size, rotation) {
     let holder = document.createElement('a-entity');
     holder.setAttribute('position', {x: x, y: -0.05, z: z});
@@ -321,7 +300,6 @@ function addModel(asset, x, z, size, rotation) {
     model.addEventListener('model-loaded', function () {
         let mesh = model.getObject3D('mesh');
         if (!mesh) return;
-        // Compute bounds in model space, before the holder's world transform.
         model.object3D.updateWorldMatrix(true, true);
         let bounds = new AFRAME.THREE.Box3();
         let inverse = model.object3D.matrixWorld.clone().invert();
@@ -352,8 +330,6 @@ function addModel(asset, x, z, size, rotation) {
     return holder;
 }
 
-
-// Apply the three matching stone maps through A-Frame's standard material.
 function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
     let element = object.tag;
     if (!element || typeof element.setAttribute !== 'function') {
