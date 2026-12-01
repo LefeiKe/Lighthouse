@@ -337,6 +337,24 @@ function addModel(asset, x, z, size, rotation) {
             y: -bounds.min.y * scale - dimensions.y * scale * 0.15,
             z: -center.z * scale
         });
+
+        model.object3D.updateWorldMatrix(true, true);
+        let collisionBounds = new AFRAME.THREE.Box3().setFromObject(model.object3D);
+        let collisionSize = collisionBounds.getSize(new AFRAME.THREE.Vector3());
+        let collisionCenter = collisionBounds.getCenter(new AFRAME.THREE.Vector3());
+
+        let collider = new AFrameP5.Box({
+            x: collisionCenter.x,
+            y: collisionCenter.y,
+            z: collisionCenter.z,
+            width: collisionSize.x,
+            height: collisionSize.y,
+            depth: collisionSize.z,
+            opacity: 0,
+            transparent: true,
+            solid: true
+        });
+        world.add(collider);
     });
     model.addEventListener('model-error', function (event) {
         console.error('Failed to load model:', asset, event.detail);
