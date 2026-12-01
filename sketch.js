@@ -41,6 +41,7 @@ function setup() {
     if (ocean.tag && typeof ocean.tag.setAttribute === 'function') {
         ocean.tag.setAttribute('material', {
             shader: 'standard',
+        anisotropy: 4,
             src: '#water',
             color: '#ffffff',
             repeat: {x: 125, y: 125},
@@ -256,7 +257,7 @@ function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
     plane.setAttribute('height', height);
     let tileSize = asset === 'rockGround' ? 2 : 5;
     let repeat = {x: width / tileSize, y: height / tileSize};
-    let material = {src: '#' + asset, repeat: repeat, roughness: 1, metalness: 0};
+    let material = {src: '#' + asset, repeat: repeat, roughness: 1, metalness: 0, anisotropy: 4};
     if (normalAsset) {
         material.normalMap = '#' + normalAsset;
         material.normalTextureRepeat = repeat;
@@ -319,6 +320,7 @@ function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
     let repeat = {x: repeatX, y: repeatY};
     element.setAttribute('material', {
         shader: 'standard',
+        anisotropy: 4,
         src: '#stoneWall',
         color: '#ffffff',
         repeat: repeat,
