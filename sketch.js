@@ -396,12 +396,19 @@ function addBoat(x, z) {
         let bounds = new AFRAME.THREE.Box3().setFromObject(mesh);
         let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
         let center = bounds.getCenter(new AFRAME.THREE.Vector3());
-        let scale = 6 / Math.max(dimensions.x, dimensions.z);
-        hull.tag.setAttribute('scale', {x: scale, y: scale, z: scale});
+        let scale = 8 / Math.max(dimensions.x, dimensions.z);
+        let scaleX = scale;
+        let scaleZ = scale;
+        if (dimensions.x > dimensions.z) {
+            scaleX *= 1.2;
+        } else {
+            scaleZ *= 1.2;
+        }
+        hull.tag.setAttribute('scale', {x: scaleX, y: scale, z: scaleZ});
         hull.tag.setAttribute('position', {
-            x: (x - center.x) * scale,
+            x: (x - center.x) * scaleX,
             y: (oceanY - bounds.min.y) * scale - dimensions.y * scale * 0.2,
-            z: (z - center.z) * scale
+            z: (z - center.z) * scaleZ
         });
     }
 
