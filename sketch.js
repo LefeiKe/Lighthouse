@@ -1,6 +1,10 @@
 let world;
 let treasuresCollected = 0;
 let totalTreasures = 5;
+let rockRadius = 80;
+let islandRadius = 105;
+let oceanY = -3.05;
+let groundY = -0.05;
 
 let fogDistances = [25, 35, 50, 70, 95, 140];
 let skyOpacities = [0, 0, 0.1, 0.3, 0.6, 1];
@@ -9,75 +13,53 @@ function setup() {
     noCanvas();
 
     world = new AFrameP5.World('VRScene');
-    world.setUserPosition(-90, beachHeight(-90) + 1.65, 80);
+    world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
     world.setFlying(false);
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
-        floorY: groundHeight(-90),
+        floorY: groundHeight(0, 95),
         stepHeight: 0.5
     });
 
-    addTerrain('beach', -77.5, 0, 1000, 45 / cos(radians(4)), -90, 'beachNormal');
-    addTerrain('rockGround', 222.5, 0, 555, 1000, 0);
-
-    let ocean = new AFrameP5.Plane({
-        width: 1000, height: 1000,
-        x: -599, y: -3.05, z: 0,
-        rotationX: -90,
-        rotationZ: 90,
-        asset: 'water',
-        repeatX: 250, repeatY: 250,
-        red: 255, green: 255, blue: 255
-    });
-    world.add(ocean);
-
-    if (ocean.tag && typeof ocean.tag.setAttribute === 'function') {
-        ocean.tag.setAttribute('material', {
-            shader: 'standard',
-            src: '#water',
-            color: '#ffffff',
-            repeat: {x: 250, y: 250},
-            normalMap: '#waterNormal',
-            normalTextureRepeat: {x: 250, y: 250},
-            normalScale: {x: 1, y: 1},
-            roughness: 0.65,
-            metalness: 0
-        });
-    }
+    addIslandTerrain();
 
     let placed = [];
-    for (let zone of [[-96, -58], [-52, 100]]) {
-        let isRock = zone[0] >= -55;
-        let count = isRock ? 22 : 18;
+    for (let isRock of [true, false]) {
+        let count = isRock ? 12 : 18;
         for (let i = 0; i < count; i++) {
             let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
                 ['driftwood', 'treeTrunk', 'deadTreeTrunk'];
             let size;
             if (isRock) {
-                size = random(2.5, 5.5);
+                size = random(1.2, 3);
             } else if (i < 11) {
-                size = random(0.5, 1.5);
+                size = random(2, 3.5);
             } else if (i < 16) {
-                size = random(1.5, 3);
+                size = random(3.5, 5);
             } else {
-                size = random(3, 5);
+                size = random(5, 7);
             }
             for (let attempt = 0; attempt < 40; attempt++) {
-                let x = random(zone[0], zone[1]);
-                if (!isRock) {
-                    if (i < 11) x = random(-97, -82);
-                    else if (i < 16) x = random(-93, -68);
-                    else x = random(-78, -59);
+                let angle = random(TWO_PI);
+                let radius;
+                if (isRock) {
+                    radius = random(22, rockRadius - size);
+                } else if (i < 11) {
+                    radius = random(96, 103 - size / 2);
+                } else if (i < 16) {
+                    radius = random(86, 99);
+                } else {
+                    radius = random(84, 91);
                 }
-                let z = random(-120, 140);
-                if (dist(x, z, 0, 0) < 20 ||
-                    dist(x, z, -90, 80) < 12) continue;
+                let x = cos(angle) * radius;
+                let z = sin(angle) * radius;
+                if (dist(x, z, 0, 95) < 12) continue;
                 let spacing = 5;
                 if (!isRock) spacing = 1;
                 if (placed.some(p => dist(x, z, p.x, p.z) < spacing + size + p.size)) continue;
                 let rotation = random(0, 360);
-                if (!isRock) rotation = random(-30, 30) + random([0, 180]);
+                if (!isRock) rotation = -degrees(angle) + 90 + random(-30, 30) + random([0, 180]);
                 addModel(random(assets), x, z, size, rotation);
                 placed.push({x, z, size});
                 break;
@@ -232,7 +214,7 @@ function draw() {
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
-        floorY: groundHeight(position.x),
+        floorY: groundHeight(position.x, position.z),
         stepHeight: 0.5
     });
 }
@@ -261,54 +243,71 @@ function collectTreasure(entity) {
     }
 }
 
-function groundHeight(x) {
-    if (x >= -55) {
-        return 0;
-    } else if (x >= -100) {
-        return Math.max(-3.05, beachHeight(x));
+function groundHeight(x, z) {
+    let radius = dist(x, z, 0, 0);
+    if (radius <= rockRadius) {
+        return groundY;
+    } else if (radius < islandRadius) {
+        return map(radius, rockRadius, islandRadius, groundY, oceanY);
     } else {
-        return -3.05;
+        return oceanY;
     }
 }
 
-function beachHeight(x) {
-    return -0.05 + (x + 55) * tan(radians(4));
-}
+function addIslandTerrain() {
+    let scene = document.querySelector('#VRScene');
 
-function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
-    let plane = document.createElement('a-plane');
-    plane.setAttribute('position', {x: x, y: -0.05, z: z});
-    plane.setAttribute('rotation', {x: -90, y: 0, z: yaw});
-     plane.setAttribute('width', width);
-    plane.setAttribute('height', height);
-    let tileSize = asset === 'rockGround' ? 1 : 2;
-    let repeat = {x: width / tileSize, y: height / tileSize};
-    let material = {src: '#' + asset, repeat: repeat, roughness: 1, metalness: 0};
-    if (normalAsset) {
-        material.normalMap = '#' + normalAsset;
-        material.normalTextureRepeat = repeat;
-        material.normalScale = {x: 1.5, y: 1.5};
-    }
-    plane.setAttribute('material', material);
-    if (asset === 'beach') {
-        let slope = document.createElement('a-entity');
-        slope.setAttribute('position', {x: x, y: beachHeight(x), z: z});
-        slope.setAttribute('rotation', {x: 0, y: 0, z: 4});
-        plane.setAttribute('position', {x: 0, y: 0, z: 0});
-        slope.appendChild(plane);
-        document.querySelector('#VRScene').appendChild(slope);
-    } else {
-        document.querySelector('#VRScene').appendChild(plane);
-    }
+    let ocean = document.createElement('a-circle');
+    ocean.setAttribute('radius', 1000);
+    ocean.setAttribute('segments', 256);
+    ocean.setAttribute('position', {x: 0, y: oceanY + 0.01, z: 0});
+    ocean.setAttribute('rotation', {x: -90, y: 0, z: 90});
+    ocean.setAttribute('material', {
+        src: '#water',
+        repeat: {x: 500, y: 500},
+        normalMap: '#waterNormal',
+        normalTextureRepeat: {x: 500, y: 500},
+        roughness: 0.65
+    });
+    scene.appendChild(ocean);
+
+    let beach = document.createElement('a-cone');
+    beach.setAttribute('radius-bottom', islandRadius);
+    beach.setAttribute('radius-top', rockRadius);
+    beach.setAttribute('height', groundY - oceanY);
+    beach.setAttribute('segments-radial', 256);
+    beach.setAttribute('open-ended', true);
+    beach.setAttribute('position', {x: 0, y: (groundY + oceanY) / 2, z: 0});
+    beach.setAttribute('material', {
+        src: '#beach',
+        repeat: {x: 290, y: 13},
+        normalMap: '#beachNormal',
+        normalTextureRepeat: {x: 290, y: 13},
+        roughness: 1
+    });
+    scene.appendChild(beach);
+
+    let rocks = document.createElement('a-circle');
+    rocks.setAttribute('radius', rockRadius);
+    rocks.setAttribute('segments', 256);
+    rocks.setAttribute('position', {x: 0, y: groundY, z: 0});
+    rocks.setAttribute('rotation', {x: -90, y: 0, z: 0});
+    rocks.setAttribute('material', {
+        src: '#rockGround',
+        repeat: {x: 160, y: 160},
+        roughness: 1
+    });
+    scene.appendChild(rocks);
 }
 
 function addModel(asset, x, z, size, rotation) {
     let holder = document.createElement('a-entity');
-    holder.setAttribute('position', {x: x, y: -0.05, z: z});
+    holder.setAttribute('position', {x: x, y: groundHeight(x, z), z: z});
     holder.setAttribute('rotation', {x: 0, y: rotation, z: 0});
     if (!asset.startsWith('mossRock')) {
-        holder.setAttribute('position', {x: x, y: beachHeight(x), z: z});
-        holder.setAttribute('rotation', {x: 0, y: 0, z: 4});
+        let angle = atan2(z, x);
+        let slope = degrees(atan((groundY - oceanY) / (islandRadius - rockRadius)));
+        holder.setAttribute('rotation', {x: slope * sin(angle), y: 0, z: -slope * cos(angle)});
     }
     let model = document.createElement('a-entity');
     if (!asset.startsWith('mossRock')) {
