@@ -24,7 +24,7 @@ function setup() {
 
     let placed = [];
     for (let isRock of [true, false]) {
-        let count = isRock ? 22 : 18;
+        let count = isRock ? 12 : 18;
         for (let i = 0; i < count; i++) {
             let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
                 ['driftwood', 'treeTrunk', 'deadTreeTrunk'];
