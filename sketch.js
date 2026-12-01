@@ -1,4 +1,6 @@
 let world;
+let boats = [];
+let boardedBoat = null;
 let treasuresCollected = 0;
 let totalTreasures = 5;
 let rockRadius = 80;
@@ -21,7 +23,10 @@ function setup() {
     });
 
     addIslandTerrain();
-    addBoat(0, 116);
+    let contents = shuffle([true, true, false, false]);
+    for (let i = 0; i < 4; i++) {
+        boats.push(new Boat(i * HALF_PI, contents[i]));
+    }
 
     let placed = [];
     for (let isRock of [true, false]) {
@@ -209,11 +214,29 @@ function setup() {
 }
 
 function draw() {
+    if (!world) return;
+    for (let boat of boats) {
+        boat.update();
+    }
     let position = world.getUserPosition();
+    let radius = dist(position.x, position.z, 0, 0);
+    if (boardedBoat) {
+        if (dist(position.x, position.z, boardedBoat.x, boardedBoat.z) > 2.2) {
+            boardedBoat.leave();
+            position = world.getUserPosition();
+        }
+    } else if (radius > islandRadius) {
+        world.setUserPosition(position.x * (islandRadius - 0.2) / radius,
+            groundHeight(position.x * (islandRadius - 0.2) / radius, position.z * (islandRadius - 0.2) / radius) + 1.65,
+            position.z * (islandRadius - 0.2) / radius);
+        position = world.getUserPosition();
+    }
+    let floor = groundHeight(position.x, position.z);
+    if (boardedBoat) floor = oceanY + boardedBoat.deck;
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
-        floorY: groundHeight(position.x, position.z),
+        floorY: floor,
         stepHeight: 0.5
     });
 }
@@ -379,52 +402,114 @@ function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
     });
 }
 
-function addBoat(x, z) {
-    let boat = new AFrameP5.Container3D({x: x, y: oceanY, z: z});
-    world.add(boat);
-
-    let hull = new AFrameP5.GLTF({
-        asset: 'rowboat',
-        x: 0, y: 0, z: 0
-    });
-    boat.addChild(hull);
-
-    let fitted = false;
-
-    function fitHull() {
-        if (fitted) return;
-        let mesh = hull.tag.getObject3D('mesh');
-        if (!mesh) return;
-        hull.tag.object3D.updateWorldMatrix(true, true);
-        let bounds = new AFRAME.THREE.Box3().setFromObject(mesh);
-        let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
-        let center = bounds.getCenter(new AFRAME.THREE.Vector3());
-        fitted = true;
-        let scale = 8 / Math.max(dimensions.x, dimensions.z);
-        let scaleX = scale;
-        let scaleZ = scale;
-        if (dimensions.x > dimensions.z) {
-            scaleX *= 1.2;
-        } else {
-            scaleZ *= 1.2;
-        }
-        hull.tag.setAttribute('scale', {x: scaleX, y: scale, z: scaleZ});
-        hull.tag.setAttribute('position', {
-            x: (x - center.x) * scaleX,
-            y: (oceanY - bounds.min.y) * scale - dimensions.y * scale * 0.2,
-            z: (z - center.z) * scaleZ
+class Boat {
+    constructor(angle, hasTreasure) {
+        this.angle = angle;
+        this.x = sin(angle) * 124;
+        this.z = cos(angle) * 124;
+        this.radius = 124;
+        this.state = 'idle';
+        this.hasTreasure = hasTreasure;
+        this.opened = false;
+        this.ready = false;
+        this.container = new AFrameP5.Container3D({
+            x: this.x, y: oceanY, z: this.z
         });
-        let alongX = dimensions.x > dimensions.z;
-        let width = Math.min(dimensions.x * scaleX, dimensions.z * scaleZ);
-        let height = dimensions.y * scale;
-        addBoatAccessories(boat, alongX, width, height);
+        world.add(this.container);
+
+        let hull = new AFrameP5.GLTF({
+            asset: 'rowboat', x: 0, y: 0, z: 0
+        });
+        this.container.addChild(hull);
+
+        let fitHull = () => {
+            if (this.ready) return;
+            let mesh = hull.tag.getObject3D('mesh');
+            if (!mesh) return;
+            hull.tag.object3D.updateWorldMatrix(true, true);
+            let bounds = new AFRAME.THREE.Box3().setFromObject(mesh);
+            let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
+            let center = bounds.getCenter(new AFRAME.THREE.Vector3());
+            let scale = 8 / Math.max(dimensions.x, dimensions.z);
+            let scaleX = scale;
+            let scaleZ = scale;
+            let alongX = dimensions.x > dimensions.z;
+            if (alongX) scaleX *= 1.2;
+            else scaleZ *= 1.2;
+            hull.tag.setAttribute('scale', {x: scaleX, y: scale, z: scaleZ});
+            hull.tag.setAttribute('position', {
+                x: (this.x - center.x) * scaleX,
+                y: (oceanY - bounds.min.y) * scale - dimensions.y * scale * 0.2,
+                z: (this.z - center.z) * scaleZ
+            });
+            let width = Math.min(dimensions.x * scaleX, dimensions.z * scaleZ);
+            let height = dimensions.y * scale;
+            this.deck = height * 0.38;
+            this.alongX = alongX;
+            addBoatAccessories(this.container, alongX, width, height, this);
+            this.container.tag.setAttribute('rotation', {
+                x: 0, y: degrees(angle) + 180 - (alongX ? 90 : 0), z: 0
+            });
+            this.ready = true;
+        };
+        hull.tag.addEventListener('model-loaded', fitHull, {once: true});
+        if (hull.tag.getObject3D('mesh')) fitHull();
+
+        this.container.tag.addEventListener('click', () => this.click());
     }
 
-    hull.tag.addEventListener('model-loaded', fitHull, {once: true});
-    if (hull.tag.getObject3D('mesh')) fitHull();
+    click() {
+        if (!this.ready || boardedBoat) return;
+        if (this.state === 'idle') {
+            this.state = 'approaching';
+        } else if (this.state === 'docked') {
+            let position = world.getUserPosition();
+            if (dist(position.x, position.z, this.x, this.z) > 18) return;
+            boardedBoat = this;
+            world.setUserPosition(this.x, oceanY + this.deck + 1.65, this.z);
+        }
+    }
+
+    update() {
+        if (this.state !== 'approaching') return;
+        this.radius = Math.max(109.5, this.radius - 0.10);
+        this.x = sin(this.angle) * this.radius;
+        this.z = cos(this.angle) * this.radius;
+        this.container.tag.setAttribute('position', {x: this.x, y: oceanY, z: this.z});
+        if (this.radius === 109.5) this.state = 'docked';
+    }
+
+    leave() {
+        boardedBoat = null;
+        let x = sin(this.angle) * 101;
+        let z = cos(this.angle) * 101;
+        world.setUserPosition(x, groundHeight(x, z) + 1.65, z);
+    }
+
+    openChest() {
+        if (boardedBoat !== this || this.opened) return;
+        this.opened = true;
+        this.lid.tag.setAttribute('rotation', {x: 105, y: this.alongX ? 90 : 0, z: 0});
+        if (this.hasTreasure) {
+            this.crystal.tag.setAttribute('visible', true);
+            treasuresCollected++;
+            showBoatMessage('Treasure found! ' + treasuresCollected + ' / ' + totalTreasures);
+        } else {
+            showBoatMessage('This chest is empty.');
+        }
+    }
 }
 
-function addBoatAccessories(boat, alongX, width, height) {
+function showBoatMessage(message) {
+    let notice = document.getElementById('boatNotice');
+    notice.textContent = message;
+}
+
+function keyPressed() {
+    if (boardedBoat && (key === 'e' || key === 'E')) boardedBoat.leave();
+}
+
+function addBoatAccessories(boat, alongX, width, height, owner) {
     function addPart(Type, options, across, along, y) {
         options.x = across;
         options.y = y;
@@ -505,25 +590,43 @@ function addBoatAccessories(boat, alongX, width, height) {
         ...darkMetal
     }, 0, lanternPosition, lanternY + 1.896);
 
-    addPart(AFrameP5.Box, {
+    let chest = addPart(AFrameP5.Box, {
         width: 0.95, height: 0.52, depth: 0.65,
         ...wood
     }, 0, 2.3, deck + 0.26);
 
-    addPart(AFrameP5.Box, {
+    let lid = addPart(AFrameP5.Container3D, {}, 0, 2.65, deck + 0.52);
+    owner.lid = lid;
+    lid.addChild(new AFrameP5.Box({
         width: 1, height: 0.12, depth: 0.7,
+        x: 0, y: 0.06, z: -0.35,
         ...wood
-    }, 0, 2.3, deck + 0.58);
+    }));
 
     for (let across of [-0.32, 0.32]) {
-        addPart(AFrameP5.Box, {
+        lid.addChild(new AFrameP5.Box({
             width: 0.09, height: 0.035, depth: 0.71,
+            x: across, y: 0.135, z: -0.35,
             ...gold
-        }, across, 2.3, deck + 0.655);
+        }));
     }
 
-    addPart(AFrameP5.Box, {
+    let lock = addPart(AFrameP5.Box, {
         width: 0.15, height: 0.16, depth: 0.05,
         ...gold
     }, 0, 1.95, deck + 0.42);
+
+    owner.crystal = addPart(AFrameP5.Sphere, {
+        radius: 0.22, red: 255, green: 210, blue: 65
+    }, 0, 2.3, deck + 0.58);
+    owner.crystal.tag.setAttribute('visible', false);
+    owner.crystal.tag.setAttribute('material', 'emissive', '#ffcf40');
+
+    for (let part of [chest, lid, lock]) {
+        part.tag.addEventListener('click', event => {
+            if (boardedBoat !== owner) return;
+            event.stopPropagation();
+            owner.openChest();
+        });
+    }
 }
