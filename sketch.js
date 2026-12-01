@@ -389,13 +389,17 @@ function addBoat(x, z) {
     });
     boat.addChild(hull);
 
+    let fitted = false;
+
     function fitHull() {
+        if (fitted) return;
         let mesh = hull.tag.getObject3D('mesh');
         if (!mesh) return;
         hull.tag.object3D.updateWorldMatrix(true, true);
         let bounds = new AFRAME.THREE.Box3().setFromObject(mesh);
         let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
         let center = bounds.getCenter(new AFRAME.THREE.Vector3());
+        fitted = true;
         let scale = 8 / Math.max(dimensions.x, dimensions.z);
         let scaleX = scale;
         let scaleZ = scale;
@@ -410,8 +414,91 @@ function addBoat(x, z) {
             y: (oceanY - bounds.min.y) * scale - dimensions.y * scale * 0.2,
             z: (z - center.z) * scaleZ
         });
+        let alongX = dimensions.x > dimensions.z;
+        let width = Math.min(dimensions.x * scaleX, dimensions.z * scaleZ);
+        let height = dimensions.y * scale;
+        addBoatAccessories(boat, alongX, width, height);
     }
 
     hull.tag.addEventListener('model-loaded', fitHull, {once: true});
     if (hull.tag.getObject3D('mesh')) fitHull();
+}
+
+function addBoatAccessories(boat, alongX, width, height) {
+    function addPart(Type, options, across, along, y) {
+        options.x = across;
+        options.y = y;
+        options.z = along;
+        if (alongX) {
+            options.x = along;
+            options.z = -across;
+            options.rotationY = 90 + (options.rotationY || 0);
+        }
+        boat.addChild(new Type(options));
+    }
+
+    let wood = {red: 112, green: 76, blue: 43};
+    let darkMetal = {red: 48, green: 43, blue: 36};
+    let gold = {red: 183, green: 145, blue: 75};
+    let deck = height * 0.38;
+
+    for (let side of [-1, 1]) {
+        let across = side * width * 0.36;
+        addPart(AFrameP5.Cylinder, {
+            radius: 0.065, height: 2.4,
+            rotationX: 90,
+            ...wood
+        }, across, 0, deck + 0.2);
+
+        addPart(AFrameP5.Box, {
+            width: 0.32, height: 0.09, depth: 0.85,
+            ...wood
+        }, across, 1.5, deck + 0.2);
+    }
+
+    addPart(AFrameP5.Cylinder, {
+        radius: 0.25, height: 0.12,
+        ...darkMetal
+    }, 0, -2.65, deck + 0.06);
+
+    addPart(AFrameP5.Sphere, {
+        radius: 0.16,
+        red: 255, green: 194, blue: 85
+    }, 0, -2.65, deck + 0.38);
+
+    for (let across of [-0.18, 0.18]) {
+        for (let offset of [-0.18, 0.18]) {
+            addPart(AFrameP5.Box, {
+                width: 0.055, depth: 0.055, height: 0.56,
+                ...darkMetal
+            }, across, -2.65 + offset, deck + 0.39);
+        }
+    }
+
+    addPart(AFrameP5.Cone, {
+        radiusBottom: 0.3, radiusTop: 0.09, height: 0.24,
+        ...darkMetal
+    }, 0, -2.65, deck + 0.79);
+
+    addPart(AFrameP5.Box, {
+        width: 0.95, height: 0.52, depth: 0.65,
+        ...wood
+    }, 0, 2.3, deck + 0.26);
+
+    addPart(AFrameP5.Box, {
+        width: 1, height: 0.12, depth: 0.7,
+        ...wood
+    }, 0, 2.3, deck + 0.58);
+
+    for (let across of [-0.32, 0.32]) {
+        addPart(AFrameP5.Box, {
+            width: 0.09, height: 0.035, depth: 0.71,
+            ...gold
+        }, across, 2.3, deck + 0.655);
+    }
+
+    addPart(AFrameP5.Box, {
+        width: 0.15, height: 0.16, depth: 0.05,
+        ...gold
+    }, 0, 1.95, deck + 0.42);
 }
