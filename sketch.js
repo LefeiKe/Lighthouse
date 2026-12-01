@@ -13,7 +13,7 @@ function setup() {
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
-        floorY: 0,
+        floorY: groundHeight(-90),
         stepHeight: 0.5
     });
 
@@ -227,7 +227,13 @@ function setup() {
 }
 
 function draw() {
-
+    let position = world.getUserPosition();
+    world.setGravity({
+        strength: 0.005,
+        maxFallSpeed: 0.15,
+        floorY: groundHeight(position.x),
+        stepHeight: 0.5
+    });
 }
 
 function updateFog() {
@@ -246,6 +252,16 @@ function collectTreasure(entity) {
         if (treasuresCollected === totalTreasures) {
             console.log("All treasures collected!");
         }
+    }
+}
+
+function groundHeight(x) {
+    if (x >= -55) {
+        return 0;
+    } else if (x >= -100) {
+        return Math.max(-3.05, beachHeight(x));
+    } else {
+        return -3.05;
     }
 }
 
