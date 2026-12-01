@@ -405,7 +405,7 @@ function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
 class Boat {
     constructor(angle, hasTreasure) {
         this.angle = angle;
-        this.radius = 150;
+        this.radius = 220;
         this.x = sin(angle) * this.radius;
         this.z = cos(angle) * this.radius;
         this.state = 'idle';
@@ -480,7 +480,7 @@ class Boat {
 
     update() {
         if (this.state !== 'approaching') return;
-        this.radius = Math.max(109.5, this.radius - 0.18);
+        this.radius = Math.max(109.5, this.radius - 0.35);
         this.x = sin(this.angle) * this.radius;
         this.z = cos(this.angle) * this.radius;
         this.container.tag.setAttribute('position', {x: this.x, y: oceanY, z: this.z});
