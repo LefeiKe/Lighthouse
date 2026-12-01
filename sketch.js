@@ -21,6 +21,7 @@ function setup() {
     });
 
     addIslandTerrain();
+    addBoat(0, 116);
 
     let placed = [];
     for (let isRock of [true, false]) {
@@ -376,4 +377,34 @@ function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
         metalness: 0,
         side: doubleSided ? 'double' : 'front'
     });
+}
+
+function addBoat(x, z) {
+    let boat = new AFrameP5.Container3D({x: x, y: oceanY, z: z});
+    world.add(boat);
+
+    let hull = new AFrameP5.GLTF({
+        asset: 'rowboat',
+        x: 0, y: 0, z: 0
+    });
+    boat.addChild(hull);
+
+    function fitHull() {
+        let mesh = hull.tag.getObject3D('mesh');
+        if (!mesh) return;
+        hull.tag.object3D.updateWorldMatrix(true, true);
+        let bounds = new AFRAME.THREE.Box3().setFromObject(mesh);
+        let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
+        let center = bounds.getCenter(new AFRAME.THREE.Vector3());
+        let scale = 6 / Math.max(dimensions.x, dimensions.z);
+        hull.tag.setAttribute('scale', {x: scale, y: scale, z: scale});
+        hull.tag.setAttribute('position', {
+            x: (x - center.x) * scale,
+            y: (oceanY - bounds.min.y) * scale - dimensions.y * scale * 0.2,
+            z: (z - center.z) * scale
+        });
+    }
+
+    hull.tag.addEventListener('model-loaded', fitHull, {once: true});
+    if (hull.tag.getObject3D('mesh')) fitHull();
 }
