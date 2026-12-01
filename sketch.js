@@ -459,31 +459,33 @@ function addBoatAccessories(boat, alongX, width, height) {
     }
 
     let poleHeight = 3;
+    let lanternPosition = 3.35;
+    let lanternScale = 1.6;
     let lanternY = deck + poleHeight;
 
     addPart(AFrameP5.Cylinder, {
         radius: 0.09, height: poleHeight,
         ...wood
-    }, 0, -3.5, deck + poleHeight / 2);
+    }, 0, lanternPosition, deck + poleHeight / 2);
 
     addPart(AFrameP5.Cylinder, {
-        radius: 0.25, height: 0.12,
+        radius: 0.25 * lanternScale, height: 0.12 * lanternScale,
         ...darkMetal
-    }, 0, -3.5, lanternY + 0.06);
+    }, 0, lanternPosition, lanternY + 0.06 * lanternScale);
 
     let bulb = addPart(AFrameP5.Sphere, {
-        radius: 0.16,
+        radius: 0.16 * lanternScale,
         red: 255, green: 194, blue: 85
-    }, 0, -3.5, lanternY + 0.38);
+    }, 0, lanternPosition, lanternY + 0.38 * lanternScale);
 
     bulb.tag.setAttribute('material', 'emissive', '#ffbf55');
     bulb.tag.setAttribute('material', 'emissiveIntensity', 1.5);
 
     let lamp = document.createElement('a-entity');
     lamp.setAttribute('position', {
-        x: alongX ? -3.5 : 0,
-        y: lanternY + 0.38,
-        z: alongX ? 0 : -3.5
+        x: alongX ? lanternPosition : 0,
+        y: lanternY + 0.38 * lanternScale,
+        z: alongX ? 0 : lanternPosition
     });
     lamp.setAttribute('light', {
         type: 'point', color: '#ffbf55', intensity: 2, distance: 12, decay: 2
@@ -493,16 +495,16 @@ function addBoatAccessories(boat, alongX, width, height) {
     for (let across of [-0.18, 0.18]) {
         for (let offset of [-0.18, 0.18]) {
             addPart(AFrameP5.Box, {
-                width: 0.055, depth: 0.055, height: 0.56,
+                width: 0.055 * lanternScale, depth: 0.055 * lanternScale, height: 0.56 * lanternScale,
                 ...darkMetal
-            }, across, -3.5 + offset, lanternY + 0.39);
+            }, across * lanternScale, lanternPosition + offset * lanternScale, lanternY + 0.39 * lanternScale);
         }
     }
 
     addPart(AFrameP5.Cone, {
-        radiusBottom: 0.3, radiusTop: 0.09, height: 0.24,
+        radiusBottom: 0.3 * lanternScale, radiusTop: 0.09 * lanternScale, height: 0.24 * lanternScale,
         ...darkMetal
-    }, 0, -3.5, lanternY + 0.79);
+    }, 0, lanternPosition, lanternY + 0.79 * lanternScale);
 
     addPart(AFrameP5.Box, {
         width: 0.95, height: 0.52, depth: 0.65,
