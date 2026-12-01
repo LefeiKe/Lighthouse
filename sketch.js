@@ -275,12 +275,7 @@ function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
     let plane = document.createElement('a-plane');
     plane.setAttribute('position', {x: x, y: -0.05, z: z});
     plane.setAttribute('rotation', {x: -90, y: 0, z: yaw});
-    if (asset === 'beach') {
-        plane.setAttribute('position', {x: x, y: beachHeight(x), z: z});
-        // With A-Frame's XYZ rotation order, this tilts the sand across X.
-        plane.setAttribute('rotation', {x: -90, y: 4, z: yaw});
-    }
-    plane.setAttribute('width', width);
+     plane.setAttribute('width', width);
     plane.setAttribute('height', height);
     let tileSize = asset === 'rockGround' ? 1 : 2;
     let repeat = {x: width / tileSize, y: height / tileSize};
@@ -291,7 +286,17 @@ function addTerrain(asset, x, z, width, height, yaw, normalAsset) {
         material.normalScale = {x: 1.5, y: 1.5};
     }
     plane.setAttribute('material', material);
-    document.querySelector('#VRScene').appendChild(plane);
+    if (asset === 'beach') {
+        // Rotate around the shoreline (world Z axis), not the texture.
+        let slope = document.createElement('a-entity');
+        slope.setAttribute('position', {x: x, y: beachHeight(x), z: z});
+        slope.setAttribute('rotation', {x: 0, y: 0, z: 4});
+        plane.setAttribute('position', {x: 0, y: 0, z: 0});
+        slope.appendChild(plane);
+        document.querySelector('#VRScene').appendChild(slope);
+    } else {
+        document.querySelector('#VRScene').appendChild(plane);
+    }
 }
 
 // Normalize each model to a target horizontal footprint and align its base
