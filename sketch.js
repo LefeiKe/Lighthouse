@@ -345,6 +345,18 @@ function buildTowerDoor() {
         if (fitted) return;
         let mesh = model.tag.getObject3D('mesh');
         if (!mesh) return;
+        mesh.traverse(function (child) {
+            if (!child.isMesh || !child.material) return;
+            let materials = Array.isArray(child.material) ? child.material : [child.material];
+            for (let material of materials) {
+                material.transparent = false;
+                material.opacity = 1;
+                material.alphaTest = 0;
+                material.side = AFRAME.THREE.DoubleSide;
+                material.depthWrite = true;
+                material.needsUpdate = true;
+            }
+        });
         model.tag.object3D.updateWorldMatrix(true, true);
         let bounds = new AFRAME.THREE.Box3();
         let inverse = model.tag.object3D.matrixWorld.clone().invert();
