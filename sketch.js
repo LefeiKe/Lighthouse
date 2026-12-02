@@ -17,12 +17,10 @@ let islandRadius = 105;
 let oceanY = -3.05;
 let groundY = -0.05;
 
-
 function setup() {
     noCanvas();
 
     world = new AFrameP5.World('VRScene');
-    world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
     world.setFlying(false);
     world.setGravity({
         strength: 0.005,
@@ -106,7 +104,7 @@ function setup() {
     world.add(towerBase);
     applyStoneMaterial(towerBase, 40, 2, true);
     buildTowerDoor();
-    
+
     let tower = new AFrameP5.Cone({
         radiusBottom: 11.7,
         radiusTop: 9,
@@ -135,7 +133,7 @@ function setup() {
 
     for (let i = 0; i < 8; i++) {
         let angle = TWO_PI / 8 * i;
-    
+
         let pillar = new AFrameP5.Box({
             width: 0.5,
             height: 7,
@@ -163,7 +161,6 @@ function setup() {
     world.add(roof);
     applyStoneMaterial(roof, 32, 6, false);
 
-    let stairs = [];
     let stepHeight = 0.25;
     let stepWidth = 3;
     let stepDepth = 1.5;
@@ -197,11 +194,8 @@ function setup() {
         });
 
         world.add(step);
-
-        stairs.push(step);
     }
 
-    let floors = [];
     let floorHeight = 8;
     let floorThickness = 0.4;
 
@@ -226,8 +220,6 @@ function setup() {
         });
 
         world.add(floor);
-
-        floors.push(floor);
     }
 
     addGem(0, 16.9, 0, [65,220,235], true);
@@ -235,15 +227,18 @@ function setup() {
     buildBeacon();
 }
 
+function spawnPlayer() {
+    world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
+}
+
 function draw() {
     if (!world) return;
     if (!spawnInitialized) {
         if (!document.querySelector('#VRScene').hasLoaded) return;
-        world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
+        spawnPlayer();
         let spawnPosition = world.getUserPosition();
         if (dist(spawnPosition.x, spawnPosition.z, 0, 95) > 1) return;
         spawnInitialized = true;
-        return;
     }
     for (let boat of boats) {
         boat.update();
@@ -256,8 +251,7 @@ function draw() {
         }
     }
 
-    position = restrictTower(position);
-    updateDrowning(position);
+    updateDrowning(restrictTower(position));
     position = world.getUserPosition();
 
     let floor = groundHeight(position.x, position.z);
@@ -369,15 +363,7 @@ function buildTowerDoor() {
                 material.needsUpdate = true;
             }
         });
-        model.tag.object3D.updateWorldMatrix(true, true);
-        let bounds = new AFRAME.THREE.Box3();
-        let inverse = model.tag.object3D.matrixWorld.clone().invert();
-        mesh.traverse(function (child) {
-            if (!child.isMesh || !child.geometry) return;
-            child.geometry.computeBoundingBox();
-            let transform = inverse.clone().multiply(child.matrixWorld);
-            bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
-        });
+        let bounds = modelBounds(model.tag, mesh);
         if (bounds.isEmpty()) return;
         let size = bounds.getSize(new AFRAME.THREE.Vector3());
         let center = bounds.getCenter(new AFRAME.THREE.Vector3());
@@ -490,7 +476,7 @@ function updateDrowning(position) {
         warning.textContent = 'Return to shore! ' + Math.max(0, 5 - drowningTimer).toFixed(1) + 's';
 
         if (drowningTimer >= 5) {
-            world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
+            spawnPlayer();
             drowningTimer = 0;
             overlay.style.background = 'transparent';
             warning.style.display = 'none';
@@ -575,6 +561,19 @@ function addIslandTerrain() {
     scene.appendChild(rocks);
 }
 
+function modelBounds(element, mesh) {
+    element.object3D.updateWorldMatrix(true, true);
+    let bounds = new AFRAME.THREE.Box3();
+    let inverse = element.object3D.matrixWorld.clone().invert();
+    mesh.traverse(function (child) {
+        if (!child.isMesh || !child.geometry) return;
+        child.geometry.computeBoundingBox();
+        let transform = inverse.clone().multiply(child.matrixWorld);
+        bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
+    });
+    return bounds;
+}
+
 function addModel(asset, x, z, size, rotation) {
     let holder = document.createElement('a-entity');
     holder.setAttribute('position', {x: x, y: groundHeight(x, z), z: z});
@@ -596,15 +595,7 @@ function addModel(asset, x, z, size, rotation) {
     model.addEventListener('model-loaded', function () {
         let mesh = model.getObject3D('mesh');
         if (!mesh) return;
-        model.object3D.updateWorldMatrix(true, true);
-        let bounds = new AFRAME.THREE.Box3();
-        let inverse = model.object3D.matrixWorld.clone().invert();
-        mesh.traverse(function (child) {
-            if (!child.isMesh || !child.geometry) return;
-            child.geometry.computeBoundingBox();
-            let transform = inverse.clone().multiply(child.matrixWorld);
-            bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
-        });
+        let bounds = modelBounds(model, mesh);
         if (bounds.isEmpty()) return;
         let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
         let center = bounds.getCenter(new AFRAME.THREE.Vector3());
@@ -641,7 +632,6 @@ function addModel(asset, x, z, size, rotation) {
     });
     model.setAttribute('gltf-model', '#' + asset);
     document.querySelector('#VRScene').appendChild(holder);
-    return holder;
 }
 
 function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
@@ -692,15 +682,7 @@ class Boat {
             if (this.ready) return;
             let mesh = hull.tag.getObject3D('mesh');
             if (!mesh) return;
-            hull.tag.object3D.updateWorldMatrix(true, true);
-            let bounds = new AFRAME.THREE.Box3();
-            let inverse = hull.tag.object3D.matrixWorld.clone().invert();
-            mesh.traverse(function (child) {
-                if (!child.isMesh || !child.geometry) return;
-                child.geometry.computeBoundingBox();
-                let transform = inverse.clone().multiply(child.matrixWorld);
-                bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
-            });
+            let bounds = modelBounds(hull.tag, mesh);
             if (bounds.isEmpty()) return;
             let dimensions = bounds.getSize(new AFRAME.THREE.Vector3());
             let center = bounds.getCenter(new AFRAME.THREE.Vector3());
@@ -728,7 +710,6 @@ class Boat {
         };
         hull.tag.addEventListener('model-loaded', fitHull, {once: true});
         if (hull.tag.getObject3D('mesh')) fitHull();
-
 
     }
 
@@ -779,8 +760,7 @@ class Boat {
 }
 
 function showBoatMessage(message) {
-    let notice = document.getElementById('boatNotice');
-    notice.textContent = message;
+    document.getElementById('boatNotice').textContent = message;
 }
 
 function addBoatAccessories(boat, alongX, width, height, owner) {
@@ -867,9 +847,14 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
         ...darkMetal
     }, 0, lanternPosition, lanternY + 1.896);
 
-    let chest = addPart(AFrameP5.Box, {
+    function clickChest() {
+        if (boardedBoat === owner) owner.openChest();
+        else owner.click();
+    }
+
+    addPart(AFrameP5.Box, {
         width: 0.95, height: 0.52, depth: 0.65,
-        clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
+        clickFunction: clickChest,
         ...wood
     }, 0, -2.3, deck + 0.26);
 
@@ -877,7 +862,7 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
     owner.lid = lid;
     lid.addChild(new AFrameP5.Box({
         width: 1, height: 0.12, depth: 0.7,
-        clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
+        clickFunction: clickChest,
         x: 0, y: 0.06, z: -0.35,
         ...wood
     }));
@@ -885,15 +870,15 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
     for (let across of [-0.32, 0.32]) {
         lid.addChild(new AFrameP5.Box({
             width: 0.09, height: 0.035, depth: 0.71,
-            clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
+            clickFunction: clickChest,
             x: across, y: 0.135, z: -0.35,
             ...gold
         }));
     }
 
-    let lock = addPart(AFrameP5.Box, {
+    addPart(AFrameP5.Box, {
         width: 0.15, height: 0.16, depth: 0.05,
-        clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
+        clickFunction: clickChest,
         ...gold
     }, 0, -1.95, deck + 0.42);
 
