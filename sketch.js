@@ -383,8 +383,16 @@ function buildTowerDoor() {
             z: -center.z * widthScale
         });
         if (sideways) {
-            towerDoor.tag.setAttribute('rotation', {x: 0, y: 90, z: 0});
+            model.tag.setAttribute('rotation', {x: 0, y: 90, z: 0});
+            model.tag.setAttribute('position', {
+                x: -center.z * widthScale,
+                y: -bounds.min.y * heightScale,
+                z: center.x * widthScale
+            });
         }
+        towerDoor.tag.setAttribute('rotation', {
+            x: -degrees(atan((12 - 11.7) / 4)), y: 0, z: 0
+        });
         fitted = true;
     }
 
