@@ -332,7 +332,7 @@ function addGroundGemNear(model, color) {
 
 function buildTowerDoor() {
     towerDoor = new AFrameP5.Container3D({
-        x: 0, y: 0, z: 11.8
+        x: 0, y: 0, z: 12.15
     });
 
     let model = new AFrameP5.GLTF({
