@@ -418,7 +418,8 @@ class Boat {
         world.add(this.container);
 
         let hull = new AFrameP5.GLTF({
-            asset: 'rowboat', x: 0, y: 0, z: 0
+            asset: 'rowboat', x: 0, y: 0, z: 0,
+            clickFunction: () => this.click()
         });
         this.container.addChild(hull);
 
@@ -463,17 +464,19 @@ class Boat {
         hull.tag.addEventListener('model-loaded', fitHull, {once: true});
         if (hull.tag.getObject3D('mesh')) fitHull();
 
-        this.container.tag.addEventListener('click', () => this.click());
+
     }
 
     click() {
         if (!this.ready || boardedBoat) return;
         if (this.state === 'idle') {
             this.state = 'approaching';
+            showBoatMessage('Boat approaching...');
         } else if (this.state === 'docked') {
             let position = world.getUserPosition();
             if (dist(position.x, position.z, this.x, this.z) > 18) return;
             boardedBoat = this;
+            showBoatMessage('Click the chest to open it. Press E to return to shore.');
             world.setUserPosition(this.x, oceanY + this.deck + 1.65, this.z);
         }
     }
@@ -484,7 +487,10 @@ class Boat {
         this.x = sin(this.angle) * this.radius;
         this.z = cos(this.angle) * this.radius;
         this.container.tag.setAttribute('position', {x: this.x, y: oceanY, z: this.z});
-        if (this.radius === 109.5) this.state = 'docked';
+        if (this.radius === 109.5) {
+            this.state = 'docked';
+            showBoatMessage('Boat docked. Click again to board.');
+        }
     }
 
     leave() {
@@ -526,6 +532,9 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
             options.x = along;
             options.z = -across;
             options.rotationY = 90 + (options.rotationY || 0);
+        }
+        if (!options.clickFunction && Type !== AFrameP5.Container3D) {
+            options.clickFunction = () => owner.click();
         }
         let part = new Type(options);
         boat.addChild(part);
@@ -600,6 +609,7 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
 
     let chest = addPart(AFrameP5.Box, {
         width: 0.95, height: 0.52, depth: 0.65,
+        clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
         ...wood
     }, 0, 2.3, deck + 0.26);
 
@@ -607,6 +617,7 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
     owner.lid = lid;
     lid.addChild(new AFrameP5.Box({
         width: 1, height: 0.12, depth: 0.7,
+        clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
         x: 0, y: 0.06, z: -0.35,
         ...wood
     }));
@@ -614,6 +625,7 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
     for (let across of [-0.32, 0.32]) {
         lid.addChild(new AFrameP5.Box({
             width: 0.09, height: 0.035, depth: 0.71,
+            clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
             x: across, y: 0.135, z: -0.35,
             ...gold
         }));
@@ -621,6 +633,7 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
 
     let lock = addPart(AFrameP5.Box, {
         width: 0.15, height: 0.16, depth: 0.05,
+        clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
         ...gold
     }, 0, 1.95, deck + 0.42);
 
@@ -630,11 +643,4 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
     owner.crystal.tag.setAttribute('visible', false);
     owner.crystal.tag.setAttribute('material', 'emissive', '#ffcf40');
 
-    for (let part of [chest, lid, lock]) {
-        part.tag.addEventListener('click', event => {
-            if (boardedBoat !== owner) return;
-            event.stopPropagation();
-            owner.openChest();
-        });
-    }
 }
