@@ -331,12 +331,55 @@ function addGroundGemNear(model, color) {
 }
 
 function buildTowerDoor() {
-    towerDoor = new AFrameP5.Box({
-        x: 0, y: 2, z: 11.8,
-        width: 4.3, height: 4, depth: 0.35,
-        red: 100, green: 66, blue: 40
+    towerDoor = new AFrameP5.Container3D({
+        x: 0, y: 0, z: 11.8
     });
+
+    let model = new AFrameP5.GLTF({
+        asset: 'towerDoorModel',
+        x: 0, y: 0, z: 0
+    });
+
+    let fitted = false;
+    function fitDoor() {
+        if (fitted) return;
+        let mesh = model.tag.getObject3D('mesh');
+        if (!mesh) return;
+        model.tag.object3D.updateWorldMatrix(true, true);
+        let bounds = new AFRAME.THREE.Box3();
+        let inverse = model.tag.object3D.matrixWorld.clone().invert();
+        mesh.traverse(function (child) {
+            if (!child.isMesh || !child.geometry) return;
+            child.geometry.computeBoundingBox();
+            let transform = inverse.clone().multiply(child.matrixWorld);
+            bounds.union(child.geometry.boundingBox.clone().applyMatrix4(transform));
+        });
+        if (bounds.isEmpty()) return;
+        let size = bounds.getSize(new AFRAME.THREE.Vector3());
+        let center = bounds.getCenter(new AFRAME.THREE.Vector3());
+        if (size.y <= 0 || Math.max(size.x, size.z) <= 0) return;
+
+        let sideways = size.z > size.x;
+        let widthScale = 4.3 / Math.max(size.x, size.z);
+        let heightScale = 4 / size.y;
+        model.tag.setAttribute('scale', {
+            x: widthScale, y: heightScale, z: widthScale
+        });
+        model.tag.setAttribute('position', {
+            x: -center.x * widthScale,
+            y: -bounds.min.y * heightScale,
+            z: -center.z * widthScale
+        });
+        if (sideways) {
+            towerDoor.tag.setAttribute('rotation', {x: 0, y: 90, z: 0});
+        }
+        fitted = true;
+    }
+
+    model.tag.addEventListener('model-loaded', fitDoor, {once: true});
+    towerDoor.addChild(model);
     world.add(towerDoor);
+    if (model.tag.getObject3D('mesh')) fitDoor();
 }
 
 function restrictTower(position) {
