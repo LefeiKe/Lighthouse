@@ -240,7 +240,10 @@ function draw() {
     if (!spawnInitialized) {
         if (!document.querySelector('#VRScene').hasLoaded) return;
         world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
+        let spawnPosition = world.getUserPosition();
+        if (dist(spawnPosition.x, spawnPosition.z, 0, 95) > 1) return;
         spawnInitialized = true;
+        return;
     }
     for (let boat of boats) {
         boat.update();
