@@ -3,7 +3,13 @@ let boats = [];
 let boardedBoat = null;
 let drowningTimer = 0;
 let treasuresCollected = 0;
-let totalTreasures = 5;
+let totalTreasures = 7;
+let gemstones = [];
+let towerDoor;
+let previousTowerPosition = null;
+let beacon;
+let beaconLight;
+let bannerUntil = 0;
 let rockRadius = 80;
 let islandRadius = 105;
 let oceanY = -3.05;
@@ -24,7 +30,7 @@ function setup() {
     });
 
     addIslandTerrain();
-    let contents = shuffle([true, true, false, false]);
+    let contents = shuffle([[30,220,160], [80,180,255], null, null]);
     for (let i = 0; i < 4; i++) {
         boats.push(new Boat(i * HALF_PI, contents[i]));
     }
@@ -66,11 +72,19 @@ function setup() {
                 let rotation = random(0, 360);
                 if (!isRock) rotation = -degrees(angle) + 90 + random(-30, 30) + random([0, 180]);
                 addModel(random(assets), x, z, size, rotation);
-                placed.push({x, z, size});
+                placed.push({x, z, size, isRock});
                 break;
             }
         }
     }
+
+    let rock = placed.find(p => p.isRock);
+    let wood = placed.find(p => !p.isRock);
+    if (rock) addGroundGemNear(rock, [255,80,100]);
+    else addGroundGem(35, 0, [255,80,100]);
+    if (wood) addGroundGemNear(wood, [180,100,255]);
+    else addGroundGem(0, -90, [180,100,255]);
+    addGroundGem(0, -17, [255,220,80]);
 
     let towerBase = new AFrameP5.Cone({
         radiusBottom: 12,
@@ -88,6 +102,7 @@ function setup() {
     });
     world.add(towerBase);
     applyStoneMaterial(towerBase, 40, 2, true);
+    buildTowerDoor();
     
     let tower = new AFrameP5.Cone({
         radiusBottom: 11.7,
@@ -212,6 +227,9 @@ function setup() {
         floors.push(floor);
     }
 
+    addGem(0, 16.9, 0, [65,220,235], true);
+    addGem(0, 41.4, 0, [235,245,255], true);
+    buildBeacon();
 }
 
 function draw() {
@@ -227,29 +245,150 @@ function draw() {
         }
     }
 
+    position = restrictTower(position);
     updateDrowning(position);
     position = world.getUserPosition();
 
     let floor = groundHeight(position.x, position.z);
     if (boardedBoat) floor = oceanY + boardedBoat.deck;
+    else floor = towerFloor(position, floor);
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
         floorY: floor,
         stepHeight: 0.5
     });
+    for (let gem of gemstones) {
+        if (!gem.collected && (!gem.inside || treasuresCollected >= 5)
+            && !boardedBoat && dist(position.x, position.y, position.z, gem.x, gem.y, gem.z) < 1.5) {
+            gem.collected = true;
+            collectTreasure(gem.object);
+        }
+    }
+    if (millis() > bannerUntil) document.getElementById('progressBanner').style.display = 'none';
+    if (treasuresCollected === totalTreasures) {
+        beacon.tag.setAttribute('rotation', {x: 0, y: millis() * 0.045 % 360, z: 0});
+    }
 }
 
 function collectTreasure(entity) {
-    if (treasuresCollected < totalTreasures) {
-        treasuresCollected++;
+    if (treasuresCollected >= totalTreasures) return;
+    if (entity) world.remove(entity);
+    treasuresCollected++;
+    document.getElementById('gemCounter').textContent = 'Gemstones: ' + treasuresCollected + ' / ' + totalTreasures;
+    if (treasuresCollected === 5) {
+        towerDoor.tag.setAttribute('visible', false);
+        showBanner('Something has been unlocked...');
+    } else if (treasuresCollected === totalTreasures) {
+        beacon.tag.setAttribute('visible', true);
+        beaconLight.setAttribute('light', 'intensity', 4);
+        showBanner('The lighthouse has been restored!');
+    } else {
+        showBoatMessage('Gemstone collected! ' + treasuresCollected + ' / ' + totalTreasures);
+    }
+}
 
-        world.remove(entity);
+function showBanner(message) {
+    let banner = document.getElementById('progressBanner');
+    banner.textContent = message;
+    banner.style.display = 'block';
+    bannerUntil = millis() + 5000;
+}
 
-        if (treasuresCollected === totalTreasures) {
-            console.log("All treasures collected!");
+function createGemstone(x, y, z, color) {
+    let gem = new AFrameP5.Container3D({x: x, y: y, z: z});
+    for (let upper of [true, false]) {
+        let part = new AFrameP5.Cone({
+            x: 0, y: upper ? 0.225 : -0.30, z: 0,
+            radiusBottom: upper ? 0.20 : 0,
+            radiusTop: upper ? 0 : 0.20,
+            height: upper ? 0.45 : 0.60,
+            segmentsRadial: 6,
+            red: color[0], green: color[1], blue: color[2],
+            roughness: 0.25, metalness: 0.3
+        });
+        part.tag.setAttribute('material', 'emissive', 'rgb(' + color.join(',') + ')');
+        part.tag.setAttribute('material', 'emissiveIntensity', 0.35);
+        gem.addChild(part);
+    }
+    return gem;
+}
+
+function addGem(x, y, z, color, inside) {
+    let object = createGemstone(x, y, z, color);
+    world.add(object);
+    gemstones.push({object, x, y, z, inside, collected: false});
+}
+
+function addGroundGem(x, z, color) {
+    addGem(x, groundHeight(x, z) + 1.05, z, color, false);
+}
+
+function addGroundGemNear(model, color) {
+    let radius = dist(model.x, model.z, 0, 0);
+    let offset = model.size + 2;
+    addGroundGem(model.x * (radius - offset) / radius, model.z * (radius - offset) / radius, color);
+}
+
+function buildTowerDoor() {
+    towerDoor = new AFrameP5.Box({
+        x: 0, y: 2, z: 11.8,
+        width: 4.3, height: 4, depth: 0.35,
+        red: 100, green: 66, blue: 40
+    });
+    world.add(towerDoor);
+}
+
+function restrictTower(position) {
+    let radius = dist(position.x, position.z, 0, 0);
+    if (treasuresCollected < 5 && radius < 12.5) {
+        let angle = atan2(position.x, position.z);
+        world.setUserPosition(sin(angle) * 12.5, 1.60, cos(angle) * 12.5);
+        position = world.getUserPosition();
+    }
+    if (treasuresCollected >= 5 && previousTowerPosition && position.y < 40.5) {
+        let wall = 12 - 3 * Math.max(0, position.y - 1.65) / 40;
+        let oldRadius = dist(previousTowerPosition.x, previousTowerPosition.z, 0, 0);
+        let newRadius = dist(position.x, position.z, 0, 0);
+        let entrance = position.z > 0 && Math.abs(position.x) < 1.8 && position.y < 4;
+        if (!entrance && (oldRadius < wall) !== (newRadius < wall)) {
+            world.setUserPosition(previousTowerPosition.x, position.y, previousTowerPosition.z);
+            position = world.getUserPosition();
         }
     }
+    previousTowerPosition = {x: position.x, y: position.y, z: position.z};
+    return position;
+}
+
+function towerFloor(position, floor) {
+    let radius = dist(position.x, position.z, 0, 0);
+    let feet = position.y - 1.65;
+    if (radius < 12 && feet >= 39.8) return 40.5;
+    for (let y = 32; y >= 8; y -= 8) {
+        if (radius < 12 - 3 * y / 40 - 3 && feet >= y - 0.25) return y;
+    }
+    return floor;
+}
+
+function buildBeacon() {
+    beacon = new AFrameP5.Container3D({x: 0, y: 44, z: 0});
+    beacon.addChild(new AFrameP5.Cylinder({
+        radius: 1.1, height: 1.2, red: 125, green: 100, blue: 58
+    }));
+    let bulb = new AFrameP5.Sphere({x: 0, y: 1.2, z: 0, radius: 0.75, red: 255, green: 220, blue: 120});
+    bulb.tag.setAttribute('material', 'emissive', '#ffdc78');
+    beacon.addChild(bulb);
+    beaconLight = document.createElement('a-entity');
+    beaconLight.setAttribute('position', {x: 0, y: 1.2, z: 0});
+    beaconLight.setAttribute('light', {type: 'spot', color: '#ffdc78', intensity: 0, angle: 25, distance: 200, decay: 1});
+    let target = document.createElement('a-entity');
+    target.setAttribute('id', 'beaconTarget');
+    target.setAttribute('position', {x: 0, y: 0, z: -100});
+    beacon.tag.appendChild(target);
+    beaconLight.setAttribute('light', 'target', '#beaconTarget');
+    beacon.tag.appendChild(beaconLight);
+    world.add(beacon);
+    beacon.tag.setAttribute('visible', false);
 }
 
 function groundHeight(x, z) {
@@ -557,8 +696,7 @@ class Boat {
         this.lid.tag.setAttribute('rotation', {x: 105, y: this.alongX ? 270 : 180, z: 0});
         if (this.hasTreasure) {
             this.crystal.tag.setAttribute('visible', true);
-            treasuresCollected++;
-            showBoatMessage('Treasure found! ' + treasuresCollected + ' / ' + totalTreasures);
+            collectTreasure();
         } else {
             showBoatMessage('This chest is empty.');
         }
@@ -684,10 +822,10 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
         ...gold
     }, 0, -1.95, deck + 0.42);
 
-    owner.crystal = addPart(AFrameP5.Sphere, {
-        radius: 0.22, red: 255, green: 210, blue: 65
-    }, 0, -2.3, deck + 0.58);
-    owner.crystal.tag.setAttribute('visible', false);
-    owner.crystal.tag.setAttribute('material', 'emissive', '#ffcf40');
+    if (owner.hasTreasure) {
+        owner.crystal = createGemstone(alongX ? -2.3 : 0, deck + 1.15, alongX ? 0 : -2.3, owner.hasTreasure);
+        boat.addChild(owner.crystal);
+        owner.crystal.tag.setAttribute('visible', false);
+    }
 
 }
