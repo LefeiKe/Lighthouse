@@ -476,7 +476,7 @@ class Boat {
             let position = world.getUserPosition();
             if (dist(position.x, position.z, this.x, this.z) > 18) return;
             boardedBoat = this;
-            showBoatMessage('Click the chest to open it. Press E to return to shore.');
+            showBoatMessage('Click the chest to open it. Walk toward the edge to return to shore.');
             world.setUserPosition(this.x, oceanY + this.deck + 1.65, this.z);
         }
     }
@@ -517,10 +517,6 @@ class Boat {
 function showBoatMessage(message) {
     let notice = document.getElementById('boatNotice');
     notice.textContent = message;
-}
-
-function keyPressed() {
-    if (boardedBoat && (key === 'e' || key === 'E')) boardedBoat.leave();
 }
 
 function addBoatAccessories(boat, alongX, width, height, owner) {
