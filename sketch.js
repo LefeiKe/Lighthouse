@@ -1,6 +1,7 @@
 let world;
 let boats = [];
 let boardedBoat = null;
+let drowningTimer = 0;
 let treasuresCollected = 0;
 let totalTreasures = 5;
 let rockRadius = 80;
@@ -219,18 +220,16 @@ function draw() {
         boat.update();
     }
     let position = world.getUserPosition();
-    let radius = dist(position.x, position.z, 0, 0);
     if (boardedBoat) {
         if (dist(position.x, position.z, boardedBoat.x, boardedBoat.z) > 2.2) {
             boardedBoat.leave();
             position = world.getUserPosition();
         }
-    } else if (radius > islandRadius) {
-        world.setUserPosition(position.x * (islandRadius - 0.2) / radius,
-            groundHeight(position.x * (islandRadius - 0.2) / radius, position.z * (islandRadius - 0.2) / radius) + 1.65,
-            position.z * (islandRadius - 0.2) / radius);
-        position = world.getUserPosition();
     }
+
+    updateDrowning(position);
+    position = world.getUserPosition();
+
     let floor = groundHeight(position.x, position.z);
     if (boardedBoat) floor = oceanY + boardedBoat.deck;
     world.setGravity({
@@ -259,8 +258,34 @@ function groundHeight(x, z) {
         return groundY;
     } else if (radius < islandRadius) {
         return map(radius, rockRadius, islandRadius, groundY, oceanY);
+    } else if (radius < 130) {
+        return map(radius, islandRadius, 130, oceanY, oceanY - 8);
     } else {
-        return oceanY;
+        return oceanY - 8;
+    }
+}
+
+function updateDrowning(position) {
+    let overlay = document.getElementById('waterOverlay');
+    let warning = document.getElementById('drowningNotice');
+
+    if (!boardedBoat && position.y < oceanY) {
+        drowningTimer += deltaTime / 1000;
+        overlay.style.background = 'rgba(8, 45, 67, 0.55)';
+        warning.style.display = 'block';
+        warning.textContent = 'Return to shore! ' + Math.max(0, 5 - drowningTimer).toFixed(1) + 's';
+
+        if (drowningTimer >= 5) {
+            world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
+            drowningTimer = 0;
+            overlay.style.background = 'transparent';
+            warning.style.display = 'none';
+            showBoatMessage('You drowned and returned to the island.');
+        }
+    } else {
+        drowningTimer = 0;
+        overlay.style.background = 'transparent';
+        warning.style.display = 'none';
     }
 }
 
@@ -277,9 +302,35 @@ function addIslandTerrain() {
         repeat: {x: 500, y: 500},
         normalMap: '#waterNormal',
         normalTextureRepeat: {x: 500, y: 500},
-        roughness: 0.65
+        roughness: 0.65,
+        side: 'double',
+        transparent: true,
+        opacity: 0.88,
+        depthWrite: false
     });
     scene.appendChild(ocean);
+
+    let seabed = document.createElement('a-cone');
+    seabed.setAttribute('radius-bottom', 130);
+    seabed.setAttribute('radius-top', islandRadius);
+    seabed.setAttribute('height', 8);
+    seabed.setAttribute('segments-radial', 256);
+    seabed.setAttribute('open-ended', true);
+    seabed.setAttribute('position', {x: 0, y: oceanY - 4, z: 0});
+    seabed.setAttribute('material', {
+        src: '#beach', color: '#777e7e',
+        repeat: {x: 290, y: 13}, roughness: 1
+    });
+    scene.appendChild(seabed);
+
+    let deepFloor = document.createElement('a-ring');
+    deepFloor.setAttribute('radius-inner', 130);
+    deepFloor.setAttribute('radius-outer', 1000);
+    deepFloor.setAttribute('segments-theta', 256);
+    deepFloor.setAttribute('position', {x: 0, y: oceanY - 8, z: 0});
+    deepFloor.setAttribute('rotation', {x: -90, y: 0, z: 0});
+    deepFloor.setAttribute('material', {color: '#35464b', roughness: 1});
+    scene.appendChild(deepFloor);
 
     let beach = document.createElement('a-cone');
     beach.setAttribute('radius-bottom', islandRadius);
