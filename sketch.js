@@ -372,8 +372,8 @@ function buildTowerDoor() {
         if (size.y <= 0 || Math.max(size.x, size.z) <= 0) return;
 
         let sideways = size.z > size.x;
-        let widthScale = 4.3 / Math.max(size.x, size.z);
-        let heightScale = 4 / size.y;
+        let widthScale = 4.8 / Math.max(size.x, size.z);
+        let heightScale = 4.4 / size.y;
         model.tag.setAttribute('scale', {
             x: widthScale, y: heightScale, z: widthScale
         });
