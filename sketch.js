@@ -1,4 +1,6 @@
 let world;
+let signBuffer;
+let spawnInitialized = false;
 let boats = [];
 let boardedBoat = null;
 let drowningTimer = 0;
@@ -30,6 +32,7 @@ function setup() {
     });
 
     addIslandTerrain();
+    buildStorySign();
     let contents = shuffle([[30,220,160], [80,180,255], null, null]);
     for (let i = 0; i < 4; i++) {
         boats.push(new Boat(i * HALF_PI, contents[i]));
@@ -234,6 +237,11 @@ function setup() {
 
 function draw() {
     if (!world) return;
+    if (!spawnInitialized) {
+        if (!document.querySelector('#VRScene').hasLoaded) return;
+        world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
+        spawnInitialized = true;
+    }
     for (let boat of boats) {
         boat.update();
     }
@@ -275,6 +283,7 @@ function collectTreasure(entity) {
     if (treasuresCollected >= totalTreasures) return;
     if (entity) world.remove(entity);
     treasuresCollected++;
+    updateStorySign();
     document.getElementById('gemCounter').textContent = 'Gemstones: ' + treasuresCollected + ' / ' + totalTreasures;
     if (treasuresCollected === 5) {
         towerDoor.tag.setAttribute('visible', false);
@@ -891,4 +900,64 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
         owner.crystal.tag.setAttribute('visible', false);
     }
 
+}
+
+function buildStorySign() {
+    let base = groundHeight(0, 88);
+
+    for (let x of [-3.4, 3.4]) {
+        world.add(new AFrameP5.Box({
+            x: x, y: base + 2.5, z: 88,
+            width: 0.28, height: 5, depth: 0.28,
+            red: 92, green: 65, blue: 40,
+            solid: true
+        }));
+    }
+
+    world.add(new AFrameP5.Box({
+        x: 0, y: base + 3.1, z: 88,
+        width: 7.2, height: 4.3, depth: 0.22,
+        red: 92, green: 65, blue: 40,
+        solid: true
+    }));
+
+    signBuffer = createGraphics(1024, 600);
+    signBuffer.pixelDensity(1);
+    updateStorySign();
+
+    let texture = world.createDynamicTextureFromCreateGraphics(signBuffer);
+    let sign = new AFrameP5.Plane({
+        x: 0, y: base + 3.1, z: 88.13,
+        width: 7, height: 4.1,
+        asset: texture, dynamicTexture: true,
+        dynamicTextureWidth: 1024, dynamicTextureHeight: 600,
+        red: 255, green: 255, blue: 255
+    });
+    sign.tag.setAttribute('material', 'shader', 'flat');
+    world.add(sign);
+}
+
+function updateStorySign() {
+    if (!signBuffer) return;
+    signBuffer.background(48, 39, 30);
+    signBuffer.noFill();
+    signBuffer.stroke(142, 116, 81);
+    signBuffer.strokeWeight(5);
+    signBuffer.rect(18, 18, 988, 564);
+    signBuffer.line(70, 122, 954, 122);
+    signBuffer.line(70, 482, 954, 482);
+    signBuffer.noStroke();
+    signBuffer.textFont('Georgia');
+    signBuffer.textAlign(CENTER, CENTER);
+    signBuffer.fill(233, 215, 180);
+    signBuffer.textSize(52);
+    signBuffer.text('THE LOST LIGHT', 512, 72);
+    signBuffer.textSize(30);
+    signBuffer.text('Once a beacon guiding lost sailors home,\nthe lighthouse now stands silent and dark.', 512, 176);
+    signBuffer.text('Its light has shattered into seven fragments,\nscattered across the island and its surrounding waters.', 512, 275);
+    signBuffer.text('Recover every fragment to restore the lighthouse\nand bring its light back to life.', 512, 375);
+    signBuffer.fill(190, 171, 140);
+    signBuffer.textSize(24);
+    signBuffer.text('Be careful. The sea is not as peaceful as it seems.', 512, 450);
+    signBuffer.text('Fragments recovered: ' + treasuresCollected + ' / 7', 512, 535);
 }
