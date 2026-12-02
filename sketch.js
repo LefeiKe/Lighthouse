@@ -611,9 +611,9 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
         width: 0.95, height: 0.52, depth: 0.65,
         clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
         ...wood
-    }, 0, 2.3, deck + 0.26);
+    }, 0, -2.3, deck + 0.26);
 
-    let lid = addPart(AFrameP5.Container3D, {}, 0, 2.65, deck + 0.52);
+    let lid = addPart(AFrameP5.Container3D, {}, 0, -1.95, deck + 0.52);
     owner.lid = lid;
     lid.addChild(new AFrameP5.Box({
         width: 1, height: 0.12, depth: 0.7,
@@ -635,11 +635,11 @@ function addBoatAccessories(boat, alongX, width, height, owner) {
         width: 0.15, height: 0.16, depth: 0.05,
         clickFunction: () => { if (boardedBoat === owner) owner.openChest(); else owner.click(); },
         ...gold
-    }, 0, 1.95, deck + 0.42);
+    }, 0, -2.65, deck + 0.42);
 
     owner.crystal = addPart(AFrameP5.Sphere, {
         radius: 0.22, red: 255, green: 210, blue: 65
-    }, 0, 2.3, deck + 0.58);
+    }, 0, -2.3, deck + 0.58);
     owner.crystal.tag.setAttribute('visible', false);
     owner.crystal.tag.setAttribute('material', 'emissive', '#ffcf40');
 
