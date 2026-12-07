@@ -1,13 +1,15 @@
 let world;
-let treasuresCollected = 0;
-let totalTreasures = 5;
 let rockRadius = 80;
 let islandRadius = 105;
 let oceanY = -3.05;
 let groundY = -0.05;
 
-let fogDistances = [25, 35, 50, 70, 95, 140];
-let skyOpacities = [0, 0, 0.1, 0.3, 0.6, 1];
+let lantern;
+let lanternGlow;
+let lanternCamera;
+let interiorLight = 0;
+let lanternRange = 10;
+let lanternIntensity = 12;
 
 function setup() {
     noCanvas();
@@ -210,7 +212,9 @@ function setup() {
 }
 
 function draw() {
+    if (!world) return;
     let position = world.getUserPosition();
+    updateLighting(position);
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
@@ -219,28 +223,63 @@ function draw() {
     });
 }
 
-function updateFog() {
+// Attach the lantern to the active camera created by A-Frame P5.
+function updateLighting(position) {
     let scene = document.querySelector('#VRScene');
+    let camera = scene.camera && scene.camera.el;
+    if (!camera || !camera.hasLoaded) return;
 
-    scene.setAttribute('fog', 'far', fogDistances[treasuresCollected]);
+    if (!lantern) {
+        lantern = document.createElement('a-entity');
+        lantern.setAttribute('position', {x: 0.34, y: -0.30, z: -0.60});
 
-    let sky = document.querySelector('#gameSky');
-    let opacity = skyOpacities[treasuresCollected];
-    sky.setAttribute('material', 'opacity', opacity);
-    sky.setAttribute('visible', opacity > 0);
-}
-
-function collectTreasure(entity) {
-    if (treasuresCollected < totalTreasures) {
-        treasuresCollected++;
-
-        world.remove(entity);
-        updateFog();
-
-        if (treasuresCollected === totalTreasures) {
-            console.log("All treasures collected!");
+        // Small brass lantern built from basic shapes.
+        let parts = [
+            ['a-cylinder', {radius: 0.105, height: 0.035, position: '0 -0.13 0', color: '#554331'}],
+            ['a-cylinder', {radius: 0.105, height: 0.035, position: '0 0.13 0', color: '#554331'}],
+            ['a-cone', {'radius-bottom': 0.11, 'radius-top': 0.045, height: 0.08, position: '0 0.19 0', color: '#554331'}],
+            ['a-cylinder', {radius: 0.07, height: 0.22, color: '#ffca80', material: 'shader: flat; color: #ffca80; transparent: true; opacity: 0.72'}],
+            ['a-sphere', {radius: 0.035, position: '0 -0.025 0', material: 'shader: flat; color: #fff2ba'}]
+        ];
+        for (let x of [-0.075, 0.075]) {
+            for (let z of [-0.075, 0.075]) {
+                parts.push(['a-box', {width: 0.015, height: 0.24, depth: 0.015, position: x + ' 0 ' + z, color: '#46382a'}]);
+            }
         }
+        for (let [type, attributes] of parts) {
+            let part = document.createElement(type);
+            for (let key in attributes) part.setAttribute(key, attributes[key]);
+            lantern.appendChild(part);
+        }
+
+        lanternGlow = document.createElement('a-entity');
+        lanternGlow.setAttribute('light', {
+            type: 'point', color: '#ffbf75',
+            intensity: lanternIntensity, distance: lanternRange, decay: 2
+        });
+        lantern.appendChild(lanternGlow);
     }
+    if (lanternCamera !== camera) {
+        camera.appendChild(lantern);
+        lanternCamera = camera;
+    }
+
+    // Subtle flicker and natural lantern sway.
+    let t = millis() / 1000;
+    lantern.setAttribute('position', {
+        x: 0.34 + sin(t * 1.4) * 0.012,
+        y: -0.30 + sin(t * 1.9) * 0.009,
+        z: -0.60
+    });
+    lanternGlow.setAttribute('light', 'intensity', lanternIntensity * (0.92 + noise(t * 4) * 0.16));
+
+    // Fade the moonlight as the player crosses the lighthouse entrance.
+    let radius = Math.hypot(position.x, position.z);
+    let wallRadius = 12 - 3 * constrain((position.y - 1.65) / 40, 0, 1);
+    let indoors = radius < wallRadius && position.y < 48;
+    interiorLight = lerp(interiorLight, indoors ? 1 : 0, 0.06);
+    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.08, 0.005, interiorLight));
+    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.12, 0, interiorLight));
 }
 
 function groundHeight(x, z) {
