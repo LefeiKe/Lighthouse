@@ -253,8 +253,8 @@ function updateLighting(position) {
     let wallRadius = 12 - 3 * constrain((position.y - 1.65) / 40, 0, 1);
     let indoors = radius < wallRadius && position.y < 48;
     interiorLight = lerp(interiorLight, indoors ? 1 : 0, 0.06);
-    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.025, 0.002, interiorLight));
-    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.045, 0, interiorLight));
+    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.08, 0.005, interiorLight));
+    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.12, 0, interiorLight));
 }
 
 // Shared coastline profile for the visible terrain and player gravity.
