@@ -1,6 +1,9 @@
 let world;
-let rockRadius = 80;
-let islandRadius = 105;
+let rockRadius = 25;
+let islandRadius = 36;
+let spawnZ = 29;
+let ocean;
+let spawnInitialized = false;
 let oceanY = -3.05;
 let groundY = -0.05;
 
@@ -15,59 +18,19 @@ function setup() {
     noCanvas();
 
     world = new AFrameP5.World('VRScene');
-    world.setUserPosition(0, groundHeight(0, 95) + 1.65, 95);
+    world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
     world.setFlying(false);
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
-        floorY: groundHeight(0, 95),
+        floorY: groundHeight(0, spawnZ),
         stepHeight: 0.5
     });
 
     addIslandTerrain();
 
-    let placed = [];
-    for (let isRock of [true, false]) {
-        let count = isRock ? 12 : 18;
-        for (let i = 0; i < count; i++) {
-            let assets = isRock ? ["mossRock01","mossRock02","mossRock03","mossRock04","mossRock05","mossRock06","mossRock07","mossRock08","mossRock09","mossRock10","mossRock11","mossRock12","mossRock13"] :
-                ['driftwood', 'treeTrunk', 'deadTreeTrunk'];
-            let size;
-            if (isRock) {
-                size = random(1.2, 3);
-            } else if (i < 11) {
-                size = random(2, 3.5);
-            } else if (i < 16) {
-                size = random(3.5, 5);
-            } else {
-                size = random(5, 7);
-            }
-            for (let attempt = 0; attempt < 40; attempt++) {
-                let angle = random(TWO_PI);
-                let radius;
-                if (isRock) {
-                    radius = random(22, rockRadius - size);
-                } else if (i < 11) {
-                    radius = random(96, 103 - size / 2);
-                } else if (i < 16) {
-                    radius = random(86, 99);
-                } else {
-                    radius = random(84, 91);
-                }
-                let x = cos(angle) * radius;
-                let z = sin(angle) * radius;
-                if (dist(x, z, 0, 95) < 12) continue;
-                let spacing = 5;
-                if (!isRock) spacing = 1;
-                if (placed.some(p => dist(x, z, p.x, p.z) < spacing + size + p.size)) continue;
-                let rotation = random(0, 360);
-                if (!isRock) rotation = -degrees(angle) + 90 + random(-30, 30) + random([0, 180]);
-                addModel(random(assets), x, z, size, rotation);
-                placed.push({x, z, size});
-                break;
-            }
-        }
-    }
+    addCoastalDetails();
+    addStationaryBoat();
 
     let towerBase = new AFrameP5.Cone({
         radiusBottom: 12,
@@ -214,7 +177,19 @@ function setup() {
 function draw() {
     if (!world) return;
     let position = world.getUserPosition();
+    if (!spawnInitialized) {
+        if (!document.querySelector('#VRScene').hasLoaded) return;
+        world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
+        position = world.getUserPosition();
+        if (Math.abs(position.z - spawnZ) > 1) return;
+        spawnInitialized = true;
+    }
     updateLighting(position);
+    updateOcean();
+    if (position.y < oceanY - 1) {
+        world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
+        position = world.getUserPosition();
+    }
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
@@ -278,93 +253,187 @@ function updateLighting(position) {
     let wallRadius = 12 - 3 * constrain((position.y - 1.65) / 40, 0, 1);
     let indoors = radius < wallRadius && position.y < 48;
     interiorLight = lerp(interiorLight, indoors ? 1 : 0, 0.06);
-    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.08, 0.005, interiorLight));
-    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.12, 0, interiorLight));
+    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.025, 0.002, interiorLight));
+    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.045, 0, interiorLight));
+}
+
+// Shared coastline profile for the visible terrain and player gravity.
+function coastScale(angle) {
+    return 1 + 0.10 * Math.sin(angle * 3 + 0.7)
+             + 0.07 * Math.sin(angle * 5 - 0.4)
+             + 0.035 * Math.cos(angle * 9);
 }
 
 function groundHeight(x, z) {
-    let radius = dist(x, z, 0, 0);
-    if (radius <= rockRadius) {
-        return groundY;
-    } else if (radius < islandRadius) {
+    let angle = Math.atan2(z, x);
+    let radius = Math.hypot(x, z) / coastScale(angle);
+    if (radius <= rockRadius) return groundY;
+    if (radius < islandRadius) {
         return map(radius, rockRadius, islandRadius, groundY, oceanY);
-    } else if (radius < 130) {
-        return map(radius, islandRadius, 130, oceanY, oceanY - 8);
-    } else {
-        return oceanY - 8;
     }
+    if (radius < islandRadius + 18) {
+        return map(radius, islandRadius, islandRadius + 18, oceanY, oceanY - 8);
+    }
+    return oceanY - 8;
+}
+
+// Build a radial mesh with irregular edges and world-space texture coordinates.
+function terrainBand(inner, outer, innerY, outerY, texture, normal, tile, color) {
+    let THREE = AFRAME.THREE;
+    let vertices = [], uv = [], indices = [];
+    let segments = 192;
+    for (let i = 0; i <= segments; i++) {
+        let angle = i / segments * TWO_PI;
+        let scale = coastScale(angle);
+        for (let [radius, y] of [[inner, innerY], [outer, outerY]]) {
+            let x = Math.cos(angle) * radius * scale;
+            let z = Math.sin(angle) * radius * scale;
+            vertices.push(x, y, z);
+            uv.push(x / tile, z / tile);
+        }
+        if (i < segments) {
+            let a = i * 2;
+            indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+    }
+    let geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    let material = new THREE.MeshStandardMaterial({color, roughness: 1, side: THREE.DoubleSide});
+    let loader = new THREE.TextureLoader();
+    function loadMap(id, key) {
+        if (!id) return;
+        let image = document.getElementById(id);
+        loader.load(image.src, function (map) {
+            map.wrapS = map.wrapT = THREE.RepeatWrapping;
+            if (key === 'map') map.colorSpace = THREE.SRGBColorSpace;
+            material[key] = map;
+            material.needsUpdate = true;
+        });
+    }
+    loadMap(texture, 'map');
+    loadMap(normal, 'normalMap');
+    let entity = document.createElement('a-entity');
+    entity.setObject3D('mesh', new THREE.Mesh(geometry, material));
+    document.querySelector('#VRScene').appendChild(entity);
 }
 
 function addIslandTerrain() {
     let scene = document.querySelector('#VRScene');
-
-    let ocean = document.createElement('a-circle');
-    ocean.setAttribute('radius', 1000);
-    ocean.setAttribute('segments', 256);
+    ocean = document.createElement('a-circle');
+    ocean.setAttribute('radius', 460);
+    ocean.setAttribute('segments', 128);
     ocean.setAttribute('position', {x: 0, y: oceanY + 0.01, z: 0});
     ocean.setAttribute('rotation', {x: -90, y: 0, z: 90});
     ocean.setAttribute('material', {
-        src: '#water',
-        repeat: {x: 500, y: 500},
+        src: '#water', color: '#8296aa',
+        repeat: {x: 115, y: 115},
         normalMap: '#waterNormal',
-        normalTextureRepeat: {x: 500, y: 500},
-        roughness: 0.65,
-        side: 'double',
-        transparent: true,
-        opacity: 0.88,
-        depthWrite: false
+        normalTextureRepeat: {x: 115, y: 115},
+        roughness: 0.48, metalness: 0.08, side: 'double',
+        transparent: true, opacity: 0.94, depthWrite: false
     });
     scene.appendChild(ocean);
+    terrainBand(0, rockRadius, groundY, groundY, 'rockGround', null, 2.6, '#b5b5b5');
+    terrainBand(rockRadius, islandRadius, groundY, oceanY, 'beach', 'beachNormal', 3, '#9e9a90');
+    terrainBand(islandRadius, islandRadius + 18, oceanY, oceanY - 8, 'beach', null, 4, '#596268');
+    let deep = document.createElement('a-circle');
+    deep.setAttribute('radius', 460);
+    deep.setAttribute('position', {x: 0, y: oceanY - 8.03, z: 0});
+    deep.setAttribute('rotation', '-90 0 0');
+    deep.setAttribute('material', {color: '#27363e', roughness: 1});
+    scene.appendChild(deep);
+}
 
-    let seabed = document.createElement('a-cone');
-    seabed.setAttribute('radius-bottom', 130);
-    seabed.setAttribute('radius-top', islandRadius);
-    seabed.setAttribute('height', 8);
-    seabed.setAttribute('segments-radial', 256);
-    seabed.setAttribute('open-ended', true);
-    seabed.setAttribute('position', {x: 0, y: oceanY - 4, z: 0});
-    seabed.setAttribute('material', {
-        src: '#beach', color: '#777e7e',
-        repeat: {x: 290, y: 13}, roughness: 1
+function updateOcean() {
+    if (!ocean) return;
+    let mesh = ocean.getObject3D('mesh');
+    if (!mesh || !mesh.material) return;
+    let t = millis() / 1000;
+    if (mesh.material.map) mesh.material.map.offset.set(t * 0.012, t * 0.007);
+    if (mesh.material.normalMap) mesh.material.normalMap.offset.set(-t * 0.018, t * 0.011);
+}
+
+function addCoastalDetails() {
+    // Fixed placements keep the route and future story events consistent.
+    let rocks = [
+        [-17, 18, 5], [15, 20, 6], [-24, 9, 7], [25, 8, 6],
+        [-20, -15, 8], [21, -17, 7], [-9, -26, 6], [7, -25, 5],
+        [-29, -6, 7], [30, -5, 7], [-13, 29, 5], [12, 30, 6],
+        [-28, 18, 5], [29, 17, 5], [-5, -32, 7], [19, -27, 6],
+        [-19, 0, 3], [17, -4, 3], [-8, 18, 2.5], [8, 15, 3]
+    ];
+    rocks.forEach(function ([x, z, size], i) {
+        addModel('mossRock' + String(i % 13 + 1).padStart(2, '0'), x, z, size, i * 57);
     });
-    scene.appendChild(seabed);
+    addModel('driftwood', -7, 29, 3.2, 65);
+    addModel('deadTreeTrunk', 9, 26, 4, 115);
+    addModel('treeTrunk', -22, -21, 4, 35);
 
-    let deepFloor = document.createElement('a-ring');
-    deepFloor.setAttribute('radius-inner', 130);
-    deepFloor.setAttribute('radius-outer', 1000);
-    deepFloor.setAttribute('segments-theta', 256);
-    deepFloor.setAttribute('position', {x: 0, y: oceanY - 8, z: 0});
-    deepFloor.setAttribute('rotation', {x: -90, y: 0, z: 0});
-    deepFloor.setAttribute('material', {color: '#35464b', roughness: 1});
-    scene.appendChild(deepFloor);
+    // Flat, textured stepping stones follow the terrain slope.
+    for (let i = 0; i < 12; i++) {
+        let z = 13.5 + i * 1.55;
+        let x = Math.sin(i * 0.6) * 0.65;
+        let stone = new AFrameP5.Box({
+            x, y: groundHeight(x, z) + 0.035, z,
+            width: 2.7 + Math.sin(i * 2) * 0.35,
+            height: 0.12, depth: 1.28,
+            rotationY: Math.sin(i * 1.8) * 7,
+            rotationX: -degrees(Math.atan2(groundHeight(x, z + 0.5) - groundHeight(x, z - 0.5), 1)),
+            asset: 'innerBrick', red: 145, green: 139, blue: 128
+        });
+        world.add(stone);
+    }
 
-    let beach = document.createElement('a-cone');
-    beach.setAttribute('radius-bottom', islandRadius);
-    beach.setAttribute('radius-top', rockRadius);
-    beach.setAttribute('height', groundY - oceanY);
-    beach.setAttribute('segments-radial', 256);
-    beach.setAttribute('open-ended', true);
-    beach.setAttribute('position', {x: 0, y: (groundY + oceanY) / 2, z: 0});
-    beach.setAttribute('material', {
-        src: '#beach',
-        repeat: {x: 290, y: 13},
-        normalMap: '#beachNormal',
-        normalTextureRepeat: {x: 290, y: 13},
-        roughness: 1
+    // Small timber landing at the water's edge, beside the boat.
+    for (let i = 0; i < 8; i++) {
+        world.add(new AFrameP5.Box({
+            x: -3, y: oceanY + 0.48, z: 34 + i * 0.45,
+            width: 2.5, height: 0.18, depth: 0.43,
+            red: 87, green: 64, blue: 44
+        }));
+    }
+    for (let x of [-4, -2]) {
+        for (let z of [34, 37]) {
+            world.add(new AFrameP5.Cylinder({
+                x, y: oceanY - 0.15, z, radius: 0.13, height: 1.7,
+                red: 65, green: 47, blue: 35
+            }));
+        }
+    }
+}
+
+function addStationaryBoat() {
+    let boat = document.createElement('a-entity');
+    boat.setAttribute('position', '-6 -2.9 36');
+    boat.setAttribute('rotation', '0 -24 0');
+    let model = document.createElement('a-entity');
+    model.setAttribute('gltf-model', '#rowboat');
+    model.addEventListener('model-loaded', function () {
+        let THREE = AFRAME.THREE;
+        let mesh = model.getObject3D('mesh');
+        if (!mesh) return;
+        model.object3D.updateWorldMatrix(true, true);
+        let inverse = model.object3D.matrixWorld.clone().invert();
+        let bounds = new THREE.Box3();
+        mesh.traverse(function (child) {
+            if (!child.isMesh || !child.geometry) return;
+            child.geometry.computeBoundingBox();
+            bounds.union(child.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(child.matrixWorld)));
+        });
+        if (bounds.isEmpty()) return;
+        let size = bounds.getSize(new THREE.Vector3());
+        let center = bounds.getCenter(new THREE.Vector3());
+        let scale = 6 / Math.max(size.x, size.z);
+        if (!Number.isFinite(scale)) return;
+        // Center in model-local space before the parent rotates/translates it.
+        model.object3D.scale.setScalar(scale);
+        model.object3D.position.set(-center.x * scale, -bounds.min.y * scale - size.y * scale * 0.22, -center.z * scale);
     });
-    scene.appendChild(beach);
-
-    let rocks = document.createElement('a-circle');
-    rocks.setAttribute('radius', rockRadius);
-    rocks.setAttribute('segments', 256);
-    rocks.setAttribute('position', {x: 0, y: groundY, z: 0});
-    rocks.setAttribute('rotation', {x: -90, y: 0, z: 0});
-    rocks.setAttribute('material', {
-        src: '#rockGround',
-        repeat: {x: 160, y: 160},
-        roughness: 1
-    });
-    scene.appendChild(rocks);
+    boat.appendChild(model);
+    document.querySelector('#VRScene').appendChild(boat);
 }
 
 function addModel(asset, x, z, size, rotation) {
