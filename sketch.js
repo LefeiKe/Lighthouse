@@ -1,7 +1,10 @@
 let world;
-let rockRadius = 25;
-let islandRadius = 36;
-let spawnZ = 29;
+let rockRadius = 32;
+let islandRadius = 45;
+let spawnZ = 37;
+let dock;
+let boatDeck;
+let corpseSite = {x: 5, z: 19}; // Reserved for the opening story.
 let ocean;
 let spawnInitialized = false;
 let oceanY = -3.05;
@@ -186,14 +189,14 @@ function draw() {
     }
     updateLighting(position);
     updateOcean();
-    if (position.y < oceanY - 1) {
+    if (position.y < oceanY - 1 && walkingSurface(position.x, position.z) < oceanY) {
         world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
         position = world.getUserPosition();
     }
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
-        floorY: groundHeight(position.x, position.z),
+        floorY: walkingSurface(position.x, position.z),
         stepHeight: 0.5
     });
 }
@@ -359,21 +362,21 @@ function updateOcean() {
 function addCoastalDetails() {
     // Fixed placements keep the route and future story events consistent.
     let rocks = [
-        [-17, 18, 5], [15, 20, 6], [-24, 9, 7], [25, 8, 6],
-        [-20, -15, 8], [21, -17, 7], [-9, -26, 6], [7, -25, 5],
-        [-29, -6, 7], [30, -5, 7], [-13, 29, 5], [12, 30, 6],
-        [-28, 18, 5], [29, 17, 5], [-5, -32, 7], [19, -27, 6],
-        [-19, 0, 3], [17, -4, 3], [-8, 18, 2.5], [8, 15, 3]
+        [-19, 20, 5], [17, 23, 6], [-30, 11, 7], [31, 10, 6],
+        [-25, -19, 8], [26, -21, 7], [-11, -32, 6], [9, -31, 5],
+        [-36, -8, 7], [37, -6, 7], [-16, 36, 5], [15, 37, 6],
+        [-34, 23, 5], [35, 21, 5], [-6, -40, 7], [23, -34, 6],
+        [-19, 0, 3], [17, -4, 3], [-9, 19, 2.5], [13, 16, 3]
     ];
     rocks.forEach(function ([x, z, size], i) {
         addModel('mossRock' + String(i % 13 + 1).padStart(2, '0'), x, z, size, i * 57);
     });
-    addModel('driftwood', -7, 29, 3.2, 65);
-    addModel('deadTreeTrunk', 9, 26, 4, 115);
+    addModel('driftwood', -10, 36, 3.2, 65);
+    addModel('deadTreeTrunk', 11, 33, 4, 115);
     addModel('treeTrunk', -22, -21, 4, 35);
 
     // Flat, textured stepping stones follow the terrain slope.
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 16; i++) {
         let z = 13.5 + i * 1.55;
         let x = Math.sin(i * 0.6) * 0.65;
         let stone = new AFrameP5.Box({
@@ -387,30 +390,70 @@ function addCoastalDetails() {
         world.add(stone);
     }
 
-    // Small timber landing at the water's edge, beside the boat.
-    for (let i = 0; i < 8; i++) {
+    buildDock();
+}
+
+// The dock begins on the beach and extends into the water.
+function buildDock() {
+    let x = -3;
+    let shore = 0;
+    while (groundHeight(x, shore) > oceanY + 0.02 && shore < islandRadius * 1.3) shore += 0.1;
+    let start = shore - 5;
+    let end = shore + 5;
+    let top = oceanY + 0.65;
+    let startY = Math.max(top, groundHeight(x, start) + 0.08);
+    dock = {x, start, end, width: 3, top, startY};
+    let count = 24;
+    let depth = (end - start) / count;
+    for (let i = 0; i < count; i++) {
+        let z = start + (i + 0.5) * depth;
+        let y = dockHeight(z);
         world.add(new AFrameP5.Box({
-            x: -3, y: oceanY + 0.48, z: 34 + i * 0.45,
-            width: 2.5, height: 0.18, depth: 0.43,
-            red: 87, green: 64, blue: 44
+            x, y: y - 0.09, z,
+            width: dock.width, height: 0.18, depth: depth + 0.015,
+            red: 87 + (i % 3) * 5, green: 64, blue: 44,
+            solid: true
         }));
     }
-    for (let x of [-4, -2]) {
-        for (let z of [34, 37]) {
+    for (let z = start + 1; z < end; z += 2.5) {
+        for (let x of [dock.x - 1.3, dock.x + 1.3]) {
+            let bottom = Math.min(groundHeight(x, z), oceanY - 0.25);
+            let height = dockHeight(z) - bottom;
             world.add(new AFrameP5.Cylinder({
-                x, y: oceanY - 0.15, z, radius: 0.13, height: 1.7,
+                x, y: bottom + height / 2, z, radius: 0.13, height,
                 red: 65, green: 47, blue: 35
             }));
         }
     }
 }
 
+function dockHeight(z) {
+    return lerp(dock.startY, dock.top, constrain((z - dock.start) / 4, 0, 1));
+}
+
+// Gravity uses the dock and boat deck instead of the submerged terrain.
+function walkingSurface(x, z) {
+    let floor = groundHeight(x, z);
+    if (dock && Math.abs(x - dock.x) <= dock.width / 2 &&
+        z >= dock.start && z <= dock.end) {
+        floor = Math.max(floor, dockHeight(z));
+    }
+    if (boatDeck && Math.abs(x - boatDeck.x) <= boatDeck.width / 2 &&
+        Math.abs(z - boatDeck.z) <= boatDeck.length / 2) {
+        floor = Math.max(floor, boatDeck.y);
+    }
+    if (boatDeck && boatDeck.bridge) {
+        let bridge = boatDeck.bridge;
+        if (x >= bridge.left && x <= bridge.right && Math.abs(z - bridge.z) <= 0.65) {
+            floor = Math.max(floor, boatDeck.y);
+        }
+    }
+    return floor;
+}
+
 function addStationaryBoat() {
     let boat = document.createElement('a-entity');
-    boat.setAttribute('position', '-6 -2.9 36');
-    boat.setAttribute('rotation', '0 -24 0');
     let model = document.createElement('a-entity');
-    model.setAttribute('gltf-model', '#rowboat');
     model.addEventListener('model-loaded', function () {
         let THREE = AFRAME.THREE;
         let mesh = model.getObject3D('mesh');
@@ -427,13 +470,41 @@ function addStationaryBoat() {
         let size = bounds.getSize(new THREE.Vector3());
         let center = bounds.getCenter(new THREE.Vector3());
         let scale = 6 / Math.max(size.x, size.z);
-        if (!Number.isFinite(scale)) return;
-        // Center in model-local space before the parent rotates/translates it.
+        if (!Number.isFinite(scale) || scale <= 0) return;
+        let alongX = size.x > size.z;
+        let width = Math.min(size.x, size.z) * scale;
+        let length = Math.max(size.x, size.z) * scale;
+        let deckY = dock.top;
+        let x = dock.x - dock.width / 2 - width / 2 - 0.05;
+        let z = dock.end - 2.7;
+        // Align the hull parallel to the dock and match the boarding height.
+        boat.setAttribute('position', {x, y: deckY - size.y * scale * 0.38, z});
         model.object3D.scale.setScalar(scale);
-        model.object3D.position.set(-center.x * scale, -bounds.min.y * scale - size.y * scale * 0.22, -center.z * scale);
-    });
+        model.object3D.rotation.y = alongX ? Math.PI / 2 : 0;
+        let offset = new THREE.Vector3(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+        offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), model.object3D.rotation.y);
+        model.object3D.position.copy(offset);
+
+        // Invisible deck collider, inset from the ends of the hull.
+        boatDeck = {x, z, width: width * 0.84, length: length * 0.72, y: deckY};
+        world.add(new AFrameP5.Box({
+            x, y: deckY - 0.08, z,
+            width: boatDeck.width, depth: boatDeck.length, height: 0.16,
+            opacity: 0, transparent: true, solid: true
+        }));
+        // A short boarding plank bridges the gap to the deck.
+        let left = x + boatDeck.width / 2 - 0.12;
+        let right = dock.x - dock.width / 2 + 0.18;
+        world.add(new AFrameP5.Box({
+            x: (left + right) / 2, y: deckY - 0.07, z,
+            width: right - left, depth: 1.3, height: 0.14,
+            red: 102, green: 76, blue: 51, solid: true
+        }));
+        boatDeck.bridge = {left, right, z};
+    }, {once: true});
     boat.appendChild(model);
     document.querySelector('#VRScene').appendChild(boat);
+    model.setAttribute('gltf-model', '#rowboat');
 }
 
 function addModel(asset, x, z, size, rotation) {
