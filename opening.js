@@ -54,6 +54,7 @@ function setupOpeningStory() {
     let scene = document.getElementById('VRScene');
     buildEntrance(scene);
     buildKeeper(scene);
+    buildDiscoveryClues(scene);
     document.addEventListener('click', storyClick);
     let note = document.getElementById('keeperNote');
     // Prevent WASD from reaching the scene while reading the note.
@@ -98,7 +99,7 @@ function buildEntrance(scene) {
     storyPart(doorHinge,'a-torus',{position:'3.65 1.68 0.24',radius:0.12,'radius-tubular':0.025,color:'#a48b57'});
     storyBox(doorHinge,3.65,1.52,0.22,0.055,0.09,0.015,'#201b17');
     addStoryTarget(doorHinge, function () {
-        if (!hasKey) storyMessage("Locked... He should be here somewhere.");
+        if (!hasKey) storyMessage("Locked... Wait, is that broken glass around the side of the tower?");
         else if (!doorUnlocked) {
             doorUnlocked = true;
             storyMessage("The key fits. I need to find out what happened.");
@@ -209,4 +210,27 @@ function updateOpeningStory(position) {
     }
     previousStoryPosition={x:position.x,y:position.y,z:position.z};
     return position;
+}
+
+ // A trail of broken glass leads from the entrance toward the keeper.
+function buildDiscoveryClues(scene) {
+    let points = [[3,13.3],[5.5,13.8],[8,13],[10.5,11.8],[13,10],[14.4,8.5]];
+    for (let i = 0; i < points.length; i++) {
+        let [x,z] = points[i];
+        for (let j = 0; j < 3; j++) {
+            let piece = storyPart(scene,'a-triangle',{
+                position:{x:x+(j-1)*0.26,y:groundHeight(x,z)+0.06,z:z+j*0.12},
+                rotation:{x:-90,y:0,z:i*37+j*83},
+                scale:'0.24 0.24 0.24',
+                material:'color: #a0b9bc; metalness: 0.35; roughness: 0.18; emissive: #627c82; emissiveIntensity: 0.25; side: double'
+            });
+        }
+    }
+    let x=corpseSite.x+0.9,z=corpseSite.z+0.8;
+    let lamp=storyPart(scene,'a-entity',{position:{x,y:groundHeight(x,z)+0.24,z},rotation:'0 0 65'});
+    storyPart(lamp,'a-cylinder',{radius:0.13,height:0.05,position:'0 -0.14 0',color:'#554331'});
+    storyPart(lamp,'a-cylinder',{radius:0.13,height:0.05,position:'0 0.14 0',color:'#554331'});
+    storyPart(lamp,'a-cylinder',{radius:0.09,height:0.23,material:'shader: flat; color: #dca16a'});
+    for (let side of [-1,1]) storyBox(lamp,side*0.10,0,0,0.025,0.25,0.025,'#44382e');
+    storyPart(lamp,'a-entity',{light:'type: point; color: #e9a66a; intensity: 3; distance: 5; decay: 2'});
 }
