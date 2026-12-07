@@ -4,7 +4,7 @@ let islandRadius = 45;
 let spawnZ = 37;
 let dock;
 let boatDeck;
-let corpseSite = {x: 5, z: 19}; // Reserved for the opening story.
+let corpseSite = {x: 15, z: 7}; // Keeper lies around the side of the tower.
 let ocean;
 let spawnInitialized = false;
 let oceanY = -3.05;
@@ -51,6 +51,7 @@ function setup() {
     });
     world.add(towerBase);
     applyStoneMaterial(towerBase, 40, 2, true);
+    setupOpeningStory();
     
     let tower = new AFrameP5.Cone({
         radiusBottom: 11.7,
@@ -187,6 +188,7 @@ function draw() {
         if (Math.abs(position.z - spawnZ) > 1) return;
         spawnInitialized = true;
     }
+    position = updateOpeningStory(position);
     updateLighting(position);
     updateOcean();
     if (position.y < oceanY - 1 && walkingSurface(position.x, position.z) < oceanY) {

@@ -10,6 +10,7 @@
 
     <script src="https://craignyu.github.io/aframep5/libraries/aframep5-v2.4.js"></script>
 
+    <script src="opening.js"></script>
     <script src="sketch.js"></script>
 
     <style>
@@ -17,6 +18,14 @@
             padding: 0;
             margin: 0;
         }
+        #storyHUD { position: fixed; inset: 0; pointer-events: none; z-index: 20; font-family: Georgia, serif; color: #f0e0c5; }
+        #storyMessage { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 75%; width: max-content; text-align: center; padding: 12px 20px; background: rgba(8,10,13,.82); border-radius: 4px; font-size: 19px; }
+        #storyPrompt { position: absolute; bottom: 5%; width: 100%; text-align: center; color: #d9c7a7; text-shadow: 0 1px 5px black; }
+        #keyHUD { position: absolute; top: 18px; left: 18px; padding: 10px 15px; background: rgba(8,10,13,.8); }
+        #keeperNote { color: #392b20; background: #e3d0a6; border: 3px double #8b704b; padding: 30px; width: min(480px, 76vw); max-height: 75vh; overflow: auto; font: 19px/1.6 Georgia, serif; z-index: 30; box-shadow: 0 12px 70px #000; }
+        #keeperNote::backdrop { background: rgba(0,0,0,.82); }
+        #keeperNote h2 { font-size: 23px; margin-top: 0; }
+        #keeperNote button { font: inherit; color: #392b20; background: #c9b184; border: 1px solid #8b704b; padding: 6px 20px; cursor: pointer; }
     </style>
 </head>
 
@@ -62,6 +71,19 @@
         <a-sky id="gameSky" radius="490" src="#nightSky" material="shader: flat; fog: false; color: #242c38"></a-sky>
 
     </a-scene>
+    <div id="storyHUD">
+        <div id="storyMessage" hidden></div>
+        <div id="storyPrompt"></div>
+        <div id="keyHUD" hidden>Lighthouse key acquired</div>
+    </div>
+    <dialog id="keeperNote">
+        <h2>The keeper's last note</h2>
+        <p>Something has been climbing the tower at night.</p>
+        <p>At first, I thought it was the wind. Then I heard something dragging itself up the stairs.</p>
+        <p>It comes whenever I light the lantern.</p>
+        <p>I do not think I am alone here anymore.</p>
+        <form method="dialog"><button>Close note</button></form>
+    </dialog>
 
 </body>
 
