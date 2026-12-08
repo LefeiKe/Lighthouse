@@ -55,6 +55,9 @@
             font: 15px/1.4 Georgia, serif; margin: 18px 0 0;
             text-shadow: 0 2px 5px black;
         }
+        #guardianPreview { background: #101716; color: #d8e5d8; border: 1px solid #526b61; padding: 28px; width: min(360px,80vw); font: 17px/1.5 Georgia,serif; text-align:center; }
+        #guardianPreview::backdrop { background: #000b; }
+        #guardianPreview button { background:#202e29; color:#d8e5d8; border:1px solid #526b61; padding:10px 15px; margin:5px; font:inherit; cursor:pointer; }
     </style>
 </head>
 
@@ -136,6 +139,14 @@
         <p id="noteCloseHint">Click anywhere to close the note</p>
     </dialog>
 
+    <dialog id="guardianPreview">
+        <h2>Staircase guardian</h2>
+        <p id="guardianPreviewFloor"></p>
+        <p>The spirit will not let you pass.</p>
+        <p style="font-size:14px;color:#a2b4aa">Development preview — the floor minigame is not connected yet.</p>
+        <button id="guardianPreviewWin">Simulate minigame win</button>
+        <button id="guardianPreviewLeave">Leave</button>
+    </dialog>
 </body>
 
 </html>

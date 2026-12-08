@@ -349,7 +349,7 @@ function testTowerMove(from,x,z,inside){
 }
 
 function updateTowerMotion(position){
-    if(document.getElementById('keeperNote').open)return position;
+    if(document.getElementById('keeperNote').open || document.getElementById('guardianPreview').open)return position;
     let forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
     let right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
     if(!forward && !right)return position;
@@ -391,6 +391,7 @@ function updateTowerMotion(position){
             // Prevent walking off the open shaft or stepping sideways off a flight.
             if(side && oldSupport>0.5 && oldSupport-support>0.55)continue;
             if(support>feet+0.5)continue;
+            if(guardianBlocksMove(current,next.x,next.z,support,side))continue;
             // Follow a descending step immediately when grounded, instead of hovering above it.
             let grounded=Math.abs(feet-oldSupport)<0.22;
             let targetY=grounded && Math.abs(support-oldSupport)<=0.5 ? support+playerEyeHeight : Math.max(current.y,support+playerEyeHeight);

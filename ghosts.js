@@ -2,6 +2,32 @@
 // Each cell is 32 x 32. Rows are treated as independent animation sequences.
 let ghosts=[];
 let ghostSheet=null;
+let guardianLevel=0;
+let guardian=null;
+const guardianFloorCount=5;
+const guardianGateZ=stairStart-1.15;
+const guardianFadeSeconds=1.6;
+
+// Only upward progress through the active staircase is blocked.
+function guardianBlocksMove(from,x,z,support,inside){
+    if(!inside || guardianLevel>=guardianFloorCount)return false;
+    const base=guardianLevel*8;
+    const feet=from.y-playerEyeHeight;
+    if(feet<base-0.65 || feet>base+4.5)return false;
+    const inFlight=Math.abs(x-stairLeft)<=stairWidth/2+0.15;
+    const crossing=z<guardianGateZ && z>=stairEnd-0.15 && z<from.z-1e-6;
+    return inFlight && crossing && support>=base+0.45 && support<=base+4.6;
+}
+
+// Call this only when the current floor's actual minigame reports a win.
+function completeFloorMinigame(level){
+    if(!guardian || level!==guardianLevel || guardian.departure!==null || guardianLevel>=guardianFloorCount)return false;
+    guardian.departure=millis()/1000;
+    guardian.target.enabled=false;
+    guardian.departureOpacity=guardian.material.opacity;
+    storyMessage('The spirit releases its hold on the stairs.',3000);
+    return true;
+}
 
 class VengefulGhost {
     constructor(scene,x,floor,z,row=0){
@@ -12,6 +38,10 @@ class VengefulGhost {
         this.phase=ghosts.length*1.7;
         this.frame=-1;
         this.encountered=false;
+        this.departure=null;
+        this.departureOpacity=0;
+        this.arrival=null;
+        this.finished=false;
         this.reveal=0;
         this.lastTime=null;
         this.scene=scene;
@@ -43,11 +73,37 @@ class VengefulGhost {
     interact(){
         if(!this.target.enabled)return;
         this.encountered=true;
-        storyMessage("A vengeful spirit blocks your path. It does not seem willing to talk.",4500);
-        // Later, this is where the shared combat minigame will start.
+        // Temporary test control; replace this dialog with the actual floor minigame.
+        let dialog=document.getElementById('guardianPreview');
+        document.getElementById('guardianPreviewFloor').textContent=guardianLevel===0?'Ground floor':'Floor '+guardianLevel;
+        movementKeys.clear();
+        if(document.pointerLockElement)document.exitPointerLock();
+        if(!dialog.open)dialog.showModal();
     }
 
     update(position,time){
+        if(this.finished)return false;
+        if(this.departure!==null){
+            let t=Math.min(1,(time-this.departure)/guardianFadeSeconds);
+            let ease=t*t*(3-2*t);
+            this.root.object3D.visible=true;
+            this.root.object3D.rotation.y=Math.atan2(position.x-this.x,position.z-this.z);
+            this.root.object3D.position.y=this.floor+1.65+ease*0.65;
+            this.material.opacity=this.departureOpacity*(1-ease);
+            this.target.enabled=false;
+            if(t>=1){
+                this.root.object3D.visible=false;
+                guardianLevel++;
+                this.departure=null;
+                this.reveal=0;
+                this.lastTime=null;
+                this.arrival=null;
+                if(guardianLevel>=guardianFloorCount){this.finished=true;return false;}
+                this.floor=guardianLevel*8+0.8;
+                this.root.object3D.position.set(this.x,this.floor+1.65,this.z);
+            }
+            return false;
+        }
         const distance=Math.hypot(position.x-this.x,position.z-this.z);
         const sameFloor=Math.abs(position.y-(this.floor+1.65))<2.4;
         const visible=doorUnlocked && sameFloor && distance<15;
@@ -56,8 +112,10 @@ class VengefulGhost {
             this.target.enabled=false;
             this.reveal=0;
             this.lastTime=null;
+            this.arrival=null;
             return false;
         }
+        if(this.arrival===null)this.arrival=time;
         let t=time+this.phase;
         // Upright billboard: rotate horizontally, not vertically.
         this.root.object3D.rotation.y=Math.atan2(position.x-this.x,position.z-this.z);
@@ -89,8 +147,9 @@ class VengefulGhost {
         this.lastTime=time;
         this.reveal+=(illumination-this.reveal)*(1-Math.exp(-dt*(illumination>this.reveal?5:2.8)));
         this.material.color.copy(this.darkColor).lerp(this.lightColor,this.reveal);
-        this.material.opacity=0.035+this.reveal*(0.76+Math.sin(t*2.1)*0.035);
-        this.target.enabled=this.reveal>0.28;
+        const arrivalFade=Math.min(1,(time-this.arrival)/1.2);
+        this.material.opacity=arrivalFade*(0.035+this.reveal*(0.76+Math.sin(t*2.1)*0.035));
+        this.target.enabled=this.reveal>0.28 && arrivalFade>0.5;
         return distance<4.5 && this.target.enabled;
     }
 }
@@ -106,11 +165,16 @@ function setupGhosts(){
     ghostSheet.generateMipmaps=false;
     ghostSheet.colorSpace=T.SRGBColorSpace;
     ghostSheet.needsUpdate=true;
-    // Ground-floor preview is deliberately easy to reach after unlocking the door.
-    // Two further previews occupy open space away from the side staircase.
-    ghosts.push(new VengefulGhost(scene,3.8,0,0.8,0));
-    ghosts.push(new VengefulGhost(scene,3,16,-2,1));
-    ghosts.push(new VengefulGhost(scene,3,32,-2,2));
+    // One recurring guardian, positioned above the first flight on every floor.
+    guardian=new VengefulGhost(scene,stairLeft,0.8,guardianGateZ,0);
+    ghosts.push(guardian);
+    const dialog=document.getElementById('guardianPreview');
+    document.getElementById('guardianPreviewWin').addEventListener('click',()=>{
+        dialog.close();
+        completeFloorMinigame(guardianLevel);
+    });
+    document.getElementById('guardianPreviewLeave').addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>movementKeys.clear());
 }
 
 function updateGhosts(position){
@@ -119,5 +183,5 @@ function updateGhosts(position){
     for(let ghost of ghosts){
         if(ghost.update(position,time))near=true;
     }
-    if(near)document.getElementById('storyPrompt').textContent='Click the vengeful ghost';
+    if(near)document.getElementById('storyPrompt').textContent='Click the staircase guardian';
 }
