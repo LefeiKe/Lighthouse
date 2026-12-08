@@ -1,6 +1,10 @@
 // Opening story: the keeper, his last note and the locked entrance.
 let hasKey = false;
 let doorUnlocked = false;
+let keyInserted = false;
+let insertedKey;
+let keyInsertionStarted = 0;
+let keyInsertionComplete = false;
 let bodyDiscovered = false;
 let doorHinge;
 let doorAngle = 0;
@@ -72,6 +76,30 @@ function setupOpeningStory() {
     }
 }
 
+// Load the scanned key, keeping a simple fallback if the local asset is missing.
+function createKeeperKey(parent,length,highlight=false) {
+    let root=storyPart(parent,'a-entity',{});
+    let fallback=storyPart(root,'a-entity',{rotation:'90 0 -90',scale:(length/0.33)+' '+(length/0.33)+' '+(length/0.33)});
+    storyPart(fallback,'a-torus',{position:'0 0.09 0',radius:0.065,'radius-tubular':0.014,color:'#b79a67'});
+    storyBox(fallback,0,-0.05,0,0.025,0.20,0.025,'#b79a67');
+    storyBox(fallback,0.035,-0.14,0,0.075,0.025,0.025,'#b79a67');
+    let model=storyPart(root,'a-entity',{'gltf-model':'url(models/keeper-key.glb)',scale:{x:length/0.0978068,y:length/0.0978068,z:length/0.0978068}});
+    model.addEventListener('model-loaded',()=>{
+        fallback.setAttribute('visible',false);
+        if(highlight){
+            model.object3D.traverse(child=>{
+                if(child.isMesh && child.material && child.material.emissive){
+                    child.material=child.material.clone();
+                    child.material.emissive.set('#b99b64');
+                    child.material.emissiveIntensity=0.18;
+                }
+            });
+        }
+    });
+    model.addEventListener('model-error',()=>model.setAttribute('visible',false));
+    return root;
+}
+
 function buildEntrance(scene) {
     // The existing cone has a 20-degree opening facing positive Z.
     let frame = storyPart(scene, 'a-entity', {position: '0 0 12'});
@@ -98,13 +126,25 @@ function buildEntrance(scene) {
         }
     }
     applyArchitectureMaterial(storyBox(doorHinge,3.65,1.65,0.16,0.28,0.42,0.09,'#777051'), 'rust');
-    storyPart(doorHinge,'a-torus',{position:'3.65 1.68 0.24',radius:0.12,'radius-tubular':0.025,color:'#a48b57'});
-    storyBox(doorHinge,3.65,1.52,0.22,0.055,0.09,0.015,'#201b17');
+    // A dark keyhole replaces the decorative yellow ring.
+    storyPart(doorHinge,'a-cylinder',{position:'3.65 1.69 0.213',rotation:'90 0 0',radius:0.039,height:0.009,color:'#15120f'});
+    storyBox(doorHinge,3.65,1.64,0.215,0.038,0.085,0.012,'#15120f');
+    insertedKey=createKeeperKey(doorHinge,0.29);
+    insertedKey.setAttribute('rotation','0 -90 0');
+    insertedKey.setAttribute('position','3.65 1.69 0.56');
+    insertedKey.setAttribute('visible',false);
     addStoryTarget(doorHinge, function () {
-        if (!hasKey) storyMessage("Locked... Wait, is that broken glass around the side of the tower?");
-        else if (!doorUnlocked) {
-            doorUnlocked = true;
-            storyMessage("The key fits. I need to find out what happened.");
+        if (!hasKey) {
+            storyMessage("Locked... Wait, is that broken glass around the side of the tower?");
+        } else if (!keyInserted) {
+            keyInserted=true;
+            keyInsertionStarted=millis();
+            insertedKey.setAttribute('visible',true);
+            document.getElementById('keyHUD').hidden=true;
+            storyMessage("The key fits. Click again to open the door.");
+        } else if (keyInsertionComplete && !doorUnlocked) {
+            doorUnlocked=true;
+            storyMessage("I need to find out what happened.");
         }
     }, 'Click the door', 5);
 }
@@ -140,11 +180,10 @@ function buildKeeper(scene) {
         document.getElementById('keeperNote').showModal();
     }, 'Click the note to read it');
 
-    let key = storyPart(body,'a-entity',{position:'-0.48 0.19 0.38',rotation:'-90 0 25'});
-    storyPart(key,'a-torus',{radius:0.065,'radius-tubular':0.014,color:'#e2b85f'});
-    storyBox(key,0,-0.13,0,0.025,0.17,0.025,'#e2b85f');
-    storyBox(key,0.035,-0.20,0,0.075,0.025,0.025,'#e2b85f');
-    storyPart(key,'a-box',{width:0.33,height:0.43,depth:0.25,material:'transparent: true; opacity: 0; depthWrite: false'});
+    let key = createKeeperKey(body,0.46,true);
+    key.setAttribute('position','-0.70 0.105 0.42');
+    key.setAttribute('rotation','0 25 0');
+    storyPart(key,'a-box',{width:0.62,height:0.22,depth:0.36,material:'transparent: true; opacity: 0; depthWrite: false'});
     let target = addStoryTarget(key,function () {
         if (hasKey) return;
         hasKey = true;
@@ -190,7 +229,14 @@ function updateOpeningStory(position) {
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
     let nearBody = Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4;
     let nearDoor = Math.hypot(position.x,position.z-12)<5;
-    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? 'Click the door' : '';
+    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click the door' : !keyInserted ? 'Click to insert the key' : keyInsertionComplete ? 'Click to open the door' : 'Inserting the key…') : '';
+    if(keyInserted && !keyInsertionComplete){
+        let t=Math.min(1,(millis()-keyInsertionStarted)/350);
+        let ease=t*t*(3-2*t);
+        // The key moves toward the lock and remains attached to the door hinge.
+        insertedKey.setAttribute('position',{x:3.65,y:1.69,z:0.56+(0.32-0.56)*ease});
+        if(t>=1)keyInsertionComplete=true;
+    }
     if (doorUnlocked && doorAngle<100) {
         doorAngle = Math.min(100,doorAngle+deltaTime*0.065);
         doorHinge.setAttribute('rotation',{x:0,y:doorAngle,z:0});
