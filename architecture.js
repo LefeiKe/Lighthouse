@@ -154,7 +154,7 @@ function buildArchitecture() {
 // The stairwell has identical openings on every level, with no ceiling across the flights.
 let towerSurfaces = [];
 let towerRailColliders=[];
-let towerMotionInstalled=false;
+
 const stairOffset = -4.0;
 const stairLeft = stairOffset - 1.25;
 const stairRight = stairOffset + 1.25;
@@ -278,123 +278,102 @@ function towerWalkingSurface(position,floor) {
 }
 
 
-// Lightweight movement constraints: no wall or guard collider entities.
-let towerAccepted=null;
-let towerRig=null;
-let towerGuarding=false;
+// Desktop movement is owned by this controller, not the default WASD component.
+let playerInside=false;
+const movementKeys=new Set();
+const navigationKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
-function constrainTowerMotion(from,to) {
-    let side=from.inside;
-    let dx=to.x-from.x,dz=to.z-from.z;
-    let count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.07));
-    let x=from.x,z=from.z;
-    const feet=to.y-1.65;
-    if(Math.hypot(x,z)>14 && Math.hypot(to.x,to.z)>14 && Math.hypot(dx,dz)<1)
-        return {x:to.x,z:to.z,inside:false};
-    for(let i=1;i<=count;i++){
-        let nx=from.x+dx*i/count,nz=from.z+dz*i/count;
-        let r=Math.hypot(nx,nz);
-        let wall=12-3*Math.max(0,Math.min(1,feet/40));
-        let opening=doorUnlocked && doorAngle>=75 && nz>0 && Math.abs(nx)<1.65 && feet<1.0;
-        let nextSide=side;
-        let blocked=false;
-        if(feet<39.9){
-            if(opening){
-                if(r<wall-0.28)nextSide=true;
-                else if(r>wall+0.28)nextSide=false;
-            }else{
-                let oldR=Math.hypot(x,z);
-                blocked=side ? r>wall-0.28 && r>=oldR-1e-6 : r<wall+0.28 && r<=oldR+1e-6;
-            }
-        }else if(side && r>11.3 && r>=Math.hypot(x,z)-1e-6)blocked=true;
-        if(!blocked){
-            for(let rail of towerRailColliders){
-                let vx=rail.x2-rail.x1,vz=rail.z2-rail.z1,len2=vx*vx+vz*vz;
-                if(len2<1e-8)continue;
-                function distance(px,pz){
-                    let t=Math.max(0,Math.min(1,((px-rail.x1)*vx+(pz-rail.z1)*vz)/len2));
-                    let y=rail.y1+t*(rail.y2-rail.y1);
-                    if(feet>y+1.25 || feet+1.65<y+0.12)return Infinity;
-                    return Math.hypot(px-rail.x1-t*vx,pz-rail.z1-t*vz);
-                }
-                let oldD=distance(x,z),newD=distance(nx,nz);
-                if(newD<0.23 && (oldD>=0.23 || newD<oldD-1e-6)){blocked=true;break;}
-            }
+function setupTowerMovement(){
+    world.enableWASD(false);
+    window.addEventListener('keydown',e=>{
+        if(navigationKeys.has(e.code)){e.preventDefault();movementKeys.add(e.code);}
+    });
+    window.addEventListener('keyup',e=>movementKeys.delete(e.code));
+    window.addEventListener('blur',()=>movementKeys.clear());
+    document.getElementById('keeperNote').addEventListener('close',()=>movementKeys.clear());
+}
+
+function resetTowerMotion(){
+    playerInside=false;
+    movementKeys.clear();
+}
+
+function railDistance(rail,x,z,feet){
+    let dx=rail.x2-rail.x1,dz=rail.z2-rail.z1;
+    let length2=dx*dx+dz*dz;
+    if(length2<1e-8)return Infinity;
+    let t=Math.max(0,Math.min(1,((x-rail.x1)*dx+(z-rail.z1)*dz)/length2));
+    let height=rail.y1+t*(rail.y2-rail.y1);
+    if(feet>height+1.25 || feet+1.6<height+0.08)return Infinity;
+    return Math.hypot(x-rail.x1-t*dx,z-rail.z1-t*dz);
+}
+
+// Pure collision test. A rejected movement never reaches setUserPosition.
+function testTowerMove(from,x,z,inside){
+    let feet=from.y-1.6,r=Math.hypot(x,z),oldR=Math.hypot(from.x,from.z);
+    let wall=12-3*Math.max(0,Math.min(1,feet/40));
+    let passage=doorUnlocked && doorAngle>=75 && z>0 && Math.abs(x)<1.65 && feet<1;
+    let side=inside;
+    if(feet<39.9){
+        if(passage){
+            if(r<wall-0.30)side=true;
+            if(r>wall+0.30)side=false;
+        }else if(inside ? (r>wall-0.30 && r>oldR+1e-8) : (r<wall+0.30 && r<oldR-1e-8))return null;
+    }else if(inside && r>11.35 && r>oldR+1e-8)return null;
+    if(r<12.5 && feet>=-0.2){
+        for(let rail of towerRailColliders){
+            let old=railDistance(rail,from.x,from.z,feet);
+            let next=railDistance(rail,x,z,feet);
+            if(next<0.27 && (old>=0.27 || next<old-1e-8))return null;
         }
-        if(blocked)break;
-        x=nx;z=nz;side=nextSide;
     }
     return {x,z,inside:side};
 }
 
-function resetTowerMotion(){
-    towerAccepted=null;
-}
-
-// A-Frame runs component ticks before scene rendering. Correct the actual rig
-// once at that boundary, without invoking world.setUserPosition on every hit.
-function installTowerMotion(){
-    if(towerMotionInstalled)return;
-    let scene=document.getElementById('VRScene');
-    if(!scene.camera)return;
-    let user=world.getUserPosition();
-    // Prefer a parent rig whose local coordinates are the library's user coordinates.
-    let node=scene.camera.el;
-    let matches=[];
-    while(node && node!==scene){
-        let pos=node.object3D && node.object3D.position;
-        if(pos && Math.hypot(pos.x-user.x,pos.y-user.y,pos.z-user.z)<0.06)matches.push(node);
-        node=node.parentElement;
-    }
-    towerRig=matches[matches.length-1]||null;
-    if(!towerRig)return;
-    if(!scene.renderer || typeof scene.renderer.render!=='function')return;
-    let original=scene.renderer.render;
-    scene.renderer.render=function(...args){
-        enforceTowerMotion();
-        return original.apply(this,args);
-    };
-    towerMotionInstalled=true;
-}
-
-function enforceTowerMotion(){
-    if(!towerRig || towerGuarding)return;
-    let pos=towerRig.object3D.position;
-    let to={x:pos.x,y:pos.y,z:pos.z};
-    if(!towerAccepted){
-        towerAccepted={...to,inside:Math.hypot(to.x,to.z)<11.7};
-        return;
-    }
-    let old=towerAccepted;
-    let full=constrainTowerMotion(old,to);
-    // Try independent axes for sliding, without allowing a blocked move to flip sides.
-    if(Math.hypot(full.x-to.x,full.z-to.z)>1e-5){
-        let a=constrainTowerMotion(old,{x:to.x,y:to.y,z:old.z});
-        let b=constrainTowerMotion(old,{x:old.x,y:to.y,z:to.z});
-        for(let candidate of [a,b]){
-            if(Math.hypot(candidate.x-to.x,candidate.z-to.z)<Math.hypot(full.x-to.x,full.z-to.z))full=candidate;
-        }
-    }
-    towerGuarding=true;
-    pos.x=full.x;pos.z=full.z;
-    towerGuarding=false;
-    towerAccepted={x:full.x,y:to.y,z:full.z,inside:full.inside};
-}
-
 function updateTowerMotion(position){
-    installTowerMotion();
-    if(towerMotionInstalled){
-        enforceTowerMotion();
-        return world.getUserPosition();
+    if(document.getElementById('keeperNote').open)return position;
+    let forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
+    let right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
+    if(!forward && !right)return position;
+    let camera=document.getElementById('VRScene').camera;
+    if(!camera)return position;
+    let heading=new AFRAME.THREE.Vector3();
+    camera.getWorldDirection(heading);
+    let horizontal=Math.hypot(heading.x,heading.z);
+    if(horizontal<0.001)return position;
+    let fx=heading.x/horizontal,fz=heading.z/horizontal;
+    let scale=3.8*Math.min(deltaTime,50)/1000/Math.hypot(forward,right);
+    let dx=(fx*forward-fz*right)*scale,dz=(fz*forward+fx*right)*scale;
+    let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.04));
+    let current={x:position.x,y:position.y,z:position.z};
+    let side=playerInside;
+    for(let i=0;i<steps;i++){
+        let candidates=[[dx/steps,dz/steps],[dx/steps,0],[0,dz/steps]];
+        let accepted=null;
+        for(let [sx,sz] of candidates){
+            if(Math.hypot(sx,sz)<1e-8)continue;
+            let next=testTowerMove(current,current.x+sx,current.z+sz,side);
+            if(!next)continue;
+            let nextPosition={x:next.x,y:current.y,z:next.z};
+            let feet=current.y-1.6;
+            let oldSupport=towerWalkingSurface(current,walkingSurface(current.x,current.z));
+            let support=towerWalkingSurface(nextPosition,walkingSurface(next.x,next.z));
+            // Prevent walking off the open shaft or stepping sideways off a flight.
+            if(side && oldSupport>0.5 && oldSupport-support>0.55)continue;
+            if(support>feet+0.5)continue;
+            accepted={...next,y:Math.max(current.y,support+1.6)};
+            break;
+        }
+        if(!accepted)break;
+        current={x:accepted.x,y:accepted.y,z:accepted.z};
+        side=accepted.inside;
     }
-    if(!towerAccepted){
-        towerAccepted={x:position.x,y:position.y,z:position.z,inside:Math.hypot(position.x,position.z)<11.7};
-        return position;
+    if(Math.hypot(current.x-position.x,current.z-position.z)>1e-8){
+        world.setUserPosition(current.x,current.y,current.z);
+        let actual=world.getUserPosition();
+        // Only update the side when the movement API actually accepted the crossing.
+        if(Math.hypot(actual.x-current.x,actual.z-current.z)<0.15)playerInside=side;
+        return actual;
     }
-    let result=constrainTowerMotion(towerAccepted,position);
-    if(Math.hypot(result.x-position.x,result.z-position.z)>1e-5){
-        world.setUserPosition(result.x,position.y,result.z);
-    }
-    towerAccepted={x:result.x,y:position.y,z:result.z,inside:result.inside};
-    return towerAccepted;
+    return position;
 }

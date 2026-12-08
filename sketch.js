@@ -114,6 +114,7 @@ function draw() {
         world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
         position = world.getUserPosition();
         if (Math.abs(position.z - spawnZ) > 1) return;
+        setupTowerMovement();
         spawnInitialized = true;
     }
     position = updateTowerMotion(position);
