@@ -190,25 +190,7 @@ function updateOpeningStory(position) {
         doorAngle = Math.min(100,doorAngle+deltaTime*0.065);
         doorHinge.setAttribute('rotation',{x:0,y:doorAngle,z:0});
     }
-    // Hollow tower walls need radial collision, not a solid cone bounding box.
-    let r=Math.hypot(position.x,position.z);
-    let wall=12-3*constrain((position.y-1.65)/40,0,1);
-    let entrance=position.z>0 && Math.abs(position.x)<1.65 && position.y<4.8;
-    if(!doorUnlocked && r<12.35){
-        let angle=Math.atan2(position.z,position.x);
-        world.setUserPosition(Math.cos(angle)*12.35,position.y,Math.sin(angle)*12.35);
-        position=world.getUserPosition();
-    } else if(previousStoryPosition && position.y<42.0 && !(entrance && doorAngle>75)){
-        let oldWall=12-3*constrain((previousStoryPosition.y-1.65)/40,0,1);
-        let inside=Math.hypot(previousStoryPosition.x,previousStoryPosition.z)<oldWall;
-        let limit=inside?wall-0.32:wall+0.32;
-        if((inside && r>limit)||(!inside && r<limit)){
-            let angle=Math.atan2(position.z,position.x);
-            world.setUserPosition(Math.cos(angle)*limit,position.y,Math.sin(angle)*limit);
-            position=world.getUserPosition();
-        }
-    }
-    previousStoryPosition={x:position.x,y:position.y,z:position.z};
+    // Wall and railing collision are handled together in protectTowerWalkways.
     return position;
 }
 

@@ -122,18 +122,18 @@ function buildArchitecture() {
         });
     }
     // Unlit beacon: the story will later reveal why it is dark.
-    architecturePart(scene,'a-cylinder',{position:'5.7 41.3 0',radius:1.5,height:1.6},'steel',4,2);
-    architecturePart(scene,'a-cylinder',{position:'5.7 42.25 0',radius:1.9,height:0.3},'rust',6,1);
+    architecturePart(scene,'a-cylinder',{position:'0 41.3 0',radius:1.5,height:1.6},'steel',4,2);
+    architecturePart(scene,'a-cylinder',{position:'0 42.25 0',radius:1.9,height:0.3},'rust',6,1);
     for(let i=0;i<9;i++){
         let y=42.55+i*0.32, r=1.48+0.34*sin(i*PI/8);
-        let ring=storyPart(scene,'a-torus',{position:{x:5.7,y,z:0},rotation:'90 0 0',radius:r,'radius-tubular':0.095,'segments-radial':8,'segments-tubular':48});
+        let ring=storyPart(scene,'a-torus',{position:{x:0,y,z:0},rotation:'90 0 0',radius:r,'radius-tubular':0.095,'segments-radial':8,'segments-tubular':48});
         ring.setAttribute('material',{color:'#83979b',roughness:0.22,metalness:0.15,transparent:true,opacity:0.65});
     }
     for(let i=0;i<6;i++){
         let a=i*TWO_PI/6;
-        architectureBar(scene,[5.7+1.65*cos(a),42.4,1.65*sin(a)],[5.7+1.65*cos(a),45.35,1.65*sin(a)],0.065,'steel');
+        architectureBar(scene,[1.65*cos(a),42.4,1.65*sin(a)],[1.65*cos(a),45.35,1.65*sin(a)],0.065,'steel');
     }
-    architecturePart(scene,'a-cylinder',{position:'5.7 45.4 0',radius:1.8,height:0.25},'steel',4,1);
+    architecturePart(scene,'a-cylinder',{position:'0 45.4 0',radius:1.8,height:0.25},'steel',4,1);
     // Roof finial and weathered metal cap.
     architecturePart(scene,'a-cylinder',{position:'0 55.6 0',radius:0.09,height:1.3},'steel');
     architecturePart(scene,'a-sphere',{position:'0 56.3 0',radius:0.22},'rust');
@@ -146,7 +146,7 @@ function buildArchitecture() {
         }
     }
     // Keep the main stair access clear.
-    architecturePart(scene,'a-box',{position:'-6 0.5 3',width:1.2,height:1,depth:0.9},'siding');
+    architecturePart(scene,'a-box',{position:'5 0.5 -2',width:1.2,height:1,depth:0.9},'siding');
 }
 
 
@@ -155,13 +155,14 @@ function buildArchitecture() {
 let towerSurfaces = [];
 let towerRailColliders = [];
 let towerLastPosition = null;
-const stairLeft = -1.25;
-const stairRight = 1.25;
+const stairOffset = -4.0;
+const stairLeft = stairOffset - 1.25;
+const stairRight = stairOffset + 1.25;
 const stairWidth = 2.2;
-const stairStart = 3.8;
-const stairEnd = -3.8;
+const stairStart = 3.4;
+const stairEnd = -3.4;
 const stairwellHalfWidth = 2.35;
-const landingDepth = 1.6;
+const landingDepth = 1.5;
 const stairwellBack = stairEnd - landingDepth;
 
 function towerFloorRadius(y) {
@@ -212,15 +213,15 @@ function buildStraightStairs() {
             let z2=stairEnd+(i+0.5)*depth;
             towerSurface(stairRight,z2,stairWidth,depth+0.015,y2,'floor',0.26);
         }
-        towerSurface(0,stairEnd-landingDepth/2,2*stairwellHalfWidth,landingDepth,base+half);
+        towerSurface(stairOffset,stairEnd-landingDepth/2,2*stairwellHalfWidth,landingDepth,base+half);
         for(let x of [stairLeft-stairWidth/2,stairLeft+stairWidth/2]){
             stairRail(scene,x,stairStart,base,stairEnd,base+half);
         }
         for(let x of [stairRight-stairWidth/2,stairRight+stairWidth/2]){
             stairRail(scene,x,stairEnd,base+half,stairStart,base+rise);
         }
-        guardRail(scene,-stairwellHalfWidth,stairwellBack,base+half,stairwellHalfWidth,stairwellBack,base+half);
-        for(let x of [-stairwellHalfWidth,stairwellHalfWidth]) guardRail(scene,x,stairEnd,base+half,x,stairwellBack,base+half);
+        guardRail(scene,stairOffset-stairwellHalfWidth,stairwellBack,base+half,stairOffset+stairwellHalfWidth,stairwellBack,base+half);
+        for(let x of [stairOffset-stairwellHalfWidth,stairOffset+stairwellHalfWidth]) guardRail(scene,x,stairEnd,base+half,x,stairwellBack,base+half);
     }
 
     // Real circular floor meshes with a rectangular stairwell cutout.
@@ -229,10 +230,10 @@ function buildStraightStairs() {
         let shape=new AFRAME.THREE.Shape();
         shape.absarc(0,0,r,0,Math.PI*2,false);
         let hole=new AFRAME.THREE.Path();
-        hole.moveTo(-stairwellHalfWidth,-stairStart);
-        hole.lineTo(-stairwellHalfWidth,-stairwellBack);
-        hole.lineTo(stairwellHalfWidth,-stairwellBack);
-        hole.lineTo(stairwellHalfWidth,-stairStart);hole.closePath();
+        hole.moveTo(stairOffset-stairwellHalfWidth,-stairStart);
+        hole.lineTo(stairOffset-stairwellHalfWidth,-stairwellBack);
+        hole.lineTo(stairOffset+stairwellHalfWidth,-stairwellBack);
+        hole.lineTo(stairOffset+stairwellHalfWidth,-stairStart);hole.closePath();
         // Shape coordinates use negative world Z after rotating onto the floor.
         shape.holes.push(hole);
         let geometry=new AFRAME.THREE.ExtrudeGeometry(shape,{depth:0.35,bevelEnabled:false,curveSegments:64});
@@ -255,8 +256,8 @@ function buildStraightStairs() {
         }
         mesh.material.roughness=1;
         // Front floor itself serves as the access landing; only three sides need guards.
-        for(let x of [-stairwellHalfWidth,stairwellHalfWidth]) guardRail(scene,x,stairwellBack,y,x,stairStart,y);
-        guardRail(scene,-stairwellHalfWidth,stairwellBack,y,stairwellHalfWidth,stairwellBack,y);
+        for(let x of [stairOffset-stairwellHalfWidth,stairOffset+stairwellHalfWidth]) guardRail(scene,x,stairwellBack,y,x,stairStart,y);
+        guardRail(scene,stairOffset-stairwellHalfWidth,stairwellBack,y,stairOffset+stairwellHalfWidth,stairwellBack,y);
     }
 }
 
@@ -265,7 +266,7 @@ function towerWalkingSurface(position,floor) {
     let radius=Math.hypot(x,z);
     for(let y of [8,16,24,32,40.5]){
         let r=towerFloorRadius(y);
-        let hole=Math.abs(x)<stairwellHalfWidth && z>stairwellBack && z<stairStart;
+        let hole=Math.abs(x-stairOffset)<stairwellHalfWidth && z>stairwellBack && z<stairStart;
         if(radius<=r && !hole && y<=feet+0.35)floor=Math.max(floor,y);
     }
     for(let s of towerSurfaces){
@@ -274,62 +275,108 @@ function towerWalkingSurface(position,floor) {
     return floor;
 }
 
-// Check the swept horizontal movement against each rail, at its local height.
-// The small clearance keeps the player's camera from clipping into the iron.
+// Horizontal collisions use the last accepted position as their starting point.
+let towerInside = false;
+const playerClearance = 0.28;
+
+function towerWallRadius(feet) {
+    return 12 - 3*Math.max(0,Math.min(1,feet/40));
+}
+
+function entrancePassage(x,z,feet) {
+    return doorUnlocked && doorAngle>75 && z>0 && Math.abs(x)<1.55 && feet<1.0;
+}
+
 function railBlocksMove(from,to) {
     let dx=to.x-from.x,dz=to.z-from.z;
-    if(Math.hypot(dx,dz)<0.0001)return false;
     for(let rail of towerRailColliders){
         let vx=rail.x2-rail.x1,vz=rail.z2-rail.z1,len2=vx*vx+vz*vz;
-        if(len2<0.0001)continue;
-        let clearance=0.20;
+        if(len2<1e-8)continue;
         function sample(x,z,feet){
-            let raw=((x-rail.x1)*vx+(z-rail.z1)*vz)/len2;
-            let t=Math.max(0,Math.min(1,raw));
+            let t=Math.max(0,Math.min(1,((x-rail.x1)*vx+(z-rail.z1)*vz)/len2));
             let distance=Math.hypot(x-rail.x1-t*vx,z-rail.z1-t*vz);
             let y=rail.y1+t*(rail.y2-rail.y1);
-            return {distance,active:feet>=y-0.38 && feet<=y+1.10};
+            // Treat the whole guard as a solid waist-high barrier, including the posts.
+            return {distance,active:feet<y+1.20 && feet+1.65>y+0.05};
         }
         let old=sample(from.x,from.z,from.y-1.65);
-        let count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.08));
+        let count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.04));
         for(let i=1;i<=count;i++){
             let t=i/count;
             let next=sample(from.x+dx*t,from.z+dz*t,lerp(from.y,to.y,t)-1.65);
-            if(next.active && next.distance<clearance &&
-               (!old.active || old.distance>=clearance || next.distance<old.distance-0.0001))return true;
+            if(next.active && next.distance<playerClearance){
+                if(!old.active || old.distance>=playerClearance ||
+                   next.distance<old.distance-0.00001)return true;
+            }
+        }
+        // Explicit segment crossing test prevents stepping entirely across a thin guard.
+        let cross=dx*vz-dz*vx;
+        if(Math.abs(cross)>1e-9){
+            let ax=rail.x1-from.x,az=rail.z1-from.z;
+            let t=(ax*vz-az*vx)/cross,u=(ax*dz-az*dx)/cross;
+            if(t>0.0001 && t<=1 && u>=0 && u<=1){
+                let feet=lerp(from.y,to.y,t)-1.65, y=lerp(rail.y1,rail.y2,u);
+                if(feet<y+1.2 && feet+1.65>y+0.05)return true;
+            }
         }
     }
     return false;
 }
 
-function protectTowerWalkways(position){
-    let x=position.x,z=position.z,feet=position.y-1.65;
-    let r=Math.hypot(x,z);
-    // Keep the player inside the balcony railing.
-    if(feet>=40.1 && r>11.35 && towerLastPosition && Math.hypot(towerLastPosition.x,towerLastPosition.z)<=11.35){
-        world.setUserPosition(x*11.35/r,position.y,z*11.35/r);
-        position=world.getUserPosition();
-    }
-    // Resolve railing collisions before checking support. Try sliding along one axis.
-    if(towerLastPosition && r<12.5 && railBlocksMove(towerLastPosition,position)){
-        let old=towerLastPosition;
-        let xOnly={x:position.x,y:position.y,z:old.z};
-        let zOnly={x:old.x,y:position.y,z:position.z};
-        let options=[xOnly,zOnly].filter(candidate=>!railBlocksMove(old,candidate));
-        options.sort((a,b)=>Math.hypot(b.x-old.x,b.z-old.z)-Math.hypot(a.x-old.x,a.z-old.z));
-        let safe=options[0]||old;
-        world.setUserPosition(safe.x,position.y,safe.z);
-        position=world.getUserPosition();
-    }
-    // Do not let sideways movement off a stair or landing become a fall.
-    if(towerLastPosition && feet>0.5 && r<12){
-        let oldFloor=towerWalkingSurface(towerLastPosition,groundY);
-        let newFloor=towerWalkingSurface(position,groundY);
-        if(oldFloor>0.5 && oldFloor-newFloor>0.6 && Math.abs(towerLastPosition.y-position.y)<0.6){
-            world.setUserPosition(towerLastPosition.x,Math.max(position.y,oldFloor+1.65),towerLastPosition.z);
-            position=world.getUserPosition();
+function towerMoveAllowed(from,to,inside) {
+    let dx=to.x-from.x,dz=to.z-from.z;
+    let count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.06));
+    let nextInside=inside;
+    for(let i=1;i<=count;i++){
+        let t=i/count,x=lerp(from.x,to.x,t),z=lerp(from.z,to.z,t);
+        let feet=lerp(from.y,to.y,t)-1.65,r=Math.hypot(x,z);
+        if(feet>=40.1 && nextInside && r>11.35)return null;
+        if(feet<39.9){
+            let wall=towerWallRadius(feet);
+            if(entrancePassage(x,z,feet)){
+                if(r<wall-playerClearance)nextInside=true;
+                else if(r>wall+playerClearance)nextInside=false;
+            }else if(nextInside ? r>wall-playerClearance : r<wall+playerClearance){
+                // Allow motion away from the boundary if an earlier frame was already close.
+                let oldR=Math.hypot(from.x,from.z);
+                if(nextInside ? r>oldR+0.00001 : r<oldR-0.00001)return null;
+            }
         }
     }
-    towerLastPosition={x:position.x,y:position.y,z:position.z};
-    return position;
+    if(railBlocksMove(from,to))return null;
+    return {inside:nextInside};
+}
+
+function resetTowerCollision(){
+    towerLastPosition=null;
+    towerInside=false;
+}
+
+function protectTowerWalkways(position){
+    let desired={x:position.x,y:position.y,z:position.z};
+    if(!towerLastPosition){
+        towerLastPosition=desired;
+        towerInside=Math.hypot(desired.x,desired.z)<towerWallRadius(desired.y-1.65);
+        return position;
+    }
+    let old=towerLastPosition;
+    // Keep vertical gravity independent; only horizontal movement is clipped.
+    let candidates=[desired,{x:desired.x,y:desired.y,z:old.z},{x:old.x,y:desired.y,z:desired.z}];
+    let chosen={x:old.x,y:desired.y,z:old.z}, side=towerInside;
+    for(let candidate of candidates){
+        let result=towerMoveAllowed(old,candidate,towerInside);
+        if(!result)continue;
+        if(towerInside && old.y-1.65>0.5){
+            let oldFloor=towerWalkingSurface(old,groundY);
+            let newFloor=towerWalkingSurface(candidate,groundY);
+            if(oldFloor>0.5 && oldFloor-newFloor>0.6)continue;
+        }
+        chosen=candidate;side=result.inside;break;
+    }
+    if(Math.abs(chosen.x-desired.x)>0.00001 || Math.abs(chosen.z-desired.z)>0.00001){
+        world.setUserPosition(chosen.x,desired.y,chosen.z);
+    }
+    towerInside=side;
+    towerLastPosition={x:chosen.x,y:desired.y,z:chosen.z};
+    return towerLastPosition;
 }
