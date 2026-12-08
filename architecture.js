@@ -349,7 +349,7 @@ function testTowerMove(from,x,z,inside){
 }
 
 function updateTowerMotion(position){
-    if(document.getElementById('keeperNote').open || document.getElementById('guardianPreview').open)return position;
+    if(document.getElementById('keeperNote').open)return position;
     let forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
     let right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
     if(!forward && !right)return position;

@@ -5,25 +5,29 @@ let ghostSheet=null;
 let guardianLevel=0;
 let guardian=null;
 const guardianFloorCount=5;
-const guardianGateZ=stairStart-1.15;
+const guardianGateZ=stairEnd+0.65;
+const guardianLandingZ=stairEnd-landingDepth/2;
+function guardianLandingHeight(level){return level*8+(level===4?4.25:4);}
 const guardianFadeSeconds=1.6;
 
 // Only upward progress through the active staircase is blocked.
 function guardianBlocksMove(from,x,z,support,inside){
     if(!inside || guardianLevel>=guardianFloorCount)return false;
     const base=guardianLevel*8;
+    const landing=guardianLandingHeight(guardianLevel);
     const feet=from.y-playerEyeHeight;
-    if(feet<base-0.65 || feet>base+4.5)return false;
+    if(feet<base-0.65 || feet>landing+0.55)return false;
+    // Block the last few steps of the ascending flight, including sideways approaches.
     const inFlight=Math.abs(x-stairLeft)<=stairWidth/2+0.15;
-    const crossing=z<guardianGateZ && z>=stairEnd-0.15 && z<from.z-1e-6;
-    return inFlight && crossing && support>=base+0.45 && support<=base+4.6;
+    const atGate=z<guardianGateZ && z>=stairwellBack-0.1;
+    const approaching=z<from.z-1e-6 || Math.abs(x-stairLeft)<Math.abs(from.x-stairLeft)-1e-6;
+    return inFlight && atGate && approaching && support>=landing-0.65 && support<=landing+0.55;
 }
 
 // Call this only when the current floor's actual minigame reports a win.
 function completeFloorMinigame(level){
     if(!guardian || level!==guardianLevel || guardian.departure!==null || guardianLevel>=guardianFloorCount)return false;
     guardian.departure=millis()/1000;
-    guardian.target.enabled=false;
     guardian.departureOpacity=guardian.material.opacity;
     storyMessage('The spirit releases its hold on the stairs.',3000);
     return true;
@@ -66,19 +70,6 @@ class VengefulGhost {
         this.sprite=new T.Mesh(new T.PlaneGeometry(2.7,2.7),this.material);
         this.root.setObject3D('mesh',this.sprite);
         this.root.object3D.visible=false;
-        this.target=addStoryTarget(this.root,()=>this.interact(),'Click the ghost',5);
-        this.target.enabled=false;
-    }
-
-    interact(){
-        if(!this.target.enabled)return;
-        this.encountered=true;
-        // Temporary test control; replace this dialog with the actual floor minigame.
-        let dialog=document.getElementById('guardianPreview');
-        document.getElementById('guardianPreviewFloor').textContent=guardianLevel===0?'Ground floor':'Floor '+guardianLevel;
-        movementKeys.clear();
-        if(document.pointerLockElement)document.exitPointerLock();
-        if(!dialog.open)dialog.showModal();
     }
 
     update(position,time){
@@ -90,7 +81,6 @@ class VengefulGhost {
             this.root.object3D.rotation.y=Math.atan2(position.x-this.x,position.z-this.z);
             this.root.object3D.position.y=this.floor+1.65+ease*0.65;
             this.material.opacity=this.departureOpacity*(1-ease);
-            this.target.enabled=false;
             if(t>=1){
                 this.root.object3D.visible=false;
                 guardianLevel++;
@@ -99,17 +89,17 @@ class VengefulGhost {
                 this.lastTime=null;
                 this.arrival=null;
                 if(guardianLevel>=guardianFloorCount){this.finished=true;return false;}
-                this.floor=guardianLevel*8+0.8;
+                this.floor=guardianLandingHeight(guardianLevel);
                 this.root.object3D.position.set(this.x,this.floor+1.65,this.z);
             }
             return false;
         }
         const distance=Math.hypot(position.x-this.x,position.z-this.z);
-        const sameFloor=Math.abs(position.y-(this.floor+1.65))<2.4;
+        const relativeHeight=position.y-playerEyeHeight-guardianLevel*8;
+        const sameFloor=relativeHeight>=-0.7 && relativeHeight<=5.2;
         const visible=doorUnlocked && sameFloor && distance<15;
         this.root.object3D.visible=visible;
         if(!visible){
-            this.target.enabled=false;
             this.reveal=0;
             this.lastTime=null;
             this.arrival=null;
@@ -149,8 +139,7 @@ class VengefulGhost {
         this.material.color.copy(this.darkColor).lerp(this.lightColor,this.reveal);
         const arrivalFade=Math.min(1,(time-this.arrival)/1.2);
         this.material.opacity=arrivalFade*(0.035+this.reveal*(0.76+Math.sin(t*2.1)*0.035));
-        this.target.enabled=this.reveal>0.28 && arrivalFade>0.5;
-        return distance<4.5 && this.target.enabled;
+        return distance<3.2 && Math.abs(position.y-(this.floor+1.65))<2.5;
     }
 }
 
@@ -165,16 +154,9 @@ function setupGhosts(){
     ghostSheet.generateMipmaps=false;
     ghostSheet.colorSpace=T.SRGBColorSpace;
     ghostSheet.needsUpdate=true;
-    // One recurring guardian, positioned above the first flight on every floor.
-    guardian=new VengefulGhost(scene,stairLeft,0.8,guardianGateZ,0);
+    // Stand on the turning landing, directly ahead of the ascending flight.
+    guardian=new VengefulGhost(scene,stairLeft,guardianLandingHeight(0),guardianLandingZ,0);
     ghosts.push(guardian);
-    const dialog=document.getElementById('guardianPreview');
-    document.getElementById('guardianPreviewWin').addEventListener('click',()=>{
-        dialog.close();
-        completeFloorMinigame(guardianLevel);
-    });
-    document.getElementById('guardianPreviewLeave').addEventListener('click',()=>dialog.close());
-    dialog.addEventListener('close',()=>movementKeys.clear());
 }
 
 function updateGhosts(position){
@@ -183,5 +165,5 @@ function updateGhosts(position){
     for(let ghost of ghosts){
         if(ghost.update(position,time))near=true;
     }
-    if(near)document.getElementById('storyPrompt').textContent='Click the staircase guardian';
+    if(near)document.getElementById('storyPrompt').textContent='A vengeful ghost blocks your way.';
 }

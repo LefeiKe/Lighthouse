@@ -240,7 +240,7 @@ function updateOpeningStory(position) {
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);
         let ease=t*t*(3-2*t);
         // The key moves toward the lock and remains attached to the door hinge.
-        insertedKey.setAttribute('position',{x:0,y:0,z:0.45+(0.22-0.45)*ease});
+        insertedKey.setAttribute('position',{x:0,y:0,z:0.45+(0.15-0.45)*ease});
         if(t>=1)keyInsertionComplete=true;
     }
     if(keyTurnStarted!==null && !keyTurnComplete){
