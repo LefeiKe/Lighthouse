@@ -83,7 +83,7 @@ function createKeeperKey(parent,length,highlight=false) {
     storyPart(fallback,'a-torus',{position:'0 0.09 0',radius:0.065,'radius-tubular':0.014,color:'#b79a67'});
     storyBox(fallback,0,-0.05,0,0.025,0.20,0.025,'#b79a67');
     storyBox(fallback,0.035,-0.14,0,0.075,0.025,0.025,'#b79a67');
-    let model=storyPart(root,'a-entity',{'gltf-model':'url(models/keeper-key.glb)',scale:{x:length/0.0978068,y:length/0.0978068,z:length/0.0978068}});
+    let model=storyPart(root,'a-entity',{'gltf-model':'url(models/key_03__photogrammetry_3d_scan/scene.gltf)',scale:{x:length/0.0978068,y:length/0.0978068,z:length/0.0978068}});
     model.addEventListener('model-loaded',()=>{
         fallback.setAttribute('visible',false);
         if(highlight){
