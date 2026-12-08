@@ -84,18 +84,16 @@ function buildEntrance(scene) {
         let x = 0.205 + i * 0.41;
         let plank = storyBox(doorHinge, x, 1.82, 0, 0.404, 3.68, 0.19,
             ['#60432e','#513b29','#684a33','#59402d'][i%4]);
-        plank.setAttribute('material','roughness',1);
-        for (let j = 0; j < 3; j++) {
-            storyBox(doorHinge, x - 0.13 + j * 0.12, 1.82, 0.098, 0.012, 3.52 - j*0.17, 0.008, '#443124');
-        }
+        applyArchitectureMaterial(plank, 'door', 0.12, 1);
+
     }
     for (let y of [0.65,2.9]) {
-        storyBox(doorHinge, 2.05,y,0.13,4.05,0.14,0.10,'#343638');
+        applyArchitectureMaterial(storyBox(doorHinge, 2.05,y,0.13,4.05,0.14,0.10,'#343638'), 'rust', 4, 1);
         for (let i = 0; i < 5; i++) {
             storyEllipsoid(doorHinge, 0.35+i*0.85,y,0.19,0.045,0.045,0.035,'#77736c');
         }
     }
-    storyBox(doorHinge,3.65,1.65,0.16,0.28,0.42,0.09,'#777051');
+    applyArchitectureMaterial(storyBox(doorHinge,3.65,1.65,0.16,0.28,0.42,0.09,'#777051'), 'rust');
     storyPart(doorHinge,'a-torus',{position:'3.65 1.68 0.24',radius:0.12,'radius-tubular':0.025,color:'#a48b57'});
     storyBox(doorHinge,3.65,1.52,0.22,0.055,0.09,0.015,'#201b17');
     addStoryTarget(doorHinge, function () {

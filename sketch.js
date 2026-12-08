@@ -108,7 +108,7 @@ function setup() {
         red: 255, green: 255, blue: 255
     });
     world.add(roof);
-    applyStoneMaterial(roof, 32, 6, false);
+    applyArchitectureMaterial(roof.tag, 'steel', 12, 4);
 
     let stairs = [];
     let stepHeight = 0.25;
@@ -174,8 +174,10 @@ function setup() {
 
         world.add(floor);
 
+        applyArchitectureMaterial(floor.tag, 'floor', 8, 8);
         floors.push(floor);
     }
+    buildArchitecture();
 
 }
 
@@ -199,7 +201,7 @@ function draw() {
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
-        floorY: walkingSurface(position.x, position.z),
+        floorY: towerWalkingSurface(position, walkingSurface(position.x, position.z)),
         stepHeight: 0.5
     });
 }
