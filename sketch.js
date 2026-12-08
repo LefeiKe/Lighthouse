@@ -103,6 +103,7 @@ function setup() {
 
     buildStraightStairs();
     buildArchitecture();
+    setupGhosts();
 
 }
 
@@ -119,6 +120,7 @@ function draw() {
     }
     position = updateTowerMotion(position);
     position = updateOpeningStory(position);
+    updateGhosts(position);
     updateWalkingEffect();
     updateLighting(position);
     updateOcean();
