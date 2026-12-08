@@ -402,9 +402,11 @@ function updateTowerMotion(position){
         side=accepted.inside;
     }
     if(Math.hypot(current.x-position.x,current.z-position.z)>1e-8){
+        // The library may return a mutable position object. Save coordinates before moving.
+        let startX=position.x,startZ=position.z;
         world.setUserPosition(current.x,current.y,current.z);
         let actual=world.getUserPosition();
-        recordWalkingDistance(Math.hypot(actual.x-position.x,actual.z-position.z));
+        recordWalkingDistance(Math.hypot(actual.x-startX,actual.z-startZ));
         // Only update the side when the movement API actually accepted the crossing.
         if(Math.hypot(actual.x-current.x,actual.z-current.z)<0.15)playerInside=side;
         return actual;
@@ -412,30 +414,52 @@ function updateTowerMotion(position){
     return position;
 }
 
-// Visual-only walking motion; never changes the player rig or collision coordinates.
+// Distance-driven walking effect, applied only during the desktop render.
 let walkPhase=0, walkBlend=0, walkDistance=0;
-let bobCamera=null,bobOffsetX=0,bobOffsetY=0;
+let walkRenderer=null;
+const walkBobHeight=0.085;
+const walkBobSide=0.035;
+
 function recordWalkingDistance(distance){
-    if(Number.isFinite(distance) && distance<2)walkDistance+=distance;
+    if(Number.isFinite(distance) && distance>0 && distance<2)walkDistance+=distance;
 }
+
+function installWalkingRenderEffect(){
+    let scene=document.getElementById('VRScene');
+    let renderer=scene.renderer;
+    if(!renderer || renderer===walkRenderer)return;
+    let originalRender=renderer.render;
+    renderer.render=function(renderScene,camera,...rest){
+        // Do not alter the player transform, collision checks, or VR views.
+        if(camera!==scene.camera || (renderer.xr && renderer.xr.isPresenting) || walkBlend<0.001){
+            return originalRender.call(this,renderScene,camera,...rest);
+        }
+        let x=camera.position.x,y=camera.position.y,z=camera.position.z;
+        let right=new AFRAME.THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+        right.y=0;
+        if(right.lengthSq()>0.0001)right.normalize();
+        let sway=Math.sin(walkPhase/2)*walkBobSide*walkBlend;
+        camera.position.x+=right.x*sway;
+        camera.position.z+=right.z*sway;
+        camera.position.y+=Math.cos(walkPhase)*walkBobHeight*walkBlend;
+        camera.updateMatrixWorld(true);
+        try {
+            return originalRender.call(this,renderScene,camera,...rest);
+        } finally {
+            // Restore immediately so the library always sees the real player position.
+            camera.position.set(x,y,z);
+            camera.updateMatrixWorld(true);
+        }
+    };
+    walkRenderer=renderer;
+}
+
 function updateWalkingEffect(){
-    let camera=document.getElementById('VRScene').camera;
-    if(!camera)return;
-    let dt=Math.min(deltaTime,100)/1000;
+    installWalkingRenderEffect();
+    let dt=Math.max(0,Math.min(deltaTime,100))/1000;
     let moving=walkDistance>0.0005;
-    walkBlend+=(Number(moving)-walkBlend)*(1-Math.exp(-12*dt));
-    // Distance-driven footsteps: one full bob every 1.35 meters.
-    if(moving)walkPhase=(walkPhase+walkDistance*2*Math.PI/1.35)%(2*Math.PI);
+    walkBlend+=(Number(moving)-walkBlend)*(1-Math.exp(-14*dt));
+    // About 2.5 visible steps per second at the normal movement speed.
+    if(moving)walkPhase=(walkPhase+walkDistance*2*Math.PI/2.6)%(4*Math.PI);
     walkDistance=0;
-    if(bobCamera!==camera){
-        if(bobCamera){bobCamera.position.x-=bobOffsetX;bobCamera.position.y-=bobOffsetY;}
-        bobCamera=camera;bobOffsetX=0;bobOffsetY=0;
-    }
-    camera.position.x-=bobOffsetX;
-    camera.position.y-=bobOffsetY;
-    bobOffsetX=Math.sin(walkPhase/2)*0.018*walkBlend;
-    bobOffsetY=Math.cos(walkPhase)*0.032*walkBlend;
-    camera.position.x+=bobOffsetX;
-    camera.position.y+=bobOffsetY;
-    camera.updateMatrixWorld();
 }
