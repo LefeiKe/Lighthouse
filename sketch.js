@@ -9,6 +9,9 @@ let ocean;
 let spawnInitialized = false;
 let oceanY = -3.05;
 let groundY = -0.05;
+const wadingDistance = 12;
+const wadingDepth = 1.05;
+const deepWaterDistance = 14;
 
 let lantern;
 let lanternGlow;
@@ -125,7 +128,9 @@ function draw() {
     updateWalkingEffect();
     updateLighting(position);
     updateOcean();
-    if (position.y < oceanY - 1 && walkingSurface(position.x, position.z) < oceanY) {
+    // Allow shallow-water exploration, but return the player before the open sea.
+    let offshore = Math.hypot(position.x,position.z) / coastScale(Math.atan2(position.z,position.x)) - islandRadius;
+    if (offshore > deepWaterDistance && walkingSurface(position.x,position.z) < oceanY) {
         world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
         position = world.getUserPosition();
         resetTowerMotion();
@@ -212,8 +217,11 @@ function groundHeight(x, z) {
     if (radius < islandRadius) {
         return map(radius, rockRadius, islandRadius, groundY, oceanY);
     }
+    if (radius < islandRadius + wadingDistance) {
+        return map(radius, islandRadius, islandRadius + wadingDistance, oceanY, oceanY - wadingDepth);
+    }
     if (radius < islandRadius + 18) {
-        return map(radius, islandRadius, islandRadius + 18, oceanY, oceanY - 8);
+        return map(radius, islandRadius + wadingDistance, islandRadius + 18, oceanY - wadingDepth, oceanY - 8);
     }
     return oceanY - 8;
 }
@@ -279,7 +287,8 @@ function addIslandTerrain() {
     scene.appendChild(ocean);
     terrainBand(0, rockRadius, groundY, groundY, 'rockGround', null, 2.6, '#b5b5b5');
     terrainBand(rockRadius, islandRadius, groundY, oceanY, 'beach', 'beachNormal', 3, '#9e9a90');
-    terrainBand(islandRadius, islandRadius + 18, oceanY, oceanY - 8, 'beach', null, 4, '#596268');
+    terrainBand(islandRadius, islandRadius + wadingDistance, oceanY, oceanY - wadingDepth, 'beach', null, 4, '#596268');
+    terrainBand(islandRadius + wadingDistance, islandRadius + 18, oceanY - wadingDepth, oceanY - 8, 'beach', null, 4, '#596268');
     let deep = document.createElement('a-circle');
     deep.setAttribute('radius', 460);
     deep.setAttribute('position', {x: 0, y: oceanY - 8.03, z: 0});
