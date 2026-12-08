@@ -57,6 +57,10 @@ function setupOpeningStory() {
     buildDiscoveryClues(scene);
     document.addEventListener('click', storyClick);
     let note = document.getElementById('keeperNote');
+    note.addEventListener('click', function (event) {
+        event.stopPropagation();
+        note.close();
+    });
     // Prevent WASD from reaching the scene while reading the note.
     for (let eventName of ['keydown', 'keypress']) {
         window.addEventListener(eventName, function (event) {
@@ -127,7 +131,8 @@ function buildKeeper(scene) {
 
     // A fallen paper note next to the keeper, with a generous click target.
     let paper = storyPart(body,'a-entity',{position:'0.70 0.07 -0.05',rotation:'0 -18 0'});
-    storyBox(paper,0,0,0,0.42,0.025,0.56,'#cdbb92');
+    let paperSheet = storyBox(paper,0,0,0,0.42,0.025,0.56,'#ffffff');
+    paperSheet.setAttribute('material', {src:'#keeperPaperTexture', roughness:1, color:'#ffffff'});
     for (let i=0;i<6;i++) storyBox(paper,-0.025,0.016,-0.18+i*0.06,0.27-(i%3)*0.04,0.003,0.009,'#6b5740');
     storyPart(paper,'a-box',{width:0.70,height:0.25,depth:0.76,material:'transparent: true; opacity: 0; depthWrite: false'});
     addStoryTarget(paper, function () {

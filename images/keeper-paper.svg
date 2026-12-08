@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960">
+<defs>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="19" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+<filter id="cloud"><feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="4" seed="8"/><feColorMatrix type="matrix" values="0 0 0 0 .32 0 0 0 0 .20 0 0 0 0 .10 0 0 0 .55 -.18"/></filter>
+<radialGradient id="base" cx=".45" cy=".38" r=".74"><stop stop-color="#f1dfb7"/><stop offset=".68" stop-color="#e4c99b"/><stop offset="1" stop-color="#a88150"/></radialGradient>
+<radialGradient id="stain"><stop stop-color="#765030" stop-opacity=".16"/><stop offset=".82" stop-color="#765030" stop-opacity=".07"/><stop offset=".94" stop-color="#765030" stop-opacity=".19"/><stop offset="1" stop-color="#765030" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="720" height="960" fill="url(#base)"/><rect width="720" height="960" filter="url(#cloud)" opacity=".7"/><rect width="720" height="960" filter="url(#grain)" opacity=".13" style="mix-blend-mode:multiply"/>
+<ellipse cx="650" cy="825" rx="130" ry="100" fill="url(#stain)" transform="rotate(-24 650 825)"/><ellipse cx="36" cy="120" rx="95" ry="150" fill="url(#stain)"/><ellipse cx="425" cy="950" rx="210" ry="52" fill="url(#stain)"/>
+<path d="M4 477 Q240 480 380 474 T718 482" fill="none" stroke="#80603e" opacity=".15" stroke-width="2"/><path d="M3 480 Q240 483 380 477 T718 485" fill="none" stroke="#fff2d5" opacity=".25" stroke-width="2"/>
+</svg>
