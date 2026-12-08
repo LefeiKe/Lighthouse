@@ -153,7 +153,8 @@ function buildArchitecture() {
 // Two straight flights per storey, connected by a broad U-turn landing.
 // The stairwell has identical openings on every level, with no ceiling across the flights.
 let towerSurfaces = [];
-let lockedDoorCollider;
+let towerRailColliders=[];
+let towerMotionInstalled=false;
 const stairOffset = -4.0;
 const stairLeft = stairOffset - 1.25;
 const stairRight = stairOffset + 1.25;
@@ -169,56 +170,8 @@ function towerFloorRadius(y) {
 }
 
 // Physical guard boundary, matching the visible handrail and its slope.
-function invisibleSolidBox(x,y,z,width,height,depth,rotationY=0) {
-    let box=new AFrameP5.Box({x,y,z,width,height,depth,rotationY,
-        red:255,green:255,blue:255,opacity:0,transparent:true,solid:true});
-    world.add(box);
-    // Keep the object present in the collision system, but do not render its material.
-    box.tag.setAttribute('material','opacity',0);
-    box.tag.setAttribute('material','transparent',true);
-    box.tag.setAttribute('material','depthWrite',false);
-    return box;
-}
-
 function registerTowerRail(x1,z1,y1,x2,z2,y2) {
-    let length=Math.hypot(x2-x1,z2-z1);
-    let count=Math.max(1,Math.ceil(length/0.55));
-    let angle=degrees(Math.atan2(z1-z2,x2-x1));
-    for(let i=0;i<count;i++){
-        let t=(i+0.5)/count;
-        let x=lerp(x1,x2,t),z=lerp(z1,z2,t),y=lerp(y1,y2,t);
-        invisibleSolidBox(x,y+0.64,z,length/count+0.06,1.28+Math.abs(y2-y1)/count,0.18,angle);
-    }
-}
-
-function buildTowerWallColliders() {
-    // Narrow tangent boxes follow the taper of the visible tower.
-    // The bottom ring leaves the exact entrance gap open.
-    let n=96, step=TWO_PI/n;
-    for(let low=0;low<40;low+=4){
-        let high=low+4, middle=(low+high)/2;
-        let radius=12-3*middle/40;
-        let width=2*radius*Math.tan(step/2)+0.12;
-        for(let i=0;i<n;i++){
-            let angle=(i+0.5)*step;
-            if(low===0 && Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)))<Math.PI/18)continue;
-            invisibleSolidBox(radius*Math.sin(angle),middle,radius*Math.cos(angle),width,4.04,0.55,degrees(angle));
-        }
-    }
-    // Fill the locked doorway until the opening animation is complete.
-    lockedDoorCollider=invisibleSolidBox(0,1.8,11.85,4.15,3.65,0.55);
-    // Continuous balcony guard, independently of the decorative bars.
-    let r=11.65;
-    for(let i=0;i<64;i++){
-        let a=i*TWO_PI/64,b=(i+1)*TWO_PI/64;
-        registerTowerRail(r*cos(a),r*sin(a),40.5,r*cos(b),r*sin(b),40.5);
-    }
-}
-
-function releaseDoorCollider(){
-    if(!lockedDoorCollider)return;
-    world.remove(lockedDoorCollider);
-    lockedDoorCollider=null;
+    towerRailColliders.push({x1,z1,y1,x2,z2,y2});
 }
 
 function guardRail(scene,x1,z1,y1,x2,z2,y2) {
@@ -271,7 +224,7 @@ function buildStraightStairs() {
         for(let x of [stairOffset-stairwellHalfWidth,stairOffset+stairwellHalfWidth]) guardRail(scene,x,stairEnd,base+half,x,stairwellBack,base+half);
     }
 
-    buildTowerWallColliders();
+
 
     // Real circular floor meshes with a rectangular stairwell cutout.
     for(let y of [8,16,24,32,40.5]){
@@ -324,3 +277,124 @@ function towerWalkingSurface(position,floor) {
     return floor;
 }
 
+
+// Lightweight movement constraints: no wall or guard collider entities.
+let towerAccepted=null;
+let towerRig=null;
+let towerGuarding=false;
+
+function constrainTowerMotion(from,to) {
+    let side=from.inside;
+    let dx=to.x-from.x,dz=to.z-from.z;
+    let count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.07));
+    let x=from.x,z=from.z;
+    const feet=to.y-1.65;
+    if(Math.hypot(x,z)>14 && Math.hypot(to.x,to.z)>14 && Math.hypot(dx,dz)<1)
+        return {x:to.x,z:to.z,inside:false};
+    for(let i=1;i<=count;i++){
+        let nx=from.x+dx*i/count,nz=from.z+dz*i/count;
+        let r=Math.hypot(nx,nz);
+        let wall=12-3*Math.max(0,Math.min(1,feet/40));
+        let opening=doorUnlocked && doorAngle>=75 && nz>0 && Math.abs(nx)<1.65 && feet<1.0;
+        let nextSide=side;
+        let blocked=false;
+        if(feet<39.9){
+            if(opening){
+                if(r<wall-0.28)nextSide=true;
+                else if(r>wall+0.28)nextSide=false;
+            }else{
+                let oldR=Math.hypot(x,z);
+                blocked=side ? r>wall-0.28 && r>=oldR-1e-6 : r<wall+0.28 && r<=oldR+1e-6;
+            }
+        }else if(side && r>11.3 && r>=Math.hypot(x,z)-1e-6)blocked=true;
+        if(!blocked){
+            for(let rail of towerRailColliders){
+                let vx=rail.x2-rail.x1,vz=rail.z2-rail.z1,len2=vx*vx+vz*vz;
+                if(len2<1e-8)continue;
+                function distance(px,pz){
+                    let t=Math.max(0,Math.min(1,((px-rail.x1)*vx+(pz-rail.z1)*vz)/len2));
+                    let y=rail.y1+t*(rail.y2-rail.y1);
+                    if(feet>y+1.25 || feet+1.65<y+0.12)return Infinity;
+                    return Math.hypot(px-rail.x1-t*vx,pz-rail.z1-t*vz);
+                }
+                let oldD=distance(x,z),newD=distance(nx,nz);
+                if(newD<0.23 && (oldD>=0.23 || newD<oldD-1e-6)){blocked=true;break;}
+            }
+        }
+        if(blocked)break;
+        x=nx;z=nz;side=nextSide;
+    }
+    return {x,z,inside:side};
+}
+
+function resetTowerMotion(){
+    towerAccepted=null;
+}
+
+// A-Frame runs component ticks before scene rendering. Correct the actual rig
+// once at that boundary, without invoking world.setUserPosition on every hit.
+function installTowerMotion(){
+    if(towerMotionInstalled)return;
+    let scene=document.getElementById('VRScene');
+    if(!scene.camera)return;
+    let user=world.getUserPosition();
+    // Prefer a parent rig whose local coordinates are the library's user coordinates.
+    let node=scene.camera.el;
+    let matches=[];
+    while(node && node!==scene){
+        let pos=node.object3D && node.object3D.position;
+        if(pos && Math.hypot(pos.x-user.x,pos.y-user.y,pos.z-user.z)<0.06)matches.push(node);
+        node=node.parentElement;
+    }
+    towerRig=matches[matches.length-1]||null;
+    if(!towerRig)return;
+    if(!scene.renderer || typeof scene.renderer.render!=='function')return;
+    let original=scene.renderer.render;
+    scene.renderer.render=function(...args){
+        enforceTowerMotion();
+        return original.apply(this,args);
+    };
+    towerMotionInstalled=true;
+}
+
+function enforceTowerMotion(){
+    if(!towerRig || towerGuarding)return;
+    let pos=towerRig.object3D.position;
+    let to={x:pos.x,y:pos.y,z:pos.z};
+    if(!towerAccepted){
+        towerAccepted={...to,inside:Math.hypot(to.x,to.z)<11.7};
+        return;
+    }
+    let old=towerAccepted;
+    let full=constrainTowerMotion(old,to);
+    // Try independent axes for sliding, without allowing a blocked move to flip sides.
+    if(Math.hypot(full.x-to.x,full.z-to.z)>1e-5){
+        let a=constrainTowerMotion(old,{x:to.x,y:to.y,z:old.z});
+        let b=constrainTowerMotion(old,{x:old.x,y:to.y,z:to.z});
+        for(let candidate of [a,b]){
+            if(Math.hypot(candidate.x-to.x,candidate.z-to.z)<Math.hypot(full.x-to.x,full.z-to.z))full=candidate;
+        }
+    }
+    towerGuarding=true;
+    pos.x=full.x;pos.z=full.z;
+    towerGuarding=false;
+    towerAccepted={x:full.x,y:to.y,z:full.z,inside:full.inside};
+}
+
+function updateTowerMotion(position){
+    installTowerMotion();
+    if(towerMotionInstalled){
+        enforceTowerMotion();
+        return world.getUserPosition();
+    }
+    if(!towerAccepted){
+        towerAccepted={x:position.x,y:position.y,z:position.z,inside:Math.hypot(position.x,position.z)<11.7};
+        return position;
+    }
+    let result=constrainTowerMotion(towerAccepted,position);
+    if(Math.hypot(result.x-position.x,result.z-position.z)>1e-5){
+        world.setUserPosition(result.x,position.y,result.z);
+    }
+    towerAccepted={x:result.x,y:position.y,z:result.z,inside:result.inside};
+    return towerAccepted;
+}

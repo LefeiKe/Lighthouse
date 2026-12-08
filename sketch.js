@@ -116,12 +116,14 @@ function draw() {
         if (Math.abs(position.z - spawnZ) > 1) return;
         spawnInitialized = true;
     }
+    position = updateTowerMotion(position);
     position = updateOpeningStory(position);
     updateLighting(position);
     updateOcean();
     if (position.y < oceanY - 1 && walkingSurface(position.x, position.z) < oceanY) {
         world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
         position = world.getUserPosition();
+        resetTowerMotion();
     }
     world.setGravity({
         strength: 0.005,
