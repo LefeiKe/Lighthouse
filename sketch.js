@@ -346,21 +346,25 @@ function buildDock() {
     for (let i = 0; i < count; i++) {
         let z = start + (i + 0.5) * depth;
         let y = dockHeight(z);
-        world.add(new AFrameP5.Box({
+        let plank=new AFrameP5.Box({
             x, y: y - 0.09, z,
             width: dock.width, height: 0.18, depth: depth + 0.015,
             red: 87 + (i % 3) * 5, green: 64, blue: 44,
             solid: true
-        }));
+        });
+        world.add(plank);
+        applyArchitectureMaterial(plank.tag,'siding',2,1);
     }
     for (let z = start + 1; z < end; z += 2.5) {
         for (let x of [dock.x - 1.3, dock.x + 1.3]) {
             let bottom = Math.min(groundHeight(x, z), oceanY - 0.25);
             let height = dockHeight(z) - bottom;
-            world.add(new AFrameP5.Cylinder({
+            let post=new AFrameP5.Cylinder({
                 x, y: bottom + height / 2, z, radius: 0.13, height,
                 red: 65, green: 47, blue: 35
-            }));
+            });
+            world.add(post);
+            applyArchitectureMaterial(post.tag,'siding',1,Math.max(1,height/2));
         }
     }
 }
@@ -387,6 +391,46 @@ function walkingSurface(x, z) {
         }
     }
     return floor;
+}
+
+// Preserve the boat's original UV layout and texture wherever one exists.
+function weatherBoatMaterial(mesh) {
+    const T=AFRAME.THREE;
+    const loader=new T.TextureLoader();
+    const maps={};
+    for(const [key,id] of [['map','sidingWood'],['normalMap','sidingNormal'],['roughnessMap','sidingRough']]){
+        const image=document.getElementById(id);
+        if(!image)continue;
+        const texture=loader.load(image.src);
+        texture.wrapS=texture.wrapT=T.RepeatWrapping;
+        texture.repeat.set(2,2);
+        texture.flipY=false;
+        if(key==='map')texture.colorSpace=T.SRGBColorSpace;
+        maps[key]=texture;
+    }
+    mesh.traverse(child=>{
+        if(!child.isMesh || !child.geometry || !child.material)return;
+        function weather(original){
+            const material=original.clone();
+            const name=(original.name+' '+child.name).toLowerCase();
+            if(/metal|iron|steel|rope|cloth|fabric|oarlock/.test(name))return material;
+            if(!child.geometry.attributes.uv)return material;
+            // Existing baked color textures carry plank detail; don't overwrite them.
+            if(!material.map && maps.map){
+                material.map=maps.map;
+                if(material.color)material.color.set('#b8a48b');
+            }else if(material.color){
+                material.color.multiply(new T.Color('#c8b59b'));
+            }
+            if(!material.normalMap && maps.normalMap)material.normalMap=maps.normalMap;
+            if(!material.roughnessMap && maps.roughnessMap)material.roughnessMap=maps.roughnessMap;
+            if(material.roughness!==undefined)material.roughness=0.95;
+            if(material.metalness!==undefined)material.metalness=0;
+            material.needsUpdate=true;
+            return material;
+        }
+        child.material=Array.isArray(child.material)?child.material.map(weather):weather(child.material);
+    });
 }
 
 function addStationaryBoat() {
@@ -433,11 +477,14 @@ function addStationaryBoat() {
         // A short boarding plank bridges the gap to the deck.
         let left = x + boatDeck.width / 2 - 0.12;
         let right = dock.x - dock.width / 2 + 0.18;
-        world.add(new AFrameP5.Box({
+        let bridgePlank=new AFrameP5.Box({
             x: (left + right) / 2, y: deckY - 0.07, z,
             width: right - left, depth: 1.3, height: 0.14,
             red: 102, green: 76, blue: 51, solid: true
-        }));
+        });
+        world.add(bridgePlank);
+        applyArchitectureMaterial(bridgePlank.tag,'siding',1,1);
+        weatherBoatMaterial(mesh);
         boatDeck.bridge = {left, right, z};
     }, {once: true});
     boat.appendChild(model);

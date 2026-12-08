@@ -138,13 +138,6 @@ function buildArchitecture() {
     architecturePart(scene,'a-cylinder',{position:'0 55.6 0',radius:0.09,height:1.3},'steel');
     architecturePart(scene,'a-sphere',{position:'0 56.3 0',radius:0.22},'rust');
 
-    // Apply the weathered siding material to the existing dock planks.
-    for(let entity of scene.querySelectorAll('a-box')){
-        let pos=entity.getAttribute('position');
-        if(dock && pos && Math.abs(pos.x-dock.x)<0.1 && pos.z>=dock.start && pos.z<=dock.end && Math.abs(Number(entity.getAttribute('width'))-dock.width)<0.1){
-            applyArchitectureMaterial(entity,'siding',2,0.4);
-        }
-    }
     // Keep the main stair access clear.
     architecturePart(scene,'a-box',{position:'5 0.5 -2',width:1.2,height:1,depth:0.9},'siding');
 }
