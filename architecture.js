@@ -153,12 +153,35 @@ function buildArchitecture() {
 // Two straight flights per storey, connected by a broad U-turn landing.
 // The stairwell has identical openings on every level, with no ceiling across the flights.
 let towerSurfaces = [];
+let towerRailColliders = [];
 let towerLastPosition = null;
-const stairLeft = -2.0;
-const stairRight = 2.0;
-const stairWidth = 3.4;
-const stairStart = 5.4;
-const stairEnd = -5.4;
+const stairLeft = -1.25;
+const stairRight = 1.25;
+const stairWidth = 2.2;
+const stairStart = 3.8;
+const stairEnd = -3.8;
+const stairwellHalfWidth = 2.35;
+const landingDepth = 1.6;
+const stairwellBack = stairEnd - landingDepth;
+
+function towerFloorRadius(y) {
+    return y === 40.5 ? 12 : 12 - 3*y/40 + 0.025;
+}
+
+// Physical guard boundary, matching the visible handrail and its slope.
+function registerTowerRail(x1,z1,y1,x2,z2,y2) {
+    towerRailColliders.push({x1,z1,y1,x2,z2,y2});
+}
+
+function guardRail(scene,x1,z1,y1,x2,z2,y2) {
+    registerTowerRail(x1,z1,y1,x2,z2,y2);
+    architectureBar(scene,[x1,y1+1.05,z1],[x2,y2+1.05,z2],0.065);
+    let count=Math.max(1,Math.ceil(Math.hypot(x2-x1,z2-z1)/1.4));
+    for(let i=0;i<=count;i++){
+        let t=i/count,x=lerp(x1,x2,t),z=lerp(z1,z2,t),y=lerp(y1,y2,t);
+        architectureBar(scene,[x,y,z],[x,y+1.05,z],0.045);
+    }
+}
 
 function towerSurface(x,z,w,d,y,material='floor',thickness=0.32) {
     let box=new AFrameP5.Box({
@@ -172,17 +195,12 @@ function towerSurface(x,z,w,d,y,material='floor',thickness=0.32) {
 }
 
 function stairRail(scene,x,z1,y1,z2,y2) {
-    architectureBar(scene,[x,y1+1.05,z1],[x,y2+1.05,z2],0.065);
-    let count=Math.ceil(Math.abs(z2-z1)/1.4);
-    for(let i=0;i<=count;i++){
-        let t=i/count, z=lerp(z1,z2,t), y=lerp(y1,y2,t);
-        architectureBar(scene,[x,y,z],[x,y+1.05,z],0.045);
-    }
+    guardRail(scene,x,z1,y1,x,z2,y2);
 }
 
 function buildStraightStairs() {
     let scene=document.getElementById('VRScene');
-    // Each level is 8 m high, with two flights of 16 steps (25 cm rise).
+    // Each level has two compact flights of 17 steps and a turning landing.
     for(let level=0;level<5;level++){
         let base=level*8, rise=level===4?8.5:8;
         let half=rise/2, n=17, run=stairStart-stairEnd, depth=run/n;
@@ -194,24 +212,27 @@ function buildStraightStairs() {
             let z2=stairEnd+(i+0.5)*depth;
             towerSurface(stairRight,z2,stairWidth,depth+0.015,y2,'floor',0.26);
         }
-        towerSurface(0,-6.35,7.4,1.9,base+half);
+        towerSurface(0,stairEnd-landingDepth/2,2*stairwellHalfWidth,landingDepth,base+half);
         for(let x of [stairLeft-stairWidth/2,stairLeft+stairWidth/2]){
             stairRail(scene,x,stairStart,base,stairEnd,base+half);
         }
         for(let x of [stairRight-stairWidth/2,stairRight+stairWidth/2]){
             stairRail(scene,x,stairEnd,base+half,stairStart,base+rise);
         }
-        architectureBar(scene,[-3.7,base+half+1.05,-7.3],[3.7,base+half+1.05,-7.3],0.065);
-        for(let x of [-3.7,0,3.7]) architectureBar(scene,[x,base+half,-7.3],[x,base+half+1.05,-7.3],0.05);
+        guardRail(scene,-stairwellHalfWidth,stairwellBack,base+half,stairwellHalfWidth,stairwellBack,base+half);
+        for(let x of [-stairwellHalfWidth,stairwellHalfWidth]) guardRail(scene,x,stairEnd,base+half,x,stairwellBack,base+half);
     }
 
     // Real circular floor meshes with a rectangular stairwell cutout.
     for(let y of [8,16,24,32,40.5]){
-        let r=y===40.5?12:12-3*y/40-0.28;
+        let r=towerFloorRadius(y);
         let shape=new AFRAME.THREE.Shape();
         shape.absarc(0,0,r,0,Math.PI*2,false);
         let hole=new AFRAME.THREE.Path();
-        hole.moveTo(-3.8,-5.4);hole.lineTo(-3.8,7.35);hole.lineTo(3.8,7.35);hole.lineTo(3.8,-5.4);hole.closePath();
+        hole.moveTo(-stairwellHalfWidth,-stairStart);
+        hole.lineTo(-stairwellHalfWidth,-stairwellBack);
+        hole.lineTo(stairwellHalfWidth,-stairwellBack);
+        hole.lineTo(stairwellHalfWidth,-stairStart);hole.closePath();
         // Shape coordinates use negative world Z after rotating onto the floor.
         shape.holes.push(hole);
         let geometry=new AFRAME.THREE.ExtrudeGeometry(shape,{depth:0.35,bevelEnabled:false,curveSegments:64});
@@ -233,14 +254,9 @@ function buildStraightStairs() {
             });
         }
         mesh.material.roughness=1;
-        // The front landing connects the ascending right flight to the next left flight.
-        towerSurface(0,6.35,7.4,1.9,y);
-        // Guards along the sides of the opening; the front remains open for access.
-        for(let x of [-3.8,3.8]){
-            architectureBar(scene,[x,y+1.05,-7.35],[x,y+1.05,5.4],0.065);
-            for(let z=-7.35;z<=5.4;z+=1.4) architectureBar(scene,[x,y,z],[x,y+1.05,z],0.045);
-        }
-        architectureBar(scene,[-3.8,y+1.05,-7.35],[3.8,y+1.05,-7.35],0.065);
+        // Front floor itself serves as the access landing; only three sides need guards.
+        for(let x of [-stairwellHalfWidth,stairwellHalfWidth]) guardRail(scene,x,stairwellBack,y,x,stairStart,y);
+        guardRail(scene,-stairwellHalfWidth,stairwellBack,y,stairwellHalfWidth,stairwellBack,y);
     }
 }
 
@@ -248,8 +264,8 @@ function towerWalkingSurface(position,floor) {
     let x=position.x,z=position.z,feet=position.y-1.65;
     let radius=Math.hypot(x,z);
     for(let y of [8,16,24,32,40.5]){
-        let r=y===40.5?12:12-3*y/40-0.28;
-        let hole=Math.abs(x)<3.8 && z>-7.35 && z<5.4;
+        let r=towerFloorRadius(y);
+        let hole=Math.abs(x)<stairwellHalfWidth && z>stairwellBack && z<stairStart;
         if(radius<=r && !hole && y<=feet+0.35)floor=Math.max(floor,y);
     }
     for(let s of towerSurfaces){
@@ -258,12 +274,51 @@ function towerWalkingSurface(position,floor) {
     return floor;
 }
 
+// Check the swept horizontal movement against each rail, at its local height.
+// The small clearance keeps the player's camera from clipping into the iron.
+function railBlocksMove(from,to) {
+    let dx=to.x-from.x,dz=to.z-from.z;
+    if(Math.hypot(dx,dz)<0.0001)return false;
+    for(let rail of towerRailColliders){
+        let vx=rail.x2-rail.x1,vz=rail.z2-rail.z1,len2=vx*vx+vz*vz;
+        if(len2<0.0001)continue;
+        let clearance=0.20;
+        function sample(x,z,feet){
+            let raw=((x-rail.x1)*vx+(z-rail.z1)*vz)/len2;
+            let t=Math.max(0,Math.min(1,raw));
+            let distance=Math.hypot(x-rail.x1-t*vx,z-rail.z1-t*vz);
+            let y=rail.y1+t*(rail.y2-rail.y1);
+            return {distance,active:feet>=y-0.38 && feet<=y+1.10};
+        }
+        let old=sample(from.x,from.z,from.y-1.65);
+        let count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.08));
+        for(let i=1;i<=count;i++){
+            let t=i/count;
+            let next=sample(from.x+dx*t,from.z+dz*t,lerp(from.y,to.y,t)-1.65);
+            if(next.active && next.distance<clearance &&
+               (!old.active || old.distance>=clearance || next.distance<old.distance-0.0001))return true;
+        }
+    }
+    return false;
+}
+
 function protectTowerWalkways(position){
     let x=position.x,z=position.z,feet=position.y-1.65;
     let r=Math.hypot(x,z);
     // Keep the player inside the balcony railing.
     if(feet>=40.1 && r>11.35 && towerLastPosition && Math.hypot(towerLastPosition.x,towerLastPosition.z)<=11.35){
         world.setUserPosition(x*11.35/r,position.y,z*11.35/r);
+        position=world.getUserPosition();
+    }
+    // Resolve railing collisions before checking support. Try sliding along one axis.
+    if(towerLastPosition && r<12.5 && railBlocksMove(towerLastPosition,position)){
+        let old=towerLastPosition;
+        let xOnly={x:position.x,y:position.y,z:old.z};
+        let zOnly={x:old.x,y:position.y,z:position.z};
+        let options=[xOnly,zOnly].filter(candidate=>!railBlocksMove(old,candidate));
+        options.sort((a,b)=>Math.hypot(b.x-old.x,b.z-old.z)-Math.hypot(a.x-old.x,a.z-old.z));
+        let safe=options[0]||old;
+        world.setUserPosition(safe.x,position.y,safe.z);
         position=world.getUserPosition();
     }
     // Do not let sideways movement off a stair or landing become a fall.
