@@ -2,6 +2,14 @@
 // Each cell is 32 x 32. Rows are treated as independent animation sequences.
 let ghosts=[];
 let ghostSheet=null;
+// Development-only bypass, off by default unless explicitly requested.
+let developerMode=new URLSearchParams(window.location.search).get('dev')==='1';
+
+function setDeveloperMode(enabled){
+    developerMode=Boolean(enabled);
+    document.getElementById('developerModeHUD').hidden=!developerMode;
+    storyMessage(developerMode?'Developer mode: staircase barriers disabled.':'Developer mode off: staircase barriers restored.',2200);
+}
 let guardianLevel=0;
 let guardian=null;
 const guardianFloorCount=5;
@@ -12,7 +20,7 @@ const guardianFadeSeconds=1.6;
 
 // Only upward progress through the active staircase is blocked.
 function guardianBlocksMove(from,x,z,support,inside){
-    if(!inside || guardianLevel>=guardianFloorCount)return false;
+    if(developerMode || !inside || guardianLevel>=guardianFloorCount)return false;
     const base=guardianLevel*8;
     const landing=guardianLandingHeight(guardianLevel);
     const feet=from.y-playerEyeHeight;
@@ -157,6 +165,13 @@ function setupGhosts(){
     // Stand on the turning landing, directly ahead of the ascending flight.
     guardian=new VengefulGhost(scene,stairLeft,guardianLandingHeight(0),guardianLandingZ,0);
     ghosts.push(guardian);
+    document.getElementById('developerModeHUD').hidden=!developerMode;
+    window.addEventListener('keydown',event=>{
+        if(event.code!=='KeyG' || !event.shiftKey || event.repeat || event.ctrlKey || event.metaKey || event.altKey)return;
+        if(document.querySelector('dialog[open]') || event.target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))return;
+        event.preventDefault();
+        setDeveloperMode(!developerMode);
+    });
 }
 
 function updateGhosts(position){
@@ -165,5 +180,5 @@ function updateGhosts(position){
     for(let ghost of ghosts){
         if(ghost.update(position,time))near=true;
     }
-    if(near)document.getElementById('storyPrompt').textContent='A vengeful ghost blocks your way.';
+    if(near && !developerMode)document.getElementById('storyPrompt').textContent='A vengeful ghost blocks your way.';
 }

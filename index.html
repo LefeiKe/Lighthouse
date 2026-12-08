@@ -56,6 +56,7 @@
             font: 15px/1.4 Georgia, serif; margin: 18px 0 0;
             text-shadow: 0 2px 5px black;
         }
+        #developerModeHUD { position: fixed; top: 18px; right: 18px; z-index: 21; pointer-events:none; background:rgba(12,18,16,.88); color:#e0c68f; border:1px solid #88764d; padding:9px 13px; font:13px/1.5 Georgia,serif; text-align:right; }
     </style>
 </head>
 
@@ -137,6 +138,7 @@
         <p id="noteCloseHint">Click anywhere to close the note</p>
     </dialog>
 
+    <div id="developerModeHUD" hidden>DEVELOPER MODE · Ghost barriers off<br>Shift + G to return to normal</div>
 </body>
 
 </html>
