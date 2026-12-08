@@ -119,6 +119,7 @@ function draw() {
     }
     position = updateTowerMotion(position);
     position = updateOpeningStory(position);
+    updateWalkingEffect();
     updateLighting(position);
     updateOcean();
     if (position.y < oceanY - 1 && walkingSurface(position.x, position.z) < oceanY) {
@@ -178,8 +179,8 @@ function updateLighting(position) {
     // Subtle flicker and natural lantern sway.
     let t = millis() / 1000;
     lantern.setAttribute('position', {
-        x: 0.34 + sin(t * 1.4) * 0.012,
-        y: -0.30 + sin(t * 1.9) * 0.009,
+        x: 0.34 + sin(t * 1.4) * 0.012 + sin(walkPhase / 2) * 0.022 * walkBlend,
+        y: -0.30 + sin(t * 1.9) * 0.009 + cos(walkPhase) * 0.025 * walkBlend,
         z: -0.60
     });
     lanternGlow.setAttribute('light', 'intensity', lanternIntensity * (0.92 + noise(t * 4) * 0.16));

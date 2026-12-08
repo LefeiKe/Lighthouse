@@ -154,6 +154,7 @@ function buildArchitecture() {
 // The stairwell has identical openings on every level, with no ceiling across the flights.
 let towerSurfaces = [];
 let towerRailColliders=[];
+let stairFlights=[];
 
 const stairOffset = -4.0;
 const stairLeft = stairOffset - 1.25;
@@ -187,7 +188,7 @@ function guardRail(scene,x1,z1,y1,x2,z2,y2) {
 function towerSurface(x,z,w,d,y,material='floor',thickness=0.32) {
     let box=new AFrameP5.Box({
         x,y:y-thickness/2,z,width:w,depth:d,height:thickness,
-        solid:true,red:255,green:255,blue:255
+        solid:false,red:255,green:255,blue:255
     });
     world.add(box);
     applyArchitectureMaterial(box.tag,material,Math.max(1,w/2),Math.max(1,d/2));
@@ -205,6 +206,8 @@ function buildStraightStairs() {
     for(let level=0;level<5;level++){
         let base=level*8, rise=level===4?8.5:8;
         let half=rise/2, n=17, run=stairStart-stairEnd, depth=run/n;
+        stairFlights.push({x:stairLeft,z0:stairStart,z1:stairEnd,y0:base,y1:base+half});
+        stairFlights.push({x:stairRight,z0:stairEnd,z1:stairStart,y0:base+half,y1:base+rise});
         for(let i=0;i<n;i++){
             let y=base+(i+1)*half/n;
             let z=stairStart-(i+0.5)*depth;
@@ -264,15 +267,27 @@ function buildStraightStairs() {
 }
 
 function towerWalkingSurface(position,floor) {
-    let x=position.x,z=position.z,feet=position.y-1.65;
+    let x=position.x,z=position.z,feet=position.y-playerEyeHeight;
     let radius=Math.hypot(x,z);
+    const reach=0.48;
     for(let y of [8,16,24,32,40.5]){
         let r=towerFloorRadius(y);
         let hole=Math.abs(x-stairOffset)<stairwellHalfWidth && z>stairwellBack && z<stairStart;
-        if(radius<=r && !hole && y<=feet+0.35)floor=Math.max(floor,y);
+        if(radius<=r && !hole && y<=feet+reach)floor=Math.max(floor,y);
+    }
+    // Follow the continuous stair slope rather than snapping to each separate box.
+    // Add half a riser so the feet stay above the rendered treads.
+    for(let flight of stairFlights){
+        let t=(z-flight.z0)/(flight.z1-flight.z0);
+        if(Math.abs(x-flight.x)>stairWidth/2+0.025 || t<0 || t>1)continue;
+        let rise=flight.y1-flight.y0;
+        let surface=flight.y0+rise*t+Math.min(rise/17, rise*(1-t));
+        if(surface<=feet+reach)floor=Math.max(floor,surface);
     }
     for(let s of towerSurfaces){
-        if(Math.abs(x-s.x)<=s.w/2+0.035 && Math.abs(z-s.z)<=s.d/2+0.035 && s.y<=feet+0.35)floor=Math.max(floor,s.y);
+        // Only the flat turning platforms need separate support; stair treads use the slope.
+        if(s.d<1)continue;
+        if(Math.abs(x-s.x)<=s.w/2+0.035 && Math.abs(z-s.z)<=s.d/2+0.035 && s.y<=feet+reach)floor=Math.max(floor,s.y);
     }
     return floor;
 }
@@ -281,6 +296,7 @@ function towerWalkingSurface(position,floor) {
 // Desktop movement is owned by this controller, not the default WASD component.
 let playerInside=false;
 const walkSpeed=6.5;
+const stairSpeed=3.8;
 const playerEyeHeight=1.65;
 const movementKeys=new Set();
 const navigationKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
@@ -344,7 +360,8 @@ function updateTowerMotion(position){
     let horizontal=Math.hypot(heading.x,heading.z);
     if(horizontal<0.001)return position;
     let fx=heading.x/horizontal,fz=heading.z/horizontal;
-    let scale=walkSpeed*Math.min(deltaTime,100)/1000/Math.hypot(forward,right);
+    let onStairs=stairFlights.some(f=>Math.abs(position.x-f.x)<stairWidth/2+0.1 && position.z>=Math.min(f.z0,f.z1)-0.1 && position.z<=Math.max(f.z0,f.z1)+0.1 && position.y-playerEyeHeight>=f.y0-0.5 && position.y-playerEyeHeight<=f.y1+0.5);
+    let scale=(onStairs?stairSpeed:walkSpeed)*Math.min(deltaTime,100)/1000/Math.hypot(forward,right);
     let dx=(fx*forward-fz*right)*scale,dz=(fz*forward+fx*right)*scale;
     let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.08));
     let current={x:position.x,y:position.y,z:position.z};
@@ -375,7 +392,7 @@ function updateTowerMotion(position){
             if(side && oldSupport>0.5 && oldSupport-support>0.55)continue;
             if(support>feet+0.5)continue;
             // Follow a descending step immediately when grounded, instead of hovering above it.
-            let grounded=Math.abs(feet-oldSupport)<0.12;
+            let grounded=Math.abs(feet-oldSupport)<0.22;
             let targetY=grounded && Math.abs(support-oldSupport)<=0.5 ? support+playerEyeHeight : Math.max(current.y,support+playerEyeHeight);
             accepted={...next,y:targetY};
             break;
@@ -387,9 +404,38 @@ function updateTowerMotion(position){
     if(Math.hypot(current.x-position.x,current.z-position.z)>1e-8){
         world.setUserPosition(current.x,current.y,current.z);
         let actual=world.getUserPosition();
+        recordWalkingDistance(Math.hypot(actual.x-position.x,actual.z-position.z));
         // Only update the side when the movement API actually accepted the crossing.
         if(Math.hypot(actual.x-current.x,actual.z-current.z)<0.15)playerInside=side;
         return actual;
     }
     return position;
+}
+
+// Visual-only walking motion; never changes the player rig or collision coordinates.
+let walkPhase=0, walkBlend=0, walkDistance=0;
+let bobCamera=null,bobOffsetX=0,bobOffsetY=0;
+function recordWalkingDistance(distance){
+    if(Number.isFinite(distance) && distance<2)walkDistance+=distance;
+}
+function updateWalkingEffect(){
+    let camera=document.getElementById('VRScene').camera;
+    if(!camera)return;
+    let dt=Math.min(deltaTime,100)/1000;
+    let moving=walkDistance>0.0005;
+    walkBlend+=(Number(moving)-walkBlend)*(1-Math.exp(-12*dt));
+    // Distance-driven footsteps: one full bob every 1.35 meters.
+    if(moving)walkPhase=(walkPhase+walkDistance*2*Math.PI/1.35)%(2*Math.PI);
+    walkDistance=0;
+    if(bobCamera!==camera){
+        if(bobCamera){bobCamera.position.x-=bobOffsetX;bobCamera.position.y-=bobOffsetY;}
+        bobCamera=camera;bobOffsetX=0;bobOffsetY=0;
+    }
+    camera.position.x-=bobOffsetX;
+    camera.position.y-=bobOffsetY;
+    bobOffsetX=Math.sin(walkPhase/2)*0.018*walkBlend;
+    bobOffsetY=Math.cos(walkPhase)*0.032*walkBlend;
+    camera.position.x+=bobOffsetX;
+    camera.position.y+=bobOffsetY;
+    camera.updateMatrixWorld();
 }
