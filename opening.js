@@ -190,7 +190,7 @@ function updateOpeningStory(position) {
         doorAngle = Math.min(100,doorAngle+deltaTime*0.065);
         doorHinge.setAttribute('rotation',{x:0,y:doorAngle,z:0});
     }
-    // Wall and railing collision are handled together in protectTowerWalkways.
+    if (doorUnlocked && doorAngle >= 75) releaseDoorCollider();
     return position;
 }
 
