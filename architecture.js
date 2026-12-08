@@ -280,6 +280,8 @@ function towerWalkingSurface(position,floor) {
 
 // Desktop movement is owned by this controller, not the default WASD component.
 let playerInside=false;
+const walkSpeed=6.5;
+const playerEyeHeight=1.65;
 const movementKeys=new Set();
 const navigationKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
@@ -304,13 +306,13 @@ function railDistance(rail,x,z,feet){
     if(length2<1e-8)return Infinity;
     let t=Math.max(0,Math.min(1,((x-rail.x1)*dx+(z-rail.z1)*dz)/length2));
     let height=rail.y1+t*(rail.y2-rail.y1);
-    if(feet>height+1.25 || feet+1.6<height+0.08)return Infinity;
+    if(feet>height+1.25 || feet+playerEyeHeight<height+0.08)return Infinity;
     return Math.hypot(x-rail.x1-t*dx,z-rail.z1-t*dz);
 }
 
 // Pure collision test. A rejected movement never reaches setUserPosition.
 function testTowerMove(from,x,z,inside){
-    let feet=from.y-1.6,r=Math.hypot(x,z),oldR=Math.hypot(from.x,from.z);
+    let feet=from.y-playerEyeHeight,r=Math.hypot(x,z),oldR=Math.hypot(from.x,from.z);
     let wall=12-3*Math.max(0,Math.min(1,feet/40));
     let passage=doorUnlocked && doorAngle>=75 && z>0 && Math.abs(x)<1.65 && feet<1;
     let side=inside;
@@ -324,7 +326,7 @@ function testTowerMove(from,x,z,inside){
         for(let rail of towerRailColliders){
             let old=railDistance(rail,from.x,from.z,feet);
             let next=railDistance(rail,x,z,feet);
-            if(next<0.27 && (old>=0.27 || next<old-1e-8))return null;
+            if(next<0.22 && (old>=0.22 || next<old-1e-6))return null;
         }
     }
     return {x,z,inside:side};
@@ -342,26 +344,40 @@ function updateTowerMotion(position){
     let horizontal=Math.hypot(heading.x,heading.z);
     if(horizontal<0.001)return position;
     let fx=heading.x/horizontal,fz=heading.z/horizontal;
-    let scale=3.8*Math.min(deltaTime,50)/1000/Math.hypot(forward,right);
+    let scale=walkSpeed*Math.min(deltaTime,100)/1000/Math.hypot(forward,right);
     let dx=(fx*forward-fz*right)*scale,dz=(fz*forward+fx*right)*scale;
-    let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.04));
+    let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.08));
     let current={x:position.x,y:position.y,z:position.z};
     let side=playerInside;
     for(let i=0;i<steps;i++){
         let candidates=[[dx/steps,dz/steps],[dx/steps,0],[0,dz/steps]];
         let accepted=null;
+        // Project blocked motion onto the wall tangent for smoother sliding.
+        let radius=Math.hypot(current.x,current.z);
+        let wall=12-3*Math.max(0,Math.min(1,(current.y-playerEyeHeight)/40));
+        if(radius>0.01 && Math.abs(radius-wall)<0.65){
+            let nx=current.x/radius,nz=current.z/radius;
+            let radial=(dx*nx+dz*nz)/steps;
+            let tx=dx/steps-radial*nx,tz=dz/steps-radial*nz;
+            // Follow the circular arc instead of cutting across the boundary.
+            let angle=Math.atan2(current.z,current.x)+(tx*(-nz)+tz*nx)/radius;
+            candidates.splice(1,0,[radius*Math.cos(angle)-current.x,radius*Math.sin(angle)-current.z]);
+        }
         for(let [sx,sz] of candidates){
             if(Math.hypot(sx,sz)<1e-8)continue;
             let next=testTowerMove(current,current.x+sx,current.z+sz,side);
             if(!next)continue;
             let nextPosition={x:next.x,y:current.y,z:next.z};
-            let feet=current.y-1.6;
+            let feet=current.y-playerEyeHeight;
             let oldSupport=towerWalkingSurface(current,walkingSurface(current.x,current.z));
             let support=towerWalkingSurface(nextPosition,walkingSurface(next.x,next.z));
             // Prevent walking off the open shaft or stepping sideways off a flight.
             if(side && oldSupport>0.5 && oldSupport-support>0.55)continue;
             if(support>feet+0.5)continue;
-            accepted={...next,y:Math.max(current.y,support+1.6)};
+            // Follow a descending step immediately when grounded, instead of hovering above it.
+            let grounded=Math.abs(feet-oldSupport)<0.12;
+            let targetY=grounded && Math.abs(support-oldSupport)<=0.5 ? support+playerEyeHeight : Math.max(current.y,support+playerEyeHeight);
+            accepted={...next,y:targetY};
             break;
         }
         if(!accepted)break;
