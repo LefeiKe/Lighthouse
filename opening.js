@@ -5,6 +5,11 @@ let keyInserted = false;
 let insertedKey;
 let keyInsertionStarted = 0;
 let keyInsertionComplete = false;
+let keyTurnStarted = null;
+let keyTurnComplete = false;
+let keyTurnPivot;
+const insertedKeyLength = 0.46;
+const keyTurnDuration = 600;
 let bodyDiscovered = false;
 let doorHinge;
 let doorAngle = 0;
@@ -129,22 +134,23 @@ function buildEntrance(scene) {
     // A dark keyhole replaces the decorative yellow ring.
     storyPart(doorHinge,'a-cylinder',{position:'3.65 1.69 0.213',rotation:'90 0 0',radius:0.039,height:0.009,color:'#15120f'});
     storyBox(doorHinge,3.65,1.64,0.215,0.038,0.085,0.012,'#15120f');
-    insertedKey=createKeeperKey(doorHinge,0.29);
+    // Rotate the lock pivot around its outward-facing shaft, not the door hinge.
+    keyTurnPivot=storyPart(doorHinge,'a-entity',{position:'3.65 1.69 0.213',visible:false});
+    insertedKey=createKeeperKey(keyTurnPivot,insertedKeyLength);
     insertedKey.setAttribute('rotation','0 -90 0');
-    insertedKey.setAttribute('position','3.65 1.69 0.56');
-    insertedKey.setAttribute('visible',false);
+    // Keep the shaft tip in the keyhole despite the larger model.
+    insertedKey.setAttribute('position','0 0 0.45');
     addStoryTarget(doorHinge, function () {
         if (!hasKey) {
             storyMessage("Locked... Wait, is that broken glass around the side of the tower?");
         } else if (!keyInserted) {
             keyInserted=true;
             keyInsertionStarted=millis();
-            insertedKey.setAttribute('visible',true);
+            keyTurnPivot.setAttribute('visible',true);
             document.getElementById('keyHUD').hidden=true;
             storyMessage("The key fits. Click again to open the door.");
-        } else if (keyInsertionComplete && !doorUnlocked) {
-            doorUnlocked=true;
-            storyMessage("I need to find out what happened.");
+        } else if (keyInsertionComplete && keyTurnStarted===null && !doorUnlocked) {
+            keyTurnStarted=millis();
         }
     }, 'Click the door', 5);
 }
@@ -229,13 +235,23 @@ function updateOpeningStory(position) {
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
     let nearBody = Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4;
     let nearDoor = Math.hypot(position.x,position.z-12)<5;
-    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click the door' : !keyInserted ? 'Click to insert the key' : keyInsertionComplete ? 'Click to open the door' : 'Inserting the key…') : '';
+    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to turn the key' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);
         let ease=t*t*(3-2*t);
         // The key moves toward the lock and remains attached to the door hinge.
-        insertedKey.setAttribute('position',{x:3.65,y:1.69,z:0.56+(0.32-0.56)*ease});
+        insertedKey.setAttribute('position',{x:0,y:0,z:0.45+(0.22-0.45)*ease});
         if(t>=1)keyInsertionComplete=true;
+    }
+    if(keyTurnStarted!==null && !keyTurnComplete){
+        let t=Math.min(1,(millis()-keyTurnStarted)/keyTurnDuration);
+        let ease=t*t*(3-2*t);
+        keyTurnPivot.setAttribute('rotation',{x:0,y:0,z:-90*ease});
+        if(t>=1){
+            keyTurnComplete=true;
+            doorUnlocked=true;
+            storyMessage("I need to find out what happened.");
+        }
     }
     if (doorUnlocked && doorAngle<100) {
         doorAngle = Math.min(100,doorAngle+deltaTime*0.065);
