@@ -37,19 +37,21 @@
             box-sizing: border-box;
             width: min(380px, 84vw);
             min-height: 0; aspect-ratio: 85 / 110;
-            padding: clamp(22px, 5vw, 36px);
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; text-align: center; gap: 1.15em;
+            padding: clamp(24px, 5vw, 40px) clamp(24px, 5vw, 34px);
             background: #e4c99b url('images/keeper-paper.svg') center / 100% 100% no-repeat;
             font-family: Georgia, "Times New Roman", serif;
-            font-size: clamp(16px, 2.5vw, 19px); line-height: 1.6;
+            font-size: clamp(16px, 2.5vw, 19px); line-height: 1.65;
             color: #392b20; transform: rotate(-0.35deg);
             box-shadow: inset 0 0 28px rgba(112,80,45,.16);
             clip-path: polygon(0.5% 0.7%, 18% 0.2%, 45% 0.5%, 73% 0.1%, 99.3% 0.7%, 100% 25%, 99.6% 60%, 100% 85%, 99.5% 99.4%, 74% 99.1%, 52% 100%, 24% 99.5%, 0.6% 100%, 0% 76%, 0.4% 40%, 0% 12%);
         }
-        .note-paper p { margin: 0 0 1.15em; }
+        .note-paper p { margin: 0; width: 100%; text-wrap: pretty; }
         .note-paper p:last-child { margin-bottom: 0; }
         #noteCloseHint {
             text-align: center; color: #dfcfb4;
-            font: 15px/1.4 Georgia, serif; margin: 14px 0 0;
+            font: 15px/1.4 Georgia, serif; margin: 18px 0 0;
             text-shadow: 0 2px 5px black;
         }
     </style>
