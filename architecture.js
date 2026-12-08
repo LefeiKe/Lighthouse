@@ -345,6 +345,7 @@ function testTowerMove(from,x,z,inside){
             if(next<0.22 && (old>=0.22 || next<old-1e-6))return null;
         }
     }
+    if(side && furnitureBlocksMove(from,x,z))return null;
     return {x,z,inside:side};
 }
 

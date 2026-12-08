@@ -103,6 +103,7 @@ function setup() {
 
     buildStraightStairs();
     buildArchitecture();
+    buildInterior();
     setupGhosts();
 
 }
