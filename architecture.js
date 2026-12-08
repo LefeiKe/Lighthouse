@@ -94,17 +94,6 @@ function buildArchitecture() {
         architecturePart(scene,'a-torus',{position:{x:0,y,z:0},rotation:'90 0 0',radius:railR,'radius-tubular':0.065,'segments-radial':8,'segments-tubular':96},'rust',16,1);
     }
 
-    // Handrail follows the inner edge of the existing spiral staircase.
-    let previous=null;
-    for(let i=0;i<162;i+=3){
-        let a=i*0.12, y=(i+1)*0.25;
-        let r=12-3*(y-0.125)/40-3.05;
-        let bottom=[cos(a)*r,y,sin(a)*r], top=[bottom[0],y+1.08,bottom[2]];
-        architectureBar(scene,bottom,top,0.045);
-        if(previous) architectureBar(scene,previous,top,0.065);
-        previous=top;
-    }
-
     // Metal-framed lantern room with dirty, partially broken glass.
     let radius=8, low=40.65, high=47.25;
     for(let i=0;i<8;i++){
@@ -133,18 +122,18 @@ function buildArchitecture() {
         });
     }
     // Unlit beacon: the story will later reveal why it is dark.
-    architecturePart(scene,'a-cylinder',{position:'0 41.3 0',radius:1.5,height:1.6},'steel',4,2);
-    architecturePart(scene,'a-cylinder',{position:'0 42.25 0',radius:1.9,height:0.3},'rust',6,1);
+    architecturePart(scene,'a-cylinder',{position:'5.7 41.3 0',radius:1.5,height:1.6},'steel',4,2);
+    architecturePart(scene,'a-cylinder',{position:'5.7 42.25 0',radius:1.9,height:0.3},'rust',6,1);
     for(let i=0;i<9;i++){
         let y=42.55+i*0.32, r=1.48+0.34*sin(i*PI/8);
-        let ring=storyPart(scene,'a-torus',{position:{x:0,y,z:0},rotation:'90 0 0',radius:r,'radius-tubular':0.095,'segments-radial':8,'segments-tubular':48});
+        let ring=storyPart(scene,'a-torus',{position:{x:5.7,y,z:0},rotation:'90 0 0',radius:r,'radius-tubular':0.095,'segments-radial':8,'segments-tubular':48});
         ring.setAttribute('material',{color:'#83979b',roughness:0.22,metalness:0.15,transparent:true,opacity:0.65});
     }
     for(let i=0;i<6;i++){
         let a=i*TWO_PI/6;
-        architectureBar(scene,[1.65*cos(a),42.4,1.65*sin(a)],[1.65*cos(a),45.35,1.65*sin(a)],0.065,'steel');
+        architectureBar(scene,[5.7+1.65*cos(a),42.4,1.65*sin(a)],[5.7+1.65*cos(a),45.35,1.65*sin(a)],0.065,'steel');
     }
-    architecturePart(scene,'a-cylinder',{position:'0 45.4 0',radius:1.8,height:0.25},'steel',4,1);
+    architecturePart(scene,'a-cylinder',{position:'5.7 45.4 0',radius:1.8,height:0.25},'steel',4,1);
     // Roof finial and weathered metal cap.
     architecturePart(scene,'a-cylinder',{position:'0 55.6 0',radius:0.09,height:1.3},'steel');
     architecturePart(scene,'a-sphere',{position:'0 56.3 0',radius:0.22},'rust');
@@ -156,20 +145,136 @@ function buildArchitecture() {
             applyArchitectureMaterial(entity,'siding',2,0.4);
         }
     }
-    // Small interior props, kept outside the staircase path.
-    for(let [x,z] of [[-2,3],[3,-2]]){
-        architecturePart(scene,'a-cylinder',{position:{x,y:0.63,z},radius:0.49,height:1.25},'siding',3,1);
-        for(let y of [0.23,1.03]) architecturePart(scene,'a-cylinder',{position:{x,y,z},radius:0.515,height:0.09},'rust',3,1);
-    }
-    architecturePart(scene,'a-box',{position:'-3 0.5 -2',width:1.2,height:1,depth:0.9},'siding');
+    // Keep the main stair access clear.
+    architecturePart(scene,'a-box',{position:'-6 0.5 3',width:1.2,height:1,depth:0.9},'siding');
 }
 
-function towerWalkingSurface(position, floor) {
-    // Central landings support the player only once they reach that level.
-    let radius=Math.hypot(position.x,position.z), feet=position.y-1.65;
-    if(radius<12 && feet>=40.15) return Math.max(floor,40.5);
-    for(let y=32;y>=8;y-=8){
-        if(radius<12-3*y/40-3 && feet>=y-0.25) return Math.max(floor,y);
+
+// Two straight flights per storey, connected by a broad U-turn landing.
+// The stairwell has identical openings on every level, with no ceiling across the flights.
+let towerSurfaces = [];
+let towerLastPosition = null;
+const stairLeft = -2.0;
+const stairRight = 2.0;
+const stairWidth = 3.4;
+const stairStart = 5.4;
+const stairEnd = -5.4;
+
+function towerSurface(x,z,w,d,y,material='floor',thickness=0.32) {
+    let box=new AFrameP5.Box({
+        x,y:y-thickness/2,z,width:w,depth:d,height:thickness,
+        solid:true,red:255,green:255,blue:255
+    });
+    world.add(box);
+    applyArchitectureMaterial(box.tag,material,Math.max(1,w/2),Math.max(1,d/2));
+    towerSurfaces.push({x,z,w,d,y});
+    return box;
+}
+
+function stairRail(scene,x,z1,y1,z2,y2) {
+    architectureBar(scene,[x,y1+1.05,z1],[x,y2+1.05,z2],0.065);
+    let count=Math.ceil(Math.abs(z2-z1)/1.4);
+    for(let i=0;i<=count;i++){
+        let t=i/count, z=lerp(z1,z2,t), y=lerp(y1,y2,t);
+        architectureBar(scene,[x,y,z],[x,y+1.05,z],0.045);
+    }
+}
+
+function buildStraightStairs() {
+    let scene=document.getElementById('VRScene');
+    // Each level is 8 m high, with two flights of 16 steps (25 cm rise).
+    for(let level=0;level<5;level++){
+        let base=level*8, rise=level===4?8.5:8;
+        let half=rise/2, n=17, run=stairStart-stairEnd, depth=run/n;
+        for(let i=0;i<n;i++){
+            let y=base+(i+1)*half/n;
+            let z=stairStart-(i+0.5)*depth;
+            towerSurface(stairLeft,z,stairWidth,depth+0.015,y,'floor',0.26);
+            let y2=base+half+(i+1)*half/n;
+            let z2=stairEnd+(i+0.5)*depth;
+            towerSurface(stairRight,z2,stairWidth,depth+0.015,y2,'floor',0.26);
+        }
+        towerSurface(0,-6.35,7.4,1.9,base+half);
+        for(let x of [stairLeft-stairWidth/2,stairLeft+stairWidth/2]){
+            stairRail(scene,x,stairStart,base,stairEnd,base+half);
+        }
+        for(let x of [stairRight-stairWidth/2,stairRight+stairWidth/2]){
+            stairRail(scene,x,stairEnd,base+half,stairStart,base+rise);
+        }
+        architectureBar(scene,[-3.7,base+half+1.05,-7.3],[3.7,base+half+1.05,-7.3],0.065);
+        for(let x of [-3.7,0,3.7]) architectureBar(scene,[x,base+half,-7.3],[x,base+half+1.05,-7.3],0.05);
+    }
+
+    // Real circular floor meshes with a rectangular stairwell cutout.
+    for(let y of [8,16,24,32,40.5]){
+        let r=y===40.5?12:12-3*y/40-0.28;
+        let shape=new AFRAME.THREE.Shape();
+        shape.absarc(0,0,r,0,Math.PI*2,false);
+        let hole=new AFRAME.THREE.Path();
+        hole.moveTo(-3.8,-5.4);hole.lineTo(-3.8,7.35);hole.lineTo(3.8,7.35);hole.lineTo(3.8,-5.4);hole.closePath();
+        // Shape coordinates use negative world Z after rotating onto the floor.
+        shape.holes.push(hole);
+        let geometry=new AFRAME.THREE.ExtrudeGeometry(shape,{depth:0.35,bevelEnabled:false,curveSegments:64});
+        geometry.rotateX(-Math.PI/2);
+        geometry.translate(0,y-0.35,0);
+        let uv=geometry.attributes.uv;
+        for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
+        uv.needsUpdate=true;
+        let holder=document.createElement('a-entity');
+        holder.setObject3D('mesh',new AFRAME.THREE.Mesh(geometry,new AFRAME.THREE.MeshStandardMaterial()));
+        scene.appendChild(holder);
+        // Direct Three.js material for custom mesh; same wood texture as steps.
+        let mesh=holder.getObject3D('mesh'), loader=new AFRAME.THREE.TextureLoader();
+        for(let [id,key] of [['floorWood','map'],['floorNormal','normalMap'],['floorRough','roughnessMap']]){
+            loader.load(document.getElementById(id).src,function(tex){
+                tex.wrapS=tex.wrapT=AFRAME.THREE.RepeatWrapping;
+                if(key==='map')tex.colorSpace=AFRAME.THREE.SRGBColorSpace;
+                mesh.material[key]=tex;mesh.material.needsUpdate=true;
+            });
+        }
+        mesh.material.roughness=1;
+        // The front landing connects the ascending right flight to the next left flight.
+        towerSurface(0,6.35,7.4,1.9,y);
+        // Guards along the sides of the opening; the front remains open for access.
+        for(let x of [-3.8,3.8]){
+            architectureBar(scene,[x,y+1.05,-7.35],[x,y+1.05,5.4],0.065);
+            for(let z=-7.35;z<=5.4;z+=1.4) architectureBar(scene,[x,y,z],[x,y+1.05,z],0.045);
+        }
+        architectureBar(scene,[-3.8,y+1.05,-7.35],[3.8,y+1.05,-7.35],0.065);
+    }
+}
+
+function towerWalkingSurface(position,floor) {
+    let x=position.x,z=position.z,feet=position.y-1.65;
+    let radius=Math.hypot(x,z);
+    for(let y of [8,16,24,32,40.5]){
+        let r=y===40.5?12:12-3*y/40-0.28;
+        let hole=Math.abs(x)<3.8 && z>-7.35 && z<5.4;
+        if(radius<=r && !hole && y<=feet+0.35)floor=Math.max(floor,y);
+    }
+    for(let s of towerSurfaces){
+        if(Math.abs(x-s.x)<=s.w/2+0.035 && Math.abs(z-s.z)<=s.d/2+0.035 && s.y<=feet+0.35)floor=Math.max(floor,s.y);
     }
     return floor;
+}
+
+function protectTowerWalkways(position){
+    let x=position.x,z=position.z,feet=position.y-1.65;
+    let r=Math.hypot(x,z);
+    // Keep the player inside the balcony railing.
+    if(feet>=40.1 && r>11.35 && towerLastPosition && Math.hypot(towerLastPosition.x,towerLastPosition.z)<=11.35){
+        world.setUserPosition(x*11.35/r,position.y,z*11.35/r);
+        position=world.getUserPosition();
+    }
+    // Do not let sideways movement off a stair or landing become a fall.
+    if(towerLastPosition && feet>0.5 && r<12){
+        let oldFloor=towerWalkingSurface(towerLastPosition,groundY);
+        let newFloor=towerWalkingSurface(position,groundY);
+        if(oldFloor>0.5 && oldFloor-newFloor>0.6 && Math.abs(towerLastPosition.y-position.y)<0.6){
+            world.setUserPosition(towerLastPosition.x,Math.max(position.y,oldFloor+1.65),towerLastPosition.z);
+            position=world.getUserPosition();
+        }
+    }
+    towerLastPosition={x:position.x,y:position.y,z:position.z};
+    return position;
 }

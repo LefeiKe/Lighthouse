@@ -69,16 +69,7 @@ function setup() {
     world.add(tower);
     applyStoneMaterial(tower, 40, 18, true);
 
-    let balcony = new AFrameP5.Cylinder({
-        radius: 12,
-        height: 1,
-        x: 0, y: 40, z: 0,
-        asset: 'stoneWall',
-        repeatX: 16, repeatY: 16,
-        red: 255, green: 255, blue: 255
-    });
-    world.add(balcony);
-    applyStoneMaterial(balcony, 16, 16, false);
+    // Balcony and its stair opening are built with the other floors.
 
     for (let i = 0; i < 8; i++) {
         let angle = TWO_PI / 8 * i;
@@ -110,73 +101,7 @@ function setup() {
     world.add(roof);
     applyArchitectureMaterial(roof.tag, 'steel', 12, 4);
 
-    let stairs = [];
-    let stepHeight = 0.25;
-    let stepWidth = 3;
-    let stepDepth = 1.5;
-    let numSteps = 162;
-    let angleIncrement = 0.12;
-
-    for (let i = 0; i < numSteps; i++) {
-
-        let y = i * stepHeight + stepHeight / 2;
-        let angle = i * angleIncrement;
-
-        let towerRadius = 12 - (3 * y / 40);
-
-        let stairRadius = towerRadius - 1.7;
-
-        let step = new AFrameP5.Box({
-            width: stepWidth,
-            height: stepHeight,
-            depth: stepDepth,
-
-            x: cos(angle) * stairRadius,
-            y: y,
-            z: sin(angle) * stairRadius,
-
-            rotationY: -degrees(angle),
-
-            asset: 'innerBrick',
-            repeatX: 4, repeatY: 2,
-            red: 180, green: 180, blue: 180,
-            solid: true
-        });
-
-        world.add(step);
-
-        stairs.push(step);
-    }
-
-    let floors = [];
-    let floorHeight = 8;
-    let floorThickness = 0.4;
-
-    for (let i = 1; i <= 4; i++) {
-
-        let y = i * floorHeight;
-
-        let towerRadius = 12 - (3 * y / 40);
-
-        let floorRadius = towerRadius - 3;
-
-        let floor = new AFrameP5.Cylinder({
-            radius: floorRadius,
-            height: floorThickness,
-            x: 0,
-            y: y - floorThickness / 2,
-            z: 0,
-            asset: 'innerBrick',
-            repeatX: 16, repeatY: 16,
-            red: 180, green: 180, blue: 180,
-            segmentsRadial: 128
-        });
-
-        world.add(floor);
-
-        applyArchitectureMaterial(floor.tag, 'floor', 8, 8);
-        floors.push(floor);
-    }
+    buildStraightStairs();
     buildArchitecture();
 
 }
@@ -192,6 +117,7 @@ function draw() {
         spawnInitialized = true;
     }
     position = updateOpeningStory(position);
+    position = protectTowerWalkways(position);
     updateLighting(position);
     updateOcean();
     if (position.y < oceanY - 1 && walkingSurface(position.x, position.z) < oceanY) {
