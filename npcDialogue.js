@@ -70,13 +70,17 @@ function advanceNPCDialogue(){
 const friendlyIntroductions={
     teddy:[
         ['Child','shyly','Are you looking for Orville?'],
-        ['Child','fondly','He let me sit beside his lantern.'],
-        ['Child','softly','My teddy had a torn ear... he was going to fix it.'],
-        ['Child','voice trembling','But I lost it by the rocks one night.'],
-        ['Child','quietly','I went into the water... I never came back.'],
-        ['Child','whispering','Something wet came up the stairs.'],
-        ['Child','frightened','Please... it might still be listening.'],
-        ['Child','hopeful','Could you make me a new teddy?']
+        ['Child','with a little smile','He always saved me a seat by the fire.'],
+        ['Child','fondly','When I got scared, he’d tell me stories.'],
+        ['Child','softly','I used to help here, a long, long time ago.'],
+        ['Child','wistfully','My mum made me a teddy. I took him everywhere.'],
+        ['Child','sadly','One night he fell into the sea. I went after him.'],
+        ['Child','voice trembling','I couldn’t swim back... I’ve been here ever since.'],
+        ['Child','quietly','Orville promised to make me another teddy.'],
+        ['Child','sadly','He left some cloth, but he hasn’t come back yet.'],
+        ['Child','whispering','Something came up the stairs. I hid...'],
+        ['Child','frightened','Please don’t ask me what it was.'],
+        ['Child','hopeful','Could you finish my teddy? I don’t like being alone.']
     ],
     scarf:[
         ['Old keeper','wearily','Ah... another visitor.'],
@@ -103,9 +107,10 @@ const friendlyIntroductions={
 
 const friendlyFarewells={
     teddy:[
-        ['Child','delighted','My teddy! It looks just like the old one.'],
-        ['Child','softly','Orville would have liked it.'],
-        ['Child','whispering','Take it. Someone else might need it upstairs.']
+        ['Child','delighted','Oh! He looks just like Mum’s teddy!'],
+        ['Child','softly','I wish Orville could see him.'],
+        ['Child','with a little smile','You can take him. I feel a little braver now.'],
+        ['Child','whispering','Maybe he can keep you company up there.']
     ],
     scarf:[
         ['Old keeper','relieved','Ah... warmth at last.'],
