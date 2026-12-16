@@ -112,8 +112,8 @@ function startCombat({level=1, boss=false, origin, onWin, onLose}) {
 
     combatHUD.style.display='block';
     document.getElementById('combatInstructions').textContent=boss?
-        'Aim and click to hit the monster. WASD to dodge the sea goo.':
-        'Survive each wave! Aim and click to break incoming sea goo. WASD to dodge.';
+        'Goal: land 7 harpoon hits. Aim with the mouse and left-click to shoot. WASD to dodge green sea goo. You have 4 health.':
+        'Goal: survive every wave. Move with WASD to dodge green sea goo, or aim and left-click to shoot it. You have 4 health.';
     refreshCombatHud(battle);
     return true;
 }

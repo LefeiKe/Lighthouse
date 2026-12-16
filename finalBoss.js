@@ -126,7 +126,7 @@ function showFinalChoice(){
     finalBossState='choice';
     finalMonster.setAttribute('visible',true);
     showFinalPanel('The lantern room',
-        'Orville: That creature threw me from the tower! Avenge me!\nThe monster murmurs: I have not slept since the light first pierced the sea.',
+        'Choose how to resolve the encounter. Offer the three gifts to comfort the creature, or fight it with your harpoon.',
         [['Reason with the monster',reasonWithFinalMonster],['Fight the monster',fightFinalMonster]]);
     finalText.style.whiteSpace='pre-line';
 }
@@ -219,7 +219,8 @@ function updateFinalBoss(position){
             }
             return;
         }
-        showFinalChoice();
+        finalBossState='introduction';
+        showNPCDialogue(finalIntroduction,showFinalChoice);
     }else if(finalBossState==='reason'){
         const elapsed=now-finalSequenceAt;
         if(elapsed>=2300 && finalSequenceStep===0){

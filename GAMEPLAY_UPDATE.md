@@ -20,7 +20,7 @@ existing models, textures, environment, movement, and furniture.
 ## Gameplay
 - Scene 1: existing Orville discovery, note, and key.
 - Scene 2: sea-goo clues.
-- Scene 3: first guardian blocks the player and fades after a short encounter.
+- Scene 3: first guardian blocks the player until its conversation is completed, then fades.
 - Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Close and reopen to resume.
 - Scene 5: first combat arena on floor 8; survive seven waves.
 - Scene 6: former keeper on floor 16; collect three bundles of firewood in
@@ -31,6 +31,8 @@ existing models, textures, environment, movement, and furniture.
   or fight (seven hits, then ghost ending).
 
 The upper-left visual inventory keeps the key, teddy bear, scarf and blanket. The key remains displayed after use. The new sprite sheets are original generated artwork, optimized as WebP.
+
+NPC conversations appear separately above the 3D world. Click Next or Continue (or press Enter/Space); the player is stationary until the conversation ends. Challenge panels contain only mechanics and objectives.
 
 ## Controls
 WASD / arrow keys to move (or slide tiles when the sewing puzzle is open), mouse to look and click targets; during combat

@@ -2,7 +2,7 @@
 const lighthouseTokens = new Set();
 const tokenNames = {teddy: 'Teddy bear', scarf: 'Scarf', blanket: 'Blanket'};
 let lighthouseCheckpoint = null;
-let firstGuardianSeenAt = null;
+const guardianIntroduced = new Set();
 let guardianCombatPending = false;
 
 function hasToken(token) {
@@ -51,18 +51,24 @@ function friendlyProgressBlocksMove(from,x,z,support,inside) {
 }
 
 function handleGuardianEncounter(position) {
-    if (developerMode || guardian.departure!==null || guardianCombatPending || combatActive()) return;
-    if (guardianLevel===0) {
-        if (firstGuardianSeenAt===null) {
-            firstGuardianSeenAt=millis();
-            storyMessage('A vengeful spirit blocks the stairs. It seems to mistake me for something else.',4000);
-        }
-        if (millis()-firstGuardianSeenAt>=4000) completeFloorMinigame(0);
+    if (developerMode || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive()) return;
+    const level=guardianLevel;
+    if (level>0 && !friendlyGhostsReady(level)) return;
+    const encounterPosition={x:position.x,y:position.y,z:position.z};
+    if(!guardianIntroduced.has(level)){
+        guardianIntroduced.add(level);
+        showNPCDialogue(guardianIntroductions[level],()=>{
+            if(level===0)completeFloorMinigame(0);
+            else beginGuardianCombat(level,encounterPosition);
+        });
         return;
     }
-    const level=guardianLevel;
-    if (!friendlyGhostsReady(level)) return;
-    const returnPosition={x:position.x,y:position.y,z:position.z};
+    if(level===0)completeFloorMinigame(0);
+    else beginGuardianCombat(level,encounterPosition);
+}
+
+function beginGuardianCombat(level,returnPosition){
+    if(guardianLevel!==level || guardianCombatPending || combatActive())return;
     const origin={x:1.3,y:level*8,z:3};
     guardianCombatPending=true;
     guardian.root.object3D.visible=false;
@@ -73,6 +79,10 @@ function handleGuardianEncounter(position) {
             guardianCombatPending=false;
             moveInsideLighthouse(returnPosition);
             completeFloorMinigame(level);
+            showNPCDialogue([
+                ['Vengeful spirit','breathless','Wait... you truly are his friend. Forgive me.'],
+                ['Vengeful spirit','whispering','I mistook you for what came up from the sea. Please, continue.']
+            ]);
         },
         onLose:()=>{
             guardianCombatPending=false;

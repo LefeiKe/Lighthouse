@@ -262,24 +262,27 @@ function friendlyBellAnswer(ghost, i) {
             bell.target.enabled = false;
             friendlyBellGlow(bell, false);
         }
-        storyMessage('The calls echo out across the sea. Return to the seal.', 5000);
+        storyMessage('All 3 rounds complete. Return to the seal to collect your blanket.', 5000);
     } else {
         friendlyStartBellRound(ghost);
     }
 }
 
 function friendlyTalk(ghost) {
+    if(npcDialogueActive())return;
     if (ghost.stage === 'done') {
-        storyMessage(ghost.token === 'teddy' ? 'Thank you for remembering me.' :
-            ghost.token === 'scarf' ? 'May the warmth guide you.' : 'The sea is calling again.', 3000);
+        showNPCDialogue([friendlyFarewells[ghost.token].at(-1)]);
         return;
     }
     if (ghost.stage === 'return') {
         ghost.stage = 'done';
         grantToken(ghost.token, {x: 0, y: ghost.floor + friendlyEyeHeight, z: 4.60});
-        storyMessage(ghost.token === 'teddy' ? "I don't need my bear anymore. Take it — it helped me sleep." :
-            ghost.token === 'scarf' ? 'Thank you for the warmth. Here, keep my scarf.' :
-                'My family can hear me! Take my blanket with you.', 5500);
+        showNPCDialogue(friendlyFarewells[ghost.token]);
+        return;
+    }
+    if(!ghost.introduced){
+        ghost.introduced=true;
+        showNPCDialogue(friendlyIntroductions[ghost.token],()=>friendlyTalk(ghost));
         return;
     }
     if (ghost.token === 'teddy') {
@@ -287,7 +290,7 @@ function friendlyTalk(ghost) {
         openTeddyWorkshop(source=>{
             ghost.stage='done';
             grantToken('teddy',{x:0,y:ghost.floor+friendlyEyeHeight,z:4.60},source);
-            storyMessage("You made me a new bear! Take it with you — it will help you find peace.",6000);
+            setTimeout(()=>showNPCDialogue(friendlyFarewells.teddy),1000);
         });
     } else if (ghost.token === 'scarf') {
         if (ghost.stage === 'idle') {
@@ -295,16 +298,16 @@ function friendlyTalk(ghost) {
             ghost.count = 0;
             ghost.deadline = millis() + 45000;
             for (const item of ghost.wood) friendlySetTarget(item, true);
-            storyMessage("The winter took me. Gather three bundles of wood before I grow cold again.", 5500);
+            storyMessage("Collect 3 bundles of firewood within 45 seconds. Walk near each bundle and click it. Then click the fireplace.", 7000);
         } else if (ghost.stage === 'light') {
             storyMessage('Click the fireplace. Give this room some warmth.', 4000);
         } else {
-            storyMessage('Three bundles of wood. Hurry before the cold returns.', 3000);
+            storyMessage('Click 3 firewood bundles before the timer runs out. Look around the room.', 4000);
         }
     } else if (ghost.stage === 'idle') {
         friendlyPrepareAudio();
         ghost.stage = 'ready';
-        storyMessage("I lost the call of my family. Walk to the four numbered bells, face them, then click any bell to begin.", 6500);
+        storyMessage("Find the 4 numbered bells. Click any bell to begin. Watch the flashing order, then repeat it by clicking the bells. Complete 3 rounds.", 7500);
         // The player can start the sequence at the bells instead of missing it while walking.
         for (const bell of ghost.bells) {
             bell.target.enabled = true;

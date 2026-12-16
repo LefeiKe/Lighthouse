@@ -1,0 +1,24 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const ids={};const classes=new Set();
+function element(id){return ids[id]??=( {hidden:true,textContent:'',focus(){},addEventListener(){}} );}
+const ctx=vm.createContext({document:{getElementById:element,body:{classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)}}},window:{addEventListener(){}},movementKeys:new Set(['KeyW']),navigationKeys:new Set(['KeyW']),completed:0});
+vm.runInContext(fs.readFileSync('npcDialogue.js','utf8'),ctx);
+const run=code=>vm.runInContext(code,ctx);
+assert.strictEqual(run('showNPCDialogue(friendlyIntroductions.teddy,()=>completed++)'),true);
+assert.strictEqual(run('npcDialogueActive()'),true);
+assert.strictEqual(ctx.movementKeys.size,0);
+assert.strictEqual(ids.npcSpeaker.textContent,'Child');
+assert.strictEqual(ids.npcEmotion.textContent,'(shyly)');
+assert.strictEqual(run('showNPCDialogue(finalIntroduction)'),false);
+for(let i=0;i<5;i++)run('advanceNPCDialogue()');
+assert.strictEqual(run('npcDialogueActive()'),true);
+assert.strictEqual(ids.npcContinue.textContent,'Continue');
+assert.strictEqual(ctx.completed,0);
+run('advanceNPCDialogue()');
+assert.strictEqual(run('npcDialogueActive()'),false);
+assert.strictEqual(ctx.completed,1);
+assert.strictEqual(ids.npcDialogue.hidden,true);
+assert.strictEqual(classes.has('npc-speaking'),false);
+run('advanceNPCDialogue()');
+assert.strictEqual(ctx.completed,1);
+console.log('PASS: conversation paging, input lock, one completion and no overlapping conversations');

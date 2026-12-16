@@ -38,3 +38,16 @@
 .sewing-bottom {display:flex;width:100%;justify-content:space-between;align-items:center;font-size:12px;color:#c7b18c}
 @media(max-height:570px){#sewingOverlay{place-items:start center}.sewing-panel{margin:auto}#sewingGrid{width:min(305px,53vh,83vw)}.sewing-controls{gap:3px}}
 @media(prefers-reduced-motion:reduce){.sewing-winning,.inventory-pop{animation:none}}
+
+/* Conversations stay over the 3D world, not inside a challenge panel. */
+#npcDialogue[hidden] {display:none}
+#npcDialogue {position:fixed;z-index:75;bottom:5%;left:50%;transform:translateX(-50%);width:min(720px,88vw);box-sizing:border-box;padding:17px 22px 13px;background:linear-gradient(155deg,rgba(37,31,25,.96),rgba(14,19,20,.96));border:1px solid #8b7959;border-radius:4px;box-shadow:0 12px 40px #000a;color:#ebdcc0;font:19px/1.5 Georgia,serif}
+.npc-dialogue-top {display:flex;align-items:baseline;gap:11px;border-bottom:1px solid #69574180;padding-bottom:5px}
+#npcSpeaker {color:#e5c58d;font-size:18px;font-weight:normal}
+#npcEmotion {color:#b5a28a;font:italic 15px Georgia,serif}
+#npcLine {margin:10px 0 12px;min-height:2.8em}
+.npc-dialogue-bottom {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#npcDialogueCount {color:#a89b85;font-size:13px}
+#npcContinue {font:15px Georgia,serif;color:#f0d7ab;background:#33291f;border:1px solid #89704d;border-radius:3px;padding:7px 19px;cursor:pointer}
+#npcContinue:hover,#npcContinue:focus-visible {outline:1px solid #dfbd81;background:#4d3b27}
+body.npc-speaking #storyHUD {visibility:hidden}

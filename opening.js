@@ -204,7 +204,7 @@ function buildKeeper(scene) {
 function storyClick(event) {
     let scene = document.getElementById('VRScene');
     let note = document.getElementById('keeperNote');
-    if (note.open || teddyWorkshopActive() || combatActive() || finalBossLocksMovement() || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
+    if (note.open || npcDialogueActive() || teddyWorkshopActive() || combatActive() || finalBossLocksMovement() || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
     let rect = scene.canvas.getBoundingClientRect();
     let T = AFRAME.THREE;
     let pointer = document.pointerLockElement ? new T.Vector2(0,0) :
