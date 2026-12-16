@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const ids={};const classes=new Set();
-function element(id){return ids[id]??=({hidden:true,textContent:'',classList:{add(){},remove(){}}});}
+function element(id){return ids[id]??=({hidden:true,textContent:'',setAttribute(){},classList:{add(){},remove(){}}});}
 const ctx=vm.createContext({document:{getElementById:element,body:{classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)}}},window:{addEventListener(){}},movementKeys:new Set(['KeyW']),navigationKeys:new Set(['KeyW']),completed:0,now:0,millis:()=>ctx.now});
 vm.runInContext(fs.readFileSync('npcDialogue.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
@@ -10,11 +10,11 @@ assert.strictEqual(ctx.movementKeys.size,0);
 assert.strictEqual(ids.npcSpeaker.textContent,'Child');
 assert.strictEqual(ids.npcEmotion.textContent,'(shyly)');
 assert.strictEqual(ids.npcLine.textContent,'');
-ctx.now=420;run('updateNPCDialogue()');
+ctx.now=334;run('updateNPCDialogue()');
 assert.strictEqual(ids.npcLine.textContent,'Are you lo');
 assert.strictEqual(run('showNPCDialogue(finalIntroduction)'),false);
-// The fully typed line is held for at least three more seconds.
-ctx.now=run('friendlyIntroductions.teddy[0][2].length*npcCharacterMs')+2500;
+// The fully typed line is held for at least two more seconds.
+ctx.now=run('friendlyIntroductions.teddy[0][2].length*npcCharacterMs')+1900;
 run('updateNPCDialogue()');
 assert.strictEqual(run('npcConversation.index'),0);
 assert.strictEqual(ids.npcLine.textContent,run('friendlyIntroductions.teddy[0][2]'));
@@ -30,4 +30,6 @@ run('updateNPCDialogue()');
 assert.strictEqual(ctx.completed,1);
 assert.strictEqual(run('[...Object.values(friendlyIntroductions).flat(),...Object.values(friendlyFarewells).flat(),...guardianIntroductions.flat(),...guardianFinalConversation,...finalIntroduction].some(line=>line[0]==="Wharfman")'),false);
 assert.strictEqual(run('guardianIntroductions.every(lines=>lines.length===1)'),true);
+assert.strictEqual(run('guardianDepartureLines.length'),3);
+assert.strictEqual(run('[...Object.values(friendlyIntroductions).flat(),...Object.values(friendlyFarewells).flat(),...guardianIntroductions.flat(),...guardianDepartureLines,...guardianFinalConversation,...finalIntroduction].every(line=>line[2].length<=65)'),true);
 console.log('PASS: timed typewriter, automatic advance, no overlapping conversations, silent player');

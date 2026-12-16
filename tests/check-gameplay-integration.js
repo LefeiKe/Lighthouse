@@ -43,6 +43,7 @@ assert.strictEqual(run('guardian.departure'),null);
 ctx.now=4500;run('pendingDialogue()');
 assert.strictEqual(run('guardian.departure'),ctx.now/1000);
 assert.strictEqual(run('pendingBattle'),undefined);
+assert.strictEqual(run('guardianDepartureDialogue[2]'), 'Wait... no. I must go!');
 run('guardianLevel=1;guardian.departure=null;handleGuardianEncounter({x:-5,y:13,z:-3});pendingDialogue()');
 assert.strictEqual(run('pendingBattle'),undefined);
 advanceFade();

@@ -12,6 +12,7 @@ function setDeveloperMode(enabled){
 }
 let guardianLevel=0;
 let guardian=null;
+let guardianDepartureDialogue=null;
 const guardianFloorCount=4;
 const guardianGateZ=stairEnd+0.65;
 const guardianLandingZ=stairEnd-landingDepth/2;
@@ -37,7 +38,8 @@ function completeFloorMinigame(level){
     if(!guardian || level!==guardianLevel || guardian.departure!==null || guardianLevel>=guardianFloorCount)return false;
     guardian.departure=millis()/1000;
     guardian.departureOpacity=guardian.material.opacity;
-    storyMessage('The spirit releases its hold on the stairs.',3000);
+    // The spirit's last words are heard as it retreats, not as a player thought.
+    if(level<guardianDepartureLines.length)guardianDepartureDialogue=guardianDepartureLines[level];
     return true;
 }
 
@@ -178,6 +180,10 @@ function updateGhosts(position){
     if(combatActive()){
         if(guardian)guardian.root.object3D.visible=false;
         return;
+    }
+    if(guardianDepartureDialogue && !npcDialogueActive() && !guardianTransitionActive()){
+        const line=guardianDepartureDialogue;
+        if(showNPCDialogue([line]))guardianDepartureDialogue=null;
     }
     let near=false;
     const time=millis()/1000;

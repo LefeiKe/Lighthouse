@@ -4,8 +4,8 @@ let npcDialogueReady=false;
 
 function npcDialogueActive(){return npcConversation!==null;}
 
-// A line types at about 24 characters per second, then stays for reading.
-const npcCharacterMs=42;
+// A line types at 30 characters per second, then stays for reading.
+const npcCharacterMs=1000/30;
 function setupNPCDialogue(){
     if(npcDialogueReady)return;
     npcDialogueReady=true;
@@ -36,6 +36,7 @@ function renderNPCDialogue(){
     document.getElementById('npcEmotion').textContent=line[1]?'('+line[1]+')':'';
     const text=document.getElementById('npcLine');
     text.textContent='';
+    document.getElementById('npcLineWrap').setAttribute('data-full',line[2]);
     text.classList.add('npc-typing');
 }
 
@@ -51,7 +52,7 @@ function updateNPCDialogue(now=millis()){
         conversation.shown=count;
     }
     if(count===text.length)line.classList.remove('npc-typing');
-    const hold=Math.max(3000,Math.min(5000,text.length*25));
+    const hold=Math.max(2000,Math.min(4000,text.length*45));
     if(elapsed>=text.length*npcCharacterMs+hold)advanceNPCDialogue();
 }
 
@@ -68,63 +69,88 @@ function advanceNPCDialogue(){
 
 const friendlyIntroductions={
     teddy:[
-        ['Child','shyly','Are you looking for Orville? He used to let me sit beside his lantern while he worked.'],
-        ['Child','softly','My teddy had a torn ear. He promised to mend it for me. He was always so kind.'],
-        ['Child','voice trembling','I lost my bear by the rocks one night. I went looking for it in the water... and the sea pulled me under.'],
-        ['Child','whispering','I heard something wet dragging itself up the stairs. Please... don’t make me talk about it. It might still be listening.'],
-        ['Child','hopeful','Could you make me a new bear? Perhaps then I can remember something other than the cold.']
+        ['Child','shyly','Are you looking for Orville?'],
+        ['Child','fondly','He let me sit beside his lantern.'],
+        ['Child','softly','My teddy had a torn ear... he was going to fix it.'],
+        ['Child','voice trembling','But I lost it by the rocks one night.'],
+        ['Child','quietly','I went into the water... I never came back.'],
+        ['Child','whispering','Something wet came up the stairs.'],
+        ['Child','frightened','Please... it might still be listening.'],
+        ['Child','hopeful','Could you make me a new teddy?']
     ],
     scarf:[
-        ['Old keeper','wearily','Another visitor? Orville used to leave a cup of tea on this table, even after he learned I was a ghost.'],
-        ['Old keeper','with a sad smile','He said a lighthouse should be a place of warmth, not merely light. A good man, that one.'],
-        ['Old keeper','quietly','I kept the light burning through the worst winter of my life. The boats could not reach us. When my fire went out, the cold took me.'],
-        ['Old keeper','whispering','The night the glass shattered, something passed this room. I dare not speak of what I saw.'],
-        ['Old keeper','shivering','Would you kindle my fire? I have been cold for so very long.']
+        ['Old keeper','wearily','Ah... another visitor.'],
+        ['Old keeper','fondly','Orville always left me a cup of tea.'],
+        ['Old keeper','with a sad smile','Even after he knew I was a ghost.'],
+        ['Old keeper','quietly','One winter, the ships couldn’t reach the island.'],
+        ['Old keeper','shivering','My fire went out. I never felt warm again.'],
+        ['Old keeper','whispering','That night... I heard glass shatter.'],
+        ['Old keeper','uneasily','Something passed this room. I dare not say more.'],
+        ['Old keeper','pleading','Would you kindle my fire?']
     ],
     blanket:[
-        ['Seal','softly','You smell of the sea, just like Orville. He always spoke to me gently.'],
-        ['Seal','wistfully','He left a blanket on the rocks so I could rest in the sun. But one morning my family swam on without me.'],
-        ['Seal','sadly','I waited for their calls until the tide rose. I never found them again.'],
-        ['Seal','frightened whisper','Something rose from beneath the waves. I hid when it passed. Please... do not ask me to describe it.'],
-        ['Seal','pleading','Help me remember the calls of my family. There are four bells by the stairs.']
+        ['Seal','softly','You smell of the sea, just like Orville.'],
+        ['Seal','wistfully','He left me a blanket on the rocks.'],
+        ['Seal','sadly','One morning my family swam away without me.'],
+        ['Seal','quietly','I waited and waited... until the tide rose.'],
+        ['Seal','sadly','I never heard their calls again.'],
+        ['Seal','whispering','Something came out of the water...'],
+        ['Seal','frightened','No. I don’t want to remember.'],
+        ['Seal','pleading','Can you help me remember my family’s calls?'],
+        ['Seal','softly','There are four bells by the stairs.']
     ]
 };
 
 const friendlyFarewells={
     teddy:[
-        ['Child','delighted','You made me a new bear! It looks just like the one Orville promised to mend.'],
-        ['Child','whispering','Take it with you. Perhaps someone else up there needs a little comfort, too.']
+        ['Child','delighted','My teddy! It looks just like the old one.'],
+        ['Child','softly','Orville would have liked it.'],
+        ['Child','whispering','Take it. Someone else might need it upstairs.']
     ],
     scarf:[
-        ['Old keeper','relieved','Ah... I had almost forgotten what warmth felt like.'],
-        ['Old keeper','gently','Orville would have done the same. Take my scarf. It may yet bring comfort to another troubled soul.']
+        ['Old keeper','relieved','Ah... warmth at last.'],
+        ['Old keeper','gently','Orville would have done the same.'],
+        ['Old keeper','softly','Take my scarf. It may help someone else.']
     ],
     blanket:[
-        ['Seal','joyfully','I remember! I can almost hear them calling from the sea.'],
-        ['Seal','gratefully','Take the blanket Orville left me. Be careful above us. Not all who are frightened wish to hurt you.']
+        ['Seal','joyfully','I remember their voices now!'],
+        ['Seal','gratefully','Take the blanket Orville left me.'],
+        ['Seal','quietly','Be careful... not everyone wants to hurt you.']
     ]
 };
 
-// The hostile encounters are accusations, not conversations.
+// The hostile encounters are fragmentary accusations, not conversations.
 const guardianIntroductions=[
-    [['Vengeful spirit','furious','How dare you come back! Get away from these stairs!']],
-    [['Vengeful spirit','shouting','You will not get past me again! Turn back!']],
-    [['Vengeful spirit','desperate','No! Not another step! We will stop you, even if it takes all of us!']]
+    [['Vengeful spirit','furious','You... how dare you...']],
+    [['Vengeful spirit','hoarse','Back again...? No. Not again.']],
+    [['Vengeful spirit','desperate','No... not one step more.']]
+];
+
+const guardianDepartureLines=[
+    ['Vengeful spirit','startled','Wait... no. I must go!'],
+    ['Vengeful spirit','panicked','No time... I cannot stay here!'],
+    ['Vengeful spirit','whispering','It’s stirring... we must go!']
 ];
 
 const guardianFinalConversation=[
-    ['Vengeful spirit','voice trembling','Wait... you carry the child’s bear, the old keeper’s scarf, and the seal’s blanket.'],
-    ['Vengeful spirit','ashamed','You are not that thing. In the darkness, I mistook you for the intruder who came from the sea.'],
-    ['Vengeful spirit','sorrowfully','Orville was kind to us when no one else remembered we were here. We could not save him. I cannot watch another soul suffer his fate.'],
-    ['Vengeful spirit','whispering','It is waiting above. I heard something enormous dragging itself up the stairs, and the glass shattered. The light went dark.'],
-    ['Vengeful spirit','fearfully','It has arms that curl around the lantern itself. Please... do not let its anger become yours.'],
-    ['Vengeful spirit','quietly','If you must go, be careful. May the light guide you home.']
+    ['Vengeful spirit','hesitating','Wait... those gifts...'],
+    ['Vengeful spirit','voice trembling','You aren’t the one from that night.'],
+    ['Vengeful spirit','ashamed','I saw a shadow... I thought you were it.'],
+    ['Vengeful spirit','sorrowfully','Orville... he was good to us.'],
+    ['Vengeful spirit','quietly','We couldn’t save him. I couldn’t let you go up.'],
+    ['Vengeful spirit','whispering','Something is wrapped around the light.'],
+    ['Vengeful spirit','fearfully','I heard the glass... then nothing.'],
+    ['Vengeful spirit','warning','Go carefully. Don’t let its anger become yours.'],
+    ['Vengeful spirit','panicked','Shh... I hear it. I must go!']
 ];
 
 const finalIntroduction=[
-    ['Orville','relieved','You came. I feared you would be caught in the same nightmare.'],
-    ['Orville','voice breaking','I heard something climbing. When I reached for the lantern, it threw me through the glass.'],
-    ['Orville','whispering','It is still here. I cannot bear to look at it. Please... avenge me.'],
-    ['Creature','exhausted','That dreadful light. Every night, for years, it has pierced the water where I sleep.'],
-    ['Creature','quietly','I wanted only silence. I never meant for any of this to happen.'],
+    ['Orville','relieved','You came. I was afraid you might not.'],
+    ['Orville','voice breaking','I heard something climbing the stairs.'],
+    ['Orville','quietly','Then it threw me through the glass.'],
+    ['Orville','whispering','It’s still here. Please... avenge me.'],
+    ['Creature','exhausted','That light... every single night.'],
+    ['Creature','wearily','It pierces the water. I haven’t slept in years.'],
+    ['Creature','quietly','I wanted silence. Nothing more.'],
+    ['Creature','remorsefully','I never meant for this to happen.']
 ];
