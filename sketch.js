@@ -127,6 +127,7 @@ function draw() {
         spawnInitialized = true;
     }
     updateNPCDialogue();
+    if(updateGuardianTransition())return;
     position = world.getUserPosition();
     position = updateTowerMotion(position);
     if(combatBattle && combatBattle.arena){
@@ -138,7 +139,7 @@ function draw() {
     }
     position = updateOpeningStory(position);
     updateGhosts(position);
-    if(combatBattle && combatBattle.arena)return;
+    if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
     if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
     updateFinalBoss(position);
     updateCombat(position);

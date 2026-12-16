@@ -156,7 +156,7 @@ function refreshCombatHud(battle) {
 
 function combatShoot(event) {
     const battle=combatBattle;
-    if(!battle || event.target!==battle.scene.canvas || event.button!==0 || !battle.scene.camera) return;
+    if(guardianTransitionActive() || !battle || event.target!==battle.scene.canvas || event.button!==0 || !battle.scene.camera) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if(battle.elapsed-battle.lastFire<.27) return;
@@ -283,6 +283,16 @@ function updateCombat(position) {
 }
 
 function finishCombat(won) {
+    if(!combatBattle || guardianTransitionActive())return;
+    // Keep the arena in place until the screen is fully black.
+    if(combatBattle.arena){
+        startGuardianTransition(()=>finishCombatNow(won));
+        return;
+    }
+    finishCombatNow(won);
+}
+
+function finishCombatNow(won) {
     const battle=combatBattle;
     if(!battle) return;
     combatBattle=null;

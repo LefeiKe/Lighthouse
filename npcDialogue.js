@@ -4,8 +4,8 @@ let npcDialogueReady=false;
 
 function npcDialogueActive(){return npcConversation!==null;}
 
-// A line types at 38 characters per second, then stays long enough to read.
-const npcCharacterMs=26;
+// A line types at about 24 characters per second, then stays for reading.
+const npcCharacterMs=42;
 function setupNPCDialogue(){
     if(npcDialogueReady)return;
     npcDialogueReady=true;
@@ -51,7 +51,7 @@ function updateNPCDialogue(now=millis()){
         conversation.shown=count;
     }
     if(count===text.length)line.classList.remove('npc-typing');
-    const hold=Math.max(1700,Math.min(3600,text.length*15));
+    const hold=Math.max(3000,Math.min(5000,text.length*25));
     if(elapsed>=text.length*npcCharacterMs+hold)advanceNPCDialogue();
 }
 

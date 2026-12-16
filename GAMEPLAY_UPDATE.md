@@ -33,12 +33,12 @@ existing models, textures, environment, movement, and furniture.
 
 The upper-left visual inventory keeps the key, teddy bear, scarf and blanket. The key remains displayed after use. The new sprite sheets are original generated artwork, optimized as WebP.
 
-NPC conversations appear separately above the 3D world. Lines type out and advance automatically. Only NPCs speak; the player is stationary until the conversation ends. Challenge panels contain only mechanics and objectives.
+NPC conversations appear separately above the 3D world. Lines type out at about 24 characters per second and remain visible another 3–5 seconds before advancing automatically. Only NPCs speak; the player is stationary until the conversation ends. Challenge panels contain only mechanics and objectives.
 
 ## Controls
 WASD / arrow keys to move (or slide tiles when the sewing puzzle is open), mouse to look and click targets; during combat
 click to fire a harpoon and dodge sea goo. Shift+G toggles developer bypass.
-All normal progression gates require the relevant challenge to complete.
+All normal progression gates require the relevant challenge to complete. Vengeful ghost arenas fade to black before teleporting and fade back in on entry, victory, and checkpoint respawn; combat and movement pause during each transition.
 
 ## Verification
 JavaScript syntax checks passed individually and combined. A mocked integration

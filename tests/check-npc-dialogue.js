@@ -10,12 +10,17 @@ assert.strictEqual(ctx.movementKeys.size,0);
 assert.strictEqual(ids.npcSpeaker.textContent,'Child');
 assert.strictEqual(ids.npcEmotion.textContent,'(shyly)');
 assert.strictEqual(ids.npcLine.textContent,'');
-ctx.now=260;run('updateNPCDialogue()');
+ctx.now=420;run('updateNPCDialogue()');
 assert.strictEqual(ids.npcLine.textContent,'Are you lo');
 assert.strictEqual(run('showNPCDialogue(finalIntroduction)'),false);
+// The fully typed line is held for at least three more seconds.
+ctx.now=run('friendlyIntroductions.teddy[0][2].length*npcCharacterMs')+2500;
+run('updateNPCDialogue()');
+assert.strictEqual(run('npcConversation.index'),0);
+assert.strictEqual(ids.npcLine.textContent,run('friendlyIntroductions.teddy[0][2]'));
 const lines=run('friendlyIntroductions.teddy.length');
 for(let i=0;i<lines;i++){
-    ctx.now+=10000;run('updateNPCDialogue()');
+    ctx.now+=15000;run('updateNPCDialogue()');
 }
 assert.strictEqual(run('npcDialogueActive()'),false);
 assert.strictEqual(ctx.completed,1);

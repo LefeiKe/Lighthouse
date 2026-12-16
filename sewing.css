@@ -41,14 +41,15 @@
 
 /* Conversations stay over the 3D world, not inside a challenge panel. */
 #npcDialogue[hidden] {display:none}
-#npcDialogue {position:fixed;z-index:75;bottom:5%;left:50%;transform:translateX(-50%);width:min(720px,88vw);box-sizing:border-box;padding:17px 22px 13px;background:linear-gradient(155deg,rgba(37,31,25,.96),rgba(14,19,20,.96));border:1px solid #8b7959;border-radius:4px;box-shadow:0 12px 40px #000a;color:#ebdcc0;font:19px/1.5 Georgia,serif}
-.npc-dialogue-top {display:flex;align-items:baseline;gap:11px;border-bottom:1px solid #69574180;padding-bottom:5px}
+#npcDialogue {position:fixed;z-index:75;bottom:11%;left:50%;transform:translateX(-50%);width:min(720px,75%);box-sizing:border-box;padding:12px 20px;background:rgba(8,10,13,.82);border-radius:4px;color:#f0e0c5;font:19px/1.5 Georgia,serif;text-align:center;pointer-events:none}
+.npc-dialogue-top {display:flex;align-items:baseline;justify-content:center;gap:11px}
 #npcSpeaker {color:#e5c58d;font-size:18px;font-weight:normal}
 #npcEmotion {color:#b5a28a;font:italic 15px Georgia,serif}
-#npcLine {margin:10px 0 12px;min-height:2.8em}
-#npcDialogue {pointer-events:none;background:linear-gradient(transparent,rgba(5,8,10,.86));border:0;border-radius:0;box-shadow:none;text-shadow:0 2px 5px #000;text-align:center}
-.npc-dialogue-top {justify-content:center;border:0}
+#npcLine {margin:5px 0 0;min-height:2.8em}
 #npcLine.npc-typing::after {content:"▏";color:#c8b38b;animation:npc-cursor .75s steps(1) infinite}
 @keyframes npc-cursor {50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#npcLine.npc-typing::after{animation:none}}
 body.npc-speaking #storyHUD,body.combat-playing #storyHUD {visibility:hidden}
+
+/* Cover the entire scene (including HUD) while a guardian teleports the player. */
+#guardianFade {position:fixed;inset:0;z-index:1000;background:#000;opacity:0;pointer-events:none}

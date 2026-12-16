@@ -5,6 +5,52 @@ let lighthouseCheckpoint = null;
 const guardianIntroduced = new Set();
 let guardianCombatPending = false;
 
+// Fade fully to black before swapping scenes, then reveal the destination.
+let guardianTransition=null;
+const guardianFadeMs=700;
+const guardianBlackHoldMs=160;
+function guardianTransitionActive(){return guardianTransition!==null;}
+
+function startGuardianTransition(atBlack){
+    if(guardianTransitionActive())return false;
+    const overlay=document.getElementById('guardianFade');
+    overlay.hidden=false;
+    overlay.style.opacity='0';
+    overlay.style.pointerEvents='auto';
+    movementKeys.clear();
+    guardianTransition={phase:'out',started:millis(),atBlack};
+    return true;
+}
+
+function updateGuardianTransition(now=millis()){
+    if(!guardianTransition)return false;
+    const overlay=document.getElementById('guardianFade');
+    const t=guardianTransition;
+    const age=Math.max(0,now-t.started);
+    const ease=v=>v*v*(3-2*v);
+    if(t.phase==='out'){
+        overlay.style.opacity=String(ease(Math.min(1,age/guardianFadeMs)));
+        if(age>=guardianFadeMs){
+            // Hold a fully opaque frame before the actual teleport.
+            t.phase='black';t.started=now;
+        }
+    }else if(t.phase==='black' && age>=guardianBlackHoldMs){
+        t.atBlack();
+        t.phase='in';t.started=now;
+        overlay.style.opacity='1';
+    }else if(t.phase==='in'){
+        overlay.style.opacity=String(1-ease(Math.min(1,age/guardianFadeMs)));
+        if(age>=guardianFadeMs){
+            overlay.hidden=true;
+            overlay.style.pointerEvents='none';
+            guardianTransition=null;
+            movementKeys.clear();
+        }
+    }
+    return true;
+}
+
+
 function hasToken(token) {
     return lighthouseTokens.has(token);
 }
@@ -51,7 +97,7 @@ function friendlyProgressBlocksMove(from,x,z,support,inside) {
 }
 
 function handleGuardianEncounter(position) {
-    if (developerMode || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive()) return;
+    if (developerMode || guardianTransitionActive() || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive()) return;
     const level=guardianLevel;
     if (level>0 && !friendlyGhostsReady(level)) return;
     const encounterPosition={x:position.x,y:position.y,z:position.z};
@@ -77,19 +123,21 @@ function beginGuardianCombat(level,returnPosition){
     // A remote, enclosed arena has no physical connection to the staircase.
     const origin={x:0,y:1000,z:0};
     guardianCombatPending=true;
-    guardian.root.object3D.visible=false;
-    moveInsideLighthouse({x:origin.x,y:origin.y+playerEyeHeight,z:origin.z});
-    startCombat({
-        level,boss:false,origin,arena:true,enemyCount:level===2?3:1,
-        onWin:()=>{
-            guardianCombatPending=false;
-            moveInsideLighthouse(returnPosition);
-            completeFloorMinigame(level);
-        },
-        onLose:()=>{
-            guardianCombatPending=false;
-            respawnAtCheckpoint(returnPosition);
-        }
+    startGuardianTransition(()=>{
+        guardian.root.object3D.visible=false;
+        moveInsideLighthouse({x:origin.x,y:origin.y+playerEyeHeight,z:origin.z});
+        startCombat({
+            level,boss:false,origin,arena:true,enemyCount:level===2?3:1,
+            onWin:()=>{
+                guardianCombatPending=false;
+                moveInsideLighthouse(returnPosition);
+                completeFloorMinigame(level);
+            },
+            onLose:()=>{
+                guardianCombatPending=false;
+                respawnAtCheckpoint(returnPosition);
+            }
+        });
     });
 }
 
