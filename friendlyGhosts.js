@@ -107,28 +107,6 @@ function friendlyCharacter(scene, level, floor, name, token) {
     return ghost;
 }
 
-function friendlyTeddy(scene, ghost) {
-    const root = friendlyRoot(scene, 5.1, ghost.floor + 0.17, 4.05);
-    // Tucked next to the chest, small enough to be a genuine hidden object.
-    friendlySphere(root, 0, 0.19, 0, 0.17, 0.22, 0.12, '#a27b59');
-    friendlySphere(root, 0, 0.47, 0, 0.20, 0.18, 0.15, '#b48a65');
-    for (const x of [-0.15, 0.15]) {
-        friendlySphere(root, x, 0.60, 0, 0.085, 0.09, 0.06, '#b48a65');
-        friendlySphere(root, x, 0.20, 0, 0.10, 0.14, 0.10, '#a27b59');
-    }
-    for (const x of [-0.07, 0.07])
-        friendlySphere(root, x, 0.50, 0.14, 0.022, 0.024, 0.018, '#17191a');
-    friendlySphere(root, 0, 0.43, 0.15, 0.075, 0.048, 0.05, '#d7bd95');
-    const item = {root, target: friendlyTarget(root, () => {
-        if (ghost.stage !== 'search') return;
-        ghost.stage = 'return';
-        friendlySetTarget(item, false);
-        storyMessage('The teddy bear... I should bring it back to the child.', 4500);
-    }, 'Pick up the teddy bear', 2.8)};
-    friendlySetTarget(item, false);
-    ghost.teddy = item;
-}
-
 function friendlyFirewood(scene, ghost) {
     ghost.wood = [];
     ghost.count = 0;
@@ -305,11 +283,12 @@ function friendlyTalk(ghost) {
         return;
     }
     if (ghost.token === 'teddy') {
-        if (ghost.stage === 'idle') {
-            ghost.stage = 'search';
-            friendlySetTarget(ghost.teddy, true);
-        }
-        storyMessage("I lost my teddy bear before I drowned. Have you seen it? Look among the furniture.", 5500);
+        ghost.stage='sewing';
+        openTeddyWorkshop(source=>{
+            ghost.stage='done';
+            grantToken('teddy',{x:0,y:ghost.floor+friendlyEyeHeight,z:4.60},source);
+            storyMessage("You made me a new bear! Take it with you — it will help you find peace.",6000);
+        });
     } else if (ghost.token === 'scarf') {
         if (ghost.stage === 'idle') {
             ghost.stage = 'collect';
@@ -344,7 +323,7 @@ function friendlyTalk(ghost) {
 
 function setupFriendlyGhosts() {
     const scene = document.getElementById('VRScene');
-    friendlyTeddy(scene, friendlyCharacter(scene, 1, 8, 'the child', 'teddy'));
+    friendlyCharacter(scene, 1, 8, 'the child', 'teddy');
     friendlyFirewood(scene, friendlyCharacter(scene, 2, 16, 'the old keeper', 'scarf'));
     friendlyBells(scene, friendlyCharacter(scene, 3, 24, 'the seal', 'blanket'));
 }
@@ -416,8 +395,8 @@ function updateFriendlyGhosts(position) {
             prompt.textContent = 'Click the fireplace to light the fire.';
         } else if (ghost.stage === 'return') {
             prompt.textContent = 'Return to ' + ghost.name + ' and click to speak.';
-        } else if (ghost.stage === 'search') {
-            prompt.textContent = 'Find the child’s teddy bear among the furniture.';
+        } else if (ghost.stage === 'sewing' && near && !teddyWorkshopActive()) {
+            prompt.textContent = 'Click the child to continue sewing the teddy bear.';
         } else if (near && ghost.stage === 'idle') {
             prompt.textContent = 'Click to speak to ' + ghost.name + '.';
         }

@@ -21,7 +21,7 @@ existing models, textures, environment, movement, and furniture.
 - Scene 1: existing Orville discovery, note, and key.
 - Scene 2: sea-goo clues.
 - Scene 3: first guardian blocks the player and fades after a short encounter.
-- Scene 4: child ghost on floor 8; find and return the teddy.
+- Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Close and reopen to resume.
 - Scene 5: first combat arena on floor 8; survive seven waves.
 - Scene 6: former keeper on floor 16; collect three bundles of firewood in
   45 seconds, light the hearth, return to receive the scarf.
@@ -30,8 +30,10 @@ existing models, textures, environment, movement, and furniture.
 - Scene 9: lantern room; reason with monster (all three gifts, relight beacon)
   or fight (seven hits, then ghost ending).
 
+The upper-left visual inventory keeps the key, teddy bear, scarf and blanket. The key remains displayed after use. The new sprite sheets are original generated artwork, optimized as WebP.
+
 ## Controls
-WASD / arrow keys to move, mouse to look and click targets; during combat
+WASD / arrow keys to move (or slide tiles when the sewing puzzle is open), mouse to look and click targets; during combat
 click to fire a harpoon and dodge sea goo. Shift+G toggles developer bypass.
 All normal progression gates require the relevant challenge to complete.
 
@@ -43,4 +45,4 @@ state tests. No full browser playthrough has been performed because this local
 workspace does not contain the existing large repository assets. Placeholder
 primitive models are used for seal, older keeper, boss and challenge props.
 Test collision, game balance, visibility, animation and both endings in the
-actual project before final submission. No GitHub branch or commit was pushed.
+actual project before final submission. Review and playtest the gameplay-prototype branch before merging.

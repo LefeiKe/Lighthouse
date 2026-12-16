@@ -2,13 +2,14 @@ const fs=require('fs'), vm=require('vm'), assert=require('assert');
 const ids={};
 const el=id=>ids[id]??=( {hidden:true,textContent:'',object3D:{visible:true}} );
 const ctx=vm.createContext({console, Math, Set, URLSearchParams, window:{location:{search:''}}, document:{getElementById:el}, now:0, millis:()=>ctx.now});
-const scripts=['architecture.js','opening.js','ghosts.js','interior.js','progression.js','friendlyGhosts.js','combat.js','finalBoss.js','sketch.js'];
+const scripts=['architecture.js','opening.js','ghosts.js','interior.js','teddyWorkshop.js','progression.js','friendlyGhosts.js','combat.js','finalBoss.js','sketch.js'];
 for(const script of scripts)vm.runInContext(fs.readFileSync(script,'utf8'),ctx,{filename:script});
 const run=code=>vm.runInContext(code,ctx);
 run(`
 let recorded=[];
 world={setUserPosition:(x,y,z)=>recorded.push([x,y,z]),setGravity:()=>{}};
 storyMessage=(m)=>recorded.push(m);
+inventoryAcquire=()=>{};
 let pendingBattle;
 startCombat=(opts)=>{pendingBattle=opts;return true};
 combatActive=()=>false;

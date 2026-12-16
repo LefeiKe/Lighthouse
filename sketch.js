@@ -107,6 +107,7 @@ function setup() {
     buildInterior();
     setupGhosts();
     setupProgression();
+    setupTeddyWorkshop();
     setupFriendlyGhosts();
     setupCombat();
     setupFinalBoss();
@@ -127,7 +128,7 @@ function draw() {
     position = updateTowerMotion(position);
     position = updateOpeningStory(position);
     updateGhosts(position);
-    if(!combatActive())updateFriendlyGhosts(position);
+    if(!combatActive() && !teddyWorkshopActive())updateFriendlyGhosts(position);
     updateFinalBoss(position);
     updateCombat(position);
     // An encounter may relocate the player during this frame.

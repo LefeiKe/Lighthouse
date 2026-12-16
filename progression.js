@@ -9,15 +9,13 @@ function hasToken(token) {
     return lighthouseTokens.has(token);
 }
 
-function grantToken(token, checkpoint) {
+function grantToken(token, checkpoint, source=null) {
     if (!Object.hasOwn(tokenNames, token) || hasToken(token)) return false;
     lighthouseTokens.add(token);
     if (checkpoint && Number.isFinite(checkpoint.x) && Number.isFinite(checkpoint.y) && Number.isFinite(checkpoint.z)) {
         lighthouseCheckpoint = {...checkpoint};
     }
-    const hud = document.getElementById('tokenHUD');
-    hud.hidden = false;
-    hud.textContent = 'Tokens: ' + [...lighthouseTokens].map(t => tokenNames[t]).join(' · ') + ' (' + lighthouseTokens.size + '/3)';
+    inventoryAcquire(token,source);
     return true;
 }
 

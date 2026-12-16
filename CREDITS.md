@@ -21,3 +21,7 @@ Poly Haven assets (CC0):
 [Poly Haven license](https://polyhaven.com/license). Textures compressed and models scaled and placed in the scene.
 
 Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from embedded asset metadata.
+
+
+## Sewing and inventory UI
+- `images/teddy-stages.webp` and `images/inventory-items.webp`: original generated artwork for this project, optimized for the game UI.

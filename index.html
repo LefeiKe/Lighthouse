@@ -14,12 +14,14 @@
     <script src="opening.js"></script>
     <script src="ghosts.js"></script>
     <script src="interior.js"></script>
+    <script src="teddyWorkshop.js"></script>
     <script src="progression.js"></script>
     <script src="friendlyGhosts.js"></script>
     <script src="combat.js"></script>
     <script src="finalBoss.js"></script>
     <script src="sketch.js"></script>
 
+    <link rel="stylesheet" href="sewing.css">
     <style>
         body {
             padding: 0;
@@ -28,7 +30,6 @@
         #storyHUD { position: fixed; inset: 0; pointer-events: none; z-index: 20; font-family: Georgia, serif; color: #f0e0c5; }
         #storyMessage { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 75%; width: max-content; text-align: center; padding: 12px 20px; background: rgba(8,10,13,.82); border-radius: 4px; font-size: 19px; }
         #storyPrompt { position: absolute; bottom: 5%; width: 100%; text-align: center; color: #d9c7a7; text-shadow: 0 1px 5px black; }
-        #keyHUD { position: absolute; top: 18px; left: 18px; padding: 10px 15px; background: rgba(8,10,13,.8); }
         #keeperNote {
             background: transparent; border: none; outline: none;
             box-shadow: none; padding: 12px; margin: auto;
@@ -60,7 +61,6 @@
             font: 15px/1.4 Georgia, serif; margin: 18px 0 0;
             text-shadow: 0 2px 5px black;
         }
-        #tokenHUD { position:absolute; left:18px; top:65px; padding:10px 15px; background:rgba(8,10,13,.8); line-height:1.6; }
         #developerModeHUD { position: fixed; top: 18px; right: 18px; z-index: 21; pointer-events:none; background:rgba(12,18,16,.88); color:#e0c68f; border:1px solid #88764d; padding:9px 13px; font:13px/1.5 Georgia,serif; text-align:right; }
     </style>
 </head>
@@ -132,8 +132,28 @@
     <div id="storyHUD">
         <div id="storyMessage" hidden></div>
         <div id="storyPrompt"></div>
-        <div id="keyHUD" hidden>Lighthouse key acquired</div>
-        <div id="tokenHUD" hidden></div>
+    </div>
+    <div id="inventoryHUD" role="group" aria-label="Collected items">
+        <div id="inventory-key" class="inventory-slot" data-item="key" aria-label="Empty key slot"><span class="item-sprite inventory-object"></span></div>
+        <div id="inventory-teddy" class="inventory-slot" data-item="teddy" aria-label="Empty teddy bear slot"><span class="item-sprite teddy-sprite"></span></div>
+        <div id="inventory-scarf" class="inventory-slot" data-item="scarf" aria-label="Empty scarf slot"><span class="item-sprite inventory-object"></span></div>
+        <div id="inventory-blanket" class="inventory-slot" data-item="blanket" aria-label="Empty blanket slot"><span class="item-sprite inventory-object"></span></div>
+    </div>
+    <div id="sewingOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="sewingTitle">
+        <section class="sewing-panel">
+            <div class="sewing-top"><h2 id="sewingTitle">The child's sewing table</h2><button id="sewingClose" type="button" aria-label="Return to lighthouse">Close</button></div>
+            <p>“Could you make me a new bear?”</p>
+            <p>Move with WASD or arrow keys. Merge two matching stages to create the next one.</p>
+            <div id="sewingGrid" role="group" aria-label="Teddy bear pieces"></div>
+            <div class="sewing-controls">
+                <button type="button" data-sew-direction="left" aria-label="Move left">←</button>
+                <button type="button" data-sew-direction="up" aria-label="Move up">↑</button>
+                <button type="button" data-sew-direction="down" aria-label="Move down">↓</button>
+                <button type="button" data-sew-direction="right" aria-label="Move right">→</button>
+            </div>
+            <p id="sewingStatus" aria-live="polite"></p>
+            <div class="sewing-bottom"><span id="sewingMoves">Moves: 0</span><button id="sewingRestart" type="button">Restart</button></div>
+        </section>
     </div>
     <dialog id="keeperNote" aria-label="Keeper’s note" aria-describedby="noteCloseHint">
         <div class="note-paper">
