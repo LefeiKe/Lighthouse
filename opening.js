@@ -142,7 +142,7 @@ function buildEntrance(scene) {
     insertedKey.setAttribute('position','0 0 0.45');
     addStoryTarget(doorHinge, function () {
         if (!hasKey) {
-            storyMessage("Locked... Wait, is that broken glass around the side of the tower?");
+            storyMessage("It's locked...Hold on, are those shards of glass around the side of the tower?");
         } else if (!keyInserted) {
             keyInserted=true;
             keyInsertionStarted=millis();
@@ -196,7 +196,7 @@ function buildKeeper(scene) {
         target.enabled = false;
         key.setAttribute('visible',false);
         document.getElementById('keyHUD').hidden = false;
-        storyMessage("His lighthouse key... I'll find out what happened. I promise.");
+        storyMessage("His beloved lighthouse key... I'll find out what happened, my love. I promise.");
     },'Click the key to collect it');
 }
 
@@ -226,11 +226,11 @@ function storyClick(event) {
 function updateOpeningStory(position) {
     if (!openingStarted) {
         openingStarted = true;
-        storyMessage("The light should have been visible from miles away. Why has he stopped answering my letters?",8000);
+        storyMessage("It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.",8000);
     }
     if (!bodyDiscovered && Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4) {
         bodyDiscovered = true;
-        storyMessage("No... It can't be him. What happened to you?");
+        storyMessage("No! Orville...it can't be. What happened to you?");
     }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
     let nearBody = Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4;
