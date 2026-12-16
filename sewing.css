@@ -46,8 +46,9 @@
 #npcSpeaker {color:#e5c58d;font-size:18px;font-weight:normal}
 #npcEmotion {color:#b5a28a;font:italic 15px Georgia,serif}
 #npcLine {margin:10px 0 12px;min-height:2.8em}
-.npc-dialogue-bottom {display:flex;align-items:center;justify-content:space-between;gap:10px}
-#npcDialogueCount {color:#a89b85;font-size:13px}
-#npcContinue {font:15px Georgia,serif;color:#f0d7ab;background:#33291f;border:1px solid #89704d;border-radius:3px;padding:7px 19px;cursor:pointer}
-#npcContinue:hover,#npcContinue:focus-visible {outline:1px solid #dfbd81;background:#4d3b27}
-body.npc-speaking #storyHUD {visibility:hidden}
+#npcDialogue {pointer-events:none;background:linear-gradient(transparent,rgba(5,8,10,.86));border:0;border-radius:0;box-shadow:none;text-shadow:0 2px 5px #000;text-align:center}
+.npc-dialogue-top {justify-content:center;border:0}
+#npcLine.npc-typing::after {content:"▏";color:#c8b38b;animation:npc-cursor .75s steps(1) infinite}
+@keyframes npc-cursor {50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#npcLine.npc-typing::after{animation:none}}
+body.npc-speaking #storyHUD,body.combat-playing #storyHUD {visibility:hidden}

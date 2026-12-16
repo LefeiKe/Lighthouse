@@ -12,7 +12,7 @@ function setDeveloperMode(enabled){
 }
 let guardianLevel=0;
 let guardian=null;
-const guardianFloorCount=3;
+const guardianFloorCount=4;
 const guardianGateZ=stairEnd+0.65;
 const guardianLandingZ=stairEnd-landingDepth/2;
 function guardianLandingHeight(level){return level*8+(level===4?4.25:4);}

@@ -313,6 +313,7 @@ function friendlyTalk(ghost) {
             bell.target.enabled = true;
             bell.target.action = () => {
                 if (ghost.stage !== 'ready') return;
+                friendlyPrepareAudio();
                 for (const b of ghost.bells) b.target.action = () => friendlyBellAnswer(ghost, b.index);
                 friendlyStartBellRound(ghost);
             };

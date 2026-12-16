@@ -55,6 +55,11 @@ function handleGuardianEncounter(position) {
     const level=guardianLevel;
     if (level>0 && !friendlyGhostsReady(level)) return;
     const encounterPosition={x:position.x,y:position.y,z:position.z};
+    // The fourth encounter is the first real conversation with the vengeful spirit.
+    if(level===3){
+        showNPCDialogue(guardianFinalConversation,()=>completeFloorMinigame(level));
+        return;
+    }
     if(!guardianIntroduced.has(level)){
         guardianIntroduced.add(level);
         showNPCDialogue(guardianIntroductions[level],()=>{
@@ -69,24 +74,21 @@ function handleGuardianEncounter(position) {
 
 function beginGuardianCombat(level,returnPosition){
     if(guardianLevel!==level || guardianCombatPending || combatActive())return;
-    const origin={x:1.3,y:level*8,z:3};
+    // A remote, enclosed arena has no physical connection to the staircase.
+    const origin={x:0,y:1000,z:0};
     guardianCombatPending=true;
     guardian.root.object3D.visible=false;
     moveInsideLighthouse({x:origin.x,y:origin.y+playerEyeHeight,z:origin.z});
     startCombat({
-        level,boss:false,origin,
+        level,boss:false,origin,arena:true,enemyCount:level===2?3:1,
         onWin:()=>{
             guardianCombatPending=false;
             moveInsideLighthouse(returnPosition);
             completeFloorMinigame(level);
-            showNPCDialogue([
-                ['Vengeful spirit','breathless','Wait... you truly are his friend. Forgive me.'],
-                ['Vengeful spirit','whispering','I mistook you for what came up from the sea. Please, continue.']
-            ]);
         },
         onLose:()=>{
             guardianCombatPending=false;
-            respawnAtCheckpoint({x:origin.x,y:origin.y+playerEyeHeight,z:origin.z});
+            respawnAtCheckpoint(returnPosition);
         }
     });
 }

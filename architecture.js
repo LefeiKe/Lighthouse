@@ -357,6 +357,17 @@ function updateTowerMotion(position){
     let onStairs=stairFlights.some(f=>Math.abs(position.x-f.x)<stairWidth/2+0.1 && position.z>=Math.min(f.z0,f.z1)-0.1 && position.z<=Math.max(f.z0,f.z1)+0.1 && position.y-playerEyeHeight>=f.y0-0.5 && position.y-playerEyeHeight<=f.y1+0.5);
     let scale=(onStairs?stairSpeed:walkSpeed)*Math.min(deltaTime,100)/1000/Math.hypot(forward,right);
     let dx=(fx*forward-fz*right)*scale,dz=(fz*forward+fx*right)*scale;
+    // The dark arena has its own flat ground and bounds, independent of all tower colliders.
+    if(combatBattle && combatBattle.arena){
+        let x=position.x,z=position.z;
+        if(!combatBlocksMove(position,x+dx,z+dz)){x+=dx;z+=dz;}
+        else{
+            if(!combatBlocksMove(position,x+dx,z))x+=dx;
+            if(!combatBlocksMove(position,x,z+dz))z+=dz;
+        }
+        world.setUserPosition(x,combatBattle.origin.y+playerEyeHeight,z);
+        return world.getUserPosition();
+    }
     let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.08));
     let current={x:position.x,y:position.y,z:position.z};
     let side=playerInside;

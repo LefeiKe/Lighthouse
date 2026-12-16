@@ -12,9 +12,12 @@ function combatActive() {
 // Called by the tower movement controller before accepting a movement.
 function combatBlocksMove(from, x, z) {
     if (!combatBattle) return false;
-    const o = combatBattle.origin;
-    return x < o.x-combatHalfWidth || x > o.x+combatHalfWidth ||
-        z < o.z+combatFront || z > o.z+combatBack;
+    const battle=combatBattle, o=battle.origin;
+    const dx=x-o.x,dz=z-o.z;
+    const side=battle.arena?dx*battle.right.x+dz*battle.right.z:dx;
+    const depth=battle.arena?-(dx*battle.forward.x+dz*battle.forward.z):dz;
+    const width=battle.arena?battle.halfWidth:combatHalfWidth;
+    return Math.abs(side)>width || depth<combatFront || depth>combatBack;
 }
 
 function setupCombat() {
@@ -39,20 +42,20 @@ function combatMesh(geometry, color, opacity=1) {
     }));
 }
 
-function buildCombatEnemy(battle) {
+function buildCombatEnemy(battle,index=0) {
     const T = AFRAME.THREE;
     const enemy = new T.Group();
     if (!battle.boss && typeof ghostSheet !== 'undefined' && ghostSheet && ghostSheet.image) {
         // Reuse Margot's existing spritesheet; animate a different row per ghost.
         const texture=ghostSheet.clone();
         texture.repeat.set(.25,.25);
-        texture.offset.set(0,.75-(battle.level%4)*.25);
+        texture.offset.set(0,.75-((battle.level+index)%4)*.25);
         texture.needsUpdate=true;
         const mesh = new T.Mesh(new T.PlaneGeometry(2.5,2.5), new T.MeshBasicMaterial({
             map:texture, transparent:true, alphaTest:.02, opacity:.9, side:T.DoubleSide, depthWrite:false
         }));
         enemy.add(mesh);
-        battle.spriteTexture=texture;
+        enemy.userData.spriteTexture=texture;
     } else {
         // Primitive-backed monster: ocean-dark torso, luminous eyes and swaying tentacles.
         const head = combatMesh(new T.SphereGeometry(1,24,16), battle.boss?'#28463c':'#657a72', .95);
@@ -63,7 +66,7 @@ function buildCombatEnemy(battle) {
             eye.position.set(side*.36,.18,.61);
             enemy.add(eye);
         }
-        battle.tentacles=[];
+        enemy.userData.tentacles=[];
         for (let i=0; i<(battle.boss?7:4); i++) {
             const limb=new T.Group();
             limb.position.set((i-((battle.boss?7:4)-1)/2)*.28,-.6,0);
@@ -73,47 +76,72 @@ function buildCombatEnemy(battle) {
                 limb.add(segment);
             }
             enemy.add(limb);
-            battle.tentacles.push(limb);
+            enemy.userData.tentacles.push(limb);
         }
     }
-    enemy.position.set(battle.origin.x,battle.origin.y+1.65,battle.origin.z-3.3);
+    const offset=(index-(battle.enemyCount-1)/2)*2.35;
+    const distance=battle.arena?4.6:3.3;
+    enemy.position.set(battle.origin.x+battle.forward.x*distance+battle.right.x*offset,
+        battle.origin.y+1.65,battle.origin.z+battle.forward.z*distance+battle.right.z*offset);
     battle.group.add(enemy);
     return enemy;
 }
 
-function startCombat({level=1, boss=false, origin, onWin, onLose}) {
+function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, onWin, onLose}) {
     if (combatBattle || !origin) return false;
     setupCombat();
     const T=AFRAME.THREE;
     const scene=document.getElementById('VRScene');
     const late=level>1;
+    // Face the same direction the player was already looking when the arena starts.
+    const forward=new T.Vector3(0,0,-1);
+    if(arena && scene.camera){
+        scene.camera.getWorldDirection(forward);
+        forward.y=0;
+        if(forward.lengthSq()<.01)forward.set(0,0,-1);
+        forward.normalize();
+    }
+    const right=new T.Vector3(-forward.z,0,forward.x);
     const battle={
-        level,boss,origin:{...origin},onWin,onLose,
+        level,boss,arena,enemyCount,forward,right,halfWidth:enemyCount>1?3.5:3,origin:{...origin},onWin,onLose,
         scene,group:new T.Group(),shots:[],goo:[],
         health:4,maxHealth:4,enemyHealth:boss?7:0,
         enemyMaxHealth:boss?7:0,
-        waveCount:boss?Infinity:late?9:7,
+        waveCount:boss?Infinity:enemyCount>1?12:late?9:7,
         launched:0,elapsed:0,nextWave:2,lastFire:-10,flashUntil:0,
         enemyHitUntil:0,spriteTexture:null
     };
     combatBattle=battle;
     scene.object3D.add(battle.group);
-    battle.enemy=buildCombatEnemy(battle);
+    if(arena){
+        // Opaque black interior hides the sky, ocean, and architecture in every direction.
+        const darkness=new T.Mesh(new T.SphereGeometry(32,24,16),new T.MeshBasicMaterial({
+            color:0x000000,side:T.BackSide,fog:false
+        }));
+        darkness.position.set(origin.x,origin.y+2,origin.z);
+        battle.group.add(darkness);
+    }
+    battle.enemies=Array.from({length:enemyCount},(_,i)=>buildCombatEnemy(battle,i));
+    battle.enemy=battle.enemies[0];
 
     // Thin glowing boundary conveys the actual movement bounds.
     const x=origin.x, y=origin.y+.04, z=origin.z;
+    const width=arena?battle.halfWidth:combatHalfWidth;
     const points=[
-        [-combatHalfWidth,combatFront],[combatHalfWidth,combatFront],
-        [combatHalfWidth,combatBack],[-combatHalfWidth,combatBack],
-        [-combatHalfWidth,combatFront]
-    ].map(p=>new T.Vector3(x+p[0],y,z+p[1]));
+        [-width,combatFront],[width,combatFront],
+        [width,combatBack],[-width,combatBack],
+        [-width,combatFront]
+    ].map(([side,depth])=>new T.Vector3(x+right.x*side-forward.x*depth,y,z+right.z*side-forward.z*depth));
     battle.group.add(new T.Line(new T.BufferGeometry().setFromPoints(points),
-        new T.LineBasicMaterial({color:0x88b69c,transparent:true,opacity:.65})));
+        new T.LineBasicMaterial({color:0x88b69c,transparent:true,opacity:arena?.22:.65})));
 
+    document.body.classList.add('combat-playing');
+    document.getElementById('storyMessage').hidden=true;
     combatHUD.style.display='block';
     document.getElementById('combatInstructions').textContent=boss?
         'Goal: land 7 harpoon hits. Aim with the mouse and left-click to shoot. WASD to dodge green sea goo. You have 4 health.':
-        'Goal: survive every wave. Move with WASD to dodge green sea goo, or aim and left-click to shoot it. You have 4 health.';
+        (enemyCount>1?'Three spirits are attacking. ': '')+
+        'Survive all incoming shots. WASD to dodge, aim and left-click to shoot the green goo. You have 4 health.';
     refreshCombatHud(battle);
     return true;
 }
@@ -158,7 +186,8 @@ function launchCombatGoo(battle,position) {
     const mesh=new T.Group();
     mesh.add(combatMesh(new T.SphereGeometry(.22,12,10),'#68cb92'));
     mesh.add(combatMesh(new T.SphereGeometry(.33,12,10),'#75ddb0',.23));
-    mesh.position.copy(battle.enemy.position);
+    const attacker=battle.enemies[battle.launched % battle.enemies.length];
+    mesh.position.copy(attacker.position);
     mesh.position.y+=.02;
     const target=new T.Vector3(position.x,position.y-.1,position.z);
     const direction=target.sub(mesh.position).normalize();
@@ -194,15 +223,18 @@ function updateCombat(position) {
     const dt=Math.min(.075,Math.max(0,deltaTime/1000||.016));
     battle.elapsed+=dt;
     const time=battle.elapsed;
-    battle.enemy.position.y=battle.origin.y+1.65+Math.sin(time*1.6)*.13;
-    battle.enemy.rotation.y=Math.atan2(position.x-battle.enemy.position.x,position.z-battle.enemy.position.z);
-    if(battle.tentacles) battle.tentacles.forEach((limb,i)=>limb.rotation.z=Math.sin(time*2+i)*.21);
-    if(battle.spriteTexture) battle.spriteTexture.offset.x=(Math.floor(time*5)%4)*.25;
-    battle.enemy.scale.setScalar(time<battle.enemyHitUntil?0.91:1);
+    battle.enemies.forEach((enemy,index)=>{
+        enemy.position.y=battle.origin.y+1.65+Math.sin(time*1.6+index)*.13;
+        enemy.rotation.y=Math.atan2(position.x-enemy.position.x,position.z-enemy.position.z);
+        const {tentacles,spriteTexture}=enemy.userData;
+        if(tentacles)tentacles.forEach((limb,i)=>limb.rotation.z=Math.sin(time*2+i)*.21);
+        if(spriteTexture)spriteTexture.offset.x=(Math.floor(time*5+index)%4)*.25;
+        enemy.scale.setScalar(time<battle.enemyHitUntil?0.91:1);
+    });
 
     if(time>=battle.nextWave && battle.launched<battle.waveCount) {
         launchCombatGoo(battle,position);
-        battle.nextWave=time+(battle.boss?1.25:battle.level>1?1.4:1.65);
+        battle.nextWave=time+(battle.boss?1.25:battle.enemyCount>1?1.05:battle.level>1?1.4:1.65);
     }
 
     // Harpoons intercept the swept path of goo before checking impact on the player.
@@ -259,8 +291,9 @@ function finishCombat(won) {
         if(object.geometry) object.geometry.dispose();
         if(object.material) object.material.dispose();
     });
-    if(battle.spriteTexture) battle.spriteTexture.dispose();
+    for(const enemy of battle.enemies)if(enemy.userData.spriteTexture)enemy.userData.spriteTexture.dispose();
     combatHUD.style.display='none';
+    document.body.classList.remove('combat-playing');
     const callback=won?battle.onWin:battle.onLose;
     if(typeof callback==='function') callback();
 }

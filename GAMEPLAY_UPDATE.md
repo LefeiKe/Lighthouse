@@ -20,19 +20,20 @@ existing models, textures, environment, movement, and furniture.
 ## Gameplay
 - Scene 1: existing Orville discovery, note, and key.
 - Scene 2: sea-goo clues.
-- Scene 3: first guardian blocks the player until its conversation is completed, then fades.
+- Scene 3: first guardian blocks the player until its angry warning finishes, then fades.
 - Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Close and reopen to resume.
-- Scene 5: first combat arena on floor 8; survive seven waves.
+- Scene 5: first dark combat arena reached from floor 8; survive seven waves from one spirit.
 - Scene 6: former keeper on floor 16; collect three bundles of firewood in
   45 seconds, light the hearth, return to receive the scarf.
-- Scene 7: second combat arena on floor 16; survive nine waves.
+- Scene 7: second dark combat arena reached from floor 16; survive twelve shots from three spirits.
 - Scene 8: seal on floor 24; three bell memory rounds (3, 4, 5 notes).
-- Scene 9: lantern room; reason with monster (all three gifts, relight beacon)
+- Scene 9: a final noncombat guardian explains the mistaken identity and warns of the danger above.
+- Scene 10: lantern room; reason with monster (all three gifts, relight beacon)
   or fight (seven hits, then ghost ending).
 
 The upper-left visual inventory keeps the key, teddy bear, scarf and blanket. The key remains displayed after use. The new sprite sheets are original generated artwork, optimized as WebP.
 
-NPC conversations appear separately above the 3D world. Click Next or Continue (or press Enter/Space); the player is stationary until the conversation ends. Challenge panels contain only mechanics and objectives.
+NPC conversations appear separately above the 3D world. Lines type out and advance automatically. Only NPCs speak; the player is stationary until the conversation ends. Challenge panels contain only mechanics and objectives.
 
 ## Controls
 WASD / arrow keys to move (or slide tiles when the sewing puzzle is open), mouse to look and click targets; during combat
@@ -42,7 +43,7 @@ All normal progression gates require the relevant challenge to complete.
 ## Verification
 JavaScript syntax checks passed individually and combined. A mocked integration
 test exercises the first non-combat guardian, token gate, checkpoint respawn,
-combat loss/retry/win. Friendly and final boss modules passed separate mocked
+combat loss/retry/win, remote arena movement bounds, three-spirit encounter, and final noncombat guardian. Friendly and final boss modules passed separate mocked
 state tests. No full browser playthrough has been performed because this local
 workspace does not contain the existing large repository assets. Placeholder
 primitive models are used for seal, older keeper, boss and challenge props.

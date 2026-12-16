@@ -126,9 +126,19 @@ function draw() {
         setupTowerMovement();
         spawnInitialized = true;
     }
+    updateNPCDialogue();
+    position = world.getUserPosition();
     position = updateTowerMotion(position);
+    if(combatBattle && combatBattle.arena){
+        updateCombat(position);
+        if(combatBattle && combatBattle.arena){
+            world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:combatBattle.origin.y,stepHeight:0.5});
+        }
+        return;
+    }
     position = updateOpeningStory(position);
     updateGhosts(position);
+    if(combatBattle && combatBattle.arena)return;
     if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
     updateFinalBoss(position);
     updateCombat(position);
