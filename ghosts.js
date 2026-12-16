@@ -12,7 +12,7 @@ function setDeveloperMode(enabled){
 }
 let guardianLevel=0;
 let guardian=null;
-const guardianFloorCount=5;
+const guardianFloorCount=3;
 const guardianGateZ=stairEnd+0.65;
 const guardianLandingZ=stairEnd-landingDepth/2;
 function guardianLandingHeight(level){return level*8+(level===4?4.25:4);}
@@ -175,10 +175,18 @@ function setupGhosts(){
 }
 
 function updateGhosts(position){
+    if(combatActive()){
+        if(guardian)guardian.root.object3D.visible=false;
+        return;
+    }
     let near=false;
     const time=millis()/1000;
     for(let ghost of ghosts){
         if(ghost.update(position,time))near=true;
     }
-    if(near && !developerMode)document.getElementById('storyPrompt').textContent='A vengeful ghost blocks your way.';
+    if(near && !developerMode && !combatActive()){
+        document.getElementById('storyPrompt').textContent='A vengeful ghost blocks your way.';
+        handleGuardianEncounter(position);
+    }
 }
+

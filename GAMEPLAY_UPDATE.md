@@ -1,0 +1,46 @@
+# Lighthouse gameplay update — review copy
+
+Base: LefeiKe/Lighthouse main at 0a60cd09ba2b1b113d1914032b682b9867b8e21f.
+Includes Margot's environment-redesign dialogue and her exact boy ghost sprite
+from 4dc9ae71d4ff16f84e83b563e77d63a8ac45e94a.
+
+This update is an overlay, not the complete repository. It retains all your
+existing models, textures, environment, movement, and furniture.
+
+## Install locally on a review branch
+1. Back up or commit any local changes. Update your main branch.
+2. Create a new branch, e.g. `git switch -c gameplay-prototype`.
+3. Extract the ZIP contents into the repository root, retaining images/ and
+   tests/ directories. Do not delete the existing images or models.
+4. Review `git status` and `git diff`.
+5. Start the project with your usual local web server and open index.html.
+   Run `node tests/check-gameplay-integration.js` from the repository root if
+   Node.js is installed.
+
+## Gameplay
+- Scene 1: existing Orville discovery, note, and key.
+- Scene 2: sea-goo clues.
+- Scene 3: first guardian blocks the player and fades after a short encounter.
+- Scene 4: child ghost on floor 8; find and return the teddy.
+- Scene 5: first combat arena on floor 8; survive seven waves.
+- Scene 6: former keeper on floor 16; collect three bundles of firewood in
+  45 seconds, light the hearth, return to receive the scarf.
+- Scene 7: second combat arena on floor 16; survive nine waves.
+- Scene 8: seal on floor 24; three bell memory rounds (3, 4, 5 notes).
+- Scene 9: lantern room; reason with monster (all three gifts, relight beacon)
+  or fight (seven hits, then ghost ending).
+
+## Controls
+WASD / arrow keys to move, mouse to look and click targets; during combat
+click to fire a harpoon and dodge sea goo. Shift+G toggles developer bypass.
+All normal progression gates require the relevant challenge to complete.
+
+## Verification
+JavaScript syntax checks passed individually and combined. A mocked integration
+test exercises the first non-combat guardian, token gate, checkpoint respawn,
+combat loss/retry/win. Friendly and final boss modules passed separate mocked
+state tests. No full browser playthrough has been performed because this local
+workspace does not contain the existing large repository assets. Placeholder
+primitive models are used for seal, older keeper, boss and challenge props.
+Test collision, game balance, visibility, animation and both endings in the
+actual project before final submission. No GitHub branch or commit was pushed.

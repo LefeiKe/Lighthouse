@@ -106,6 +106,10 @@ function setup() {
     buildArchitecture();
     buildInterior();
     setupGhosts();
+    setupProgression();
+    setupFriendlyGhosts();
+    setupCombat();
+    setupFinalBoss();
 
 }
 
@@ -123,6 +127,11 @@ function draw() {
     position = updateTowerMotion(position);
     position = updateOpeningStory(position);
     updateGhosts(position);
+    if(!combatActive())updateFriendlyGhosts(position);
+    updateFinalBoss(position);
+    updateCombat(position);
+    // An encounter may relocate the player during this frame.
+    position=world.getUserPosition();
     updateWalkingEffect();
     updateLighting(position);
     updateOcean();
@@ -586,3 +595,4 @@ function applyStoneMaterial(object, repeatX, repeatY, doubleSided) {
         side: doubleSided ? 'double' : 'front'
     });
 }
+

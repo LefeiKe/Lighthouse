@@ -1,0 +1,105 @@
+// Story progression shared by the guardians, friendly ghosts and final encounter.
+const lighthouseTokens = new Set();
+const tokenNames = {teddy: 'Teddy bear', scarf: 'Scarf', blanket: 'Blanket'};
+let lighthouseCheckpoint = null;
+let firstGuardianSeenAt = null;
+let guardianCombatPending = false;
+
+function hasToken(token) {
+    return lighthouseTokens.has(token);
+}
+
+function grantToken(token, checkpoint) {
+    if (!Object.hasOwn(tokenNames, token) || hasToken(token)) return false;
+    lighthouseTokens.add(token);
+    if (checkpoint && Number.isFinite(checkpoint.x) && Number.isFinite(checkpoint.y) && Number.isFinite(checkpoint.z)) {
+        lighthouseCheckpoint = {...checkpoint};
+    }
+    const hud = document.getElementById('tokenHUD');
+    hud.hidden = false;
+    hud.textContent = 'Tokens: ' + [...lighthouseTokens].map(t => tokenNames[t]).join(' · ') + ' (' + lighthouseTokens.size + '/3)';
+    return true;
+}
+
+// Movement is owned by the existing desktop controller, including after a teleport.
+function moveInsideLighthouse(position) {
+    movementKeys.clear();
+    world.setUserPosition(position.x, position.y, position.z);
+    playerInside = true;
+    world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:position.y-playerEyeHeight,stepHeight:0.5});
+}
+
+function respawnAtCheckpoint(fallback) {
+    moveInsideLighthouse(lighthouseCheckpoint || fallback || {x:0,y:playerEyeHeight,z:5});
+    storyMessage('The last friendly spirit draws you back to safety.', 4500);
+}
+
+function friendlyProgressBlocksMove(from,x,z,support,inside) {
+    if (developerMode || !inside || combatActive()) return false;
+    let feet=from.y-playerEyeHeight;
+    for (let level=1;level<=3;level++) {
+        const base=level*8;
+        if (friendlyGhostsReady(level)) continue;
+        // Allow the player to return to the room; stop upward motion on the first flight.
+        if (feet>=base-0.1 && feet<base+4.1 &&
+            Math.abs(x-stairLeft)<stairWidth/2+0.12 &&
+            z<=stairStart+0.04 && z>=stairEnd-0.05 && support>base+0.24 &&
+            support>feet+0.02) {
+            document.getElementById('storyPrompt').textContent='A friendly spirit is waiting on this floor.';
+            return true;
+        }
+    }
+    return false;
+}
+
+function handleGuardianEncounter(position) {
+    if (developerMode || guardian.departure!==null || guardianCombatPending || combatActive()) return;
+    if (guardianLevel===0) {
+        if (firstGuardianSeenAt===null) {
+            firstGuardianSeenAt=millis();
+            storyMessage('A vengeful spirit blocks the stairs. It seems to mistake me for something else.',4000);
+        }
+        if (millis()-firstGuardianSeenAt>=4000) completeFloorMinigame(0);
+        return;
+    }
+    const level=guardianLevel;
+    if (!friendlyGhostsReady(level)) return;
+    const returnPosition={x:position.x,y:position.y,z:position.z};
+    const origin={x:1.3,y:level*8,z:3};
+    guardianCombatPending=true;
+    guardian.root.object3D.visible=false;
+    moveInsideLighthouse({x:origin.x,y:origin.y+playerEyeHeight,z:origin.z});
+    startCombat({
+        level,boss:false,origin,
+        onWin:()=>{
+            guardianCombatPending=false;
+            moveInsideLighthouse(returnPosition);
+            completeFloorMinigame(level);
+        },
+        onLose:()=>{
+            guardianCombatPending=false;
+            respawnAtCheckpoint({x:origin.x,y:origin.y+playerEyeHeight,z:origin.z});
+        }
+    });
+}
+
+// Clues appear before the first ghost and on the upper landings.
+function setupProgression() {
+    const scene=document.getElementById('VRScene');
+    for (const [floor,clue] of [
+        [0,'A trail of sticky sea goo. Something from the ocean climbed these stairs.'],
+        [8,'The same slime is smeared across the stone. It leads upward.'],
+        [16,'Deep scratches curve like the marks of long tentacles.'],
+        [24,'An old note: The light has never gone dark, not even on the stormiest nights.']
+    ]) {
+        const radius=towerFloorRadius(floor)-0.32;
+        const wall=storyPart(scene,'a-entity',{position:{x:radius,y:floor+1.7,z:0}});
+        for (let i=0;i<5;i++) {
+            const glob=storyPart(wall,'a-sphere',{radius:0.21+(i%3)*0.09,
+                position:{x:-0.1,y:0.35-i*0.19,z:Math.sin(i*1.8)*0.43},
+                scale:{x:0.18,y:1.6,z:1},color:'#365b40'});
+            glob.setAttribute('material',{color:'#365b40',roughness:0.15,metalness:0.15});
+        }
+        addStoryTarget(wall,()=>storyMessage(clue,5500),'Examine the strange marks',3.5);
+    }
+}

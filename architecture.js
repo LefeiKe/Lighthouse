@@ -343,7 +343,7 @@ function testTowerMove(from,x,z,inside){
 }
 
 function updateTowerMotion(position){
-    if(document.getElementById('keeperNote').open)return position;
+    if(document.getElementById('keeperNote').open || finalBossLocksMovement())return position;
     let forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
     let right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
     if(!forward && !right)return position;
@@ -386,6 +386,8 @@ function updateTowerMotion(position){
             if(side && oldSupport>0.5 && oldSupport-support>0.55)continue;
             if(support>feet+0.5)continue;
             if(guardianBlocksMove(current,next.x,next.z,support,side))continue;
+            if(friendlyProgressBlocksMove(current,next.x,next.z,support,side))continue;
+            if(combatActive() && combatBlocksMove(current,next.x,next.z))continue;
             // Follow a descending step immediately when grounded, instead of hovering above it.
             let grounded=Math.abs(feet-oldSupport)<0.22;
             let targetY=grounded && Math.abs(support-oldSupport)<=0.5 ? support+playerEyeHeight : Math.max(current.y,support+playerEyeHeight);
@@ -458,3 +460,4 @@ function updateWalkingEffect(){
     if(moving)walkPhase=(walkPhase+walkDistance*2*Math.PI/2.6)%(4*Math.PI);
     walkDistance=0;
 }
+
