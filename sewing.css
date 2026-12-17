@@ -72,3 +72,8 @@ body.combat-arena,body.combat-arena #VRScene,body.combat-arena #VRScene canvas {
 #woodChop {min-width:120px;padding:9px 18px}
 #woodChop:disabled {opacity:.55;cursor:default}
 body.wood-playing #storyHUD {visibility:hidden}
+
+/* Hide the provisional camera position while the boat loads. */
+#arrivalCover {position:fixed;inset:0;z-index:1100;background:#000;opacity:1;transition:opacity .8s ease;pointer-events:none}
+#arrivalCover.arrived {opacity:0}
+#arrivalCover[hidden] {display:none}

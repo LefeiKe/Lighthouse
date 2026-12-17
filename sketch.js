@@ -4,6 +4,12 @@ let islandRadius = 45;
 let spawnZ = 37;
 let dock;
 let boatDeck;
+let arrivalBoatEntity;
+let arrivalBoatModel;
+let boatArrival=null;
+let boatWaitStarted=null;
+const boatArrivalDuration=14900;
+const boatApproachDistance=18;
 let corpseSite = {x: 8, z: -17}; // Keeper lies behind the tower, hidden from the arrival route.
 let ocean;
 let spawnInitialized = false;
@@ -35,7 +41,7 @@ function setup() {
     addIslandTerrain();
 
     addCoastalDetails();
-    addStationaryBoat();
+    addArrivalBoat();
 
     let towerBase = new AFrameP5.Cone({
         radiusBottom: 12,
@@ -124,17 +130,31 @@ function draw() {
     let position = world.getUserPosition();
     if (!spawnInitialized) {
         if (!document.querySelector('#VRScene').hasLoaded) return;
-        world.setUserPosition(0, groundHeight(0, spawnZ) + 1.65, spawnZ);
+        // Wait for the hull bounds so the opening spawns on the real deck.
+        if(!boatDeck){
+            if(boatWaitStarted===null)boatWaitStarted=millis();
+            if(millis()-boatWaitStarted<6000)return;
+            setupFallbackArrivalBoat();
+        }
+        if(!boatDeck)return;
+        world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:boatDeck.y,stepHeight:0.5});
+        world.setUserPosition(boatDeck.x,boatDeck.y+playerEyeHeight,boatDeck.z);
         position = world.getUserPosition();
-        if (Math.abs(position.z - spawnZ) > 1) return;
+        if(Math.hypot(position.x-boatDeck.x,position.z-boatDeck.z)>1)return;
+        faceTeleportDirection({x:0,y:0,z:-1});
+        boatArrival.started=millis();
         setupTowerMovement();
         spawnInitialized = true;
+        const cover=document.getElementById('arrivalCover');
+        cover.classList.add('arrived');
+        setTimeout(()=>cover.hidden=true,850);
     }
     updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
     updateWoodWorkshop();
     if(woodWorkshopActive())return;
     if(updateGuardianTransition())return;
     position = world.getUserPosition();
+    position = updateBoatArrival(position);
     position = updateTowerMotion(position);
     updateCoastalAudio(position);
     if(combatBattle && combatBattle.arena){
@@ -145,6 +165,10 @@ function draw() {
         return;
     }
     position = updateOpeningStory(position);
+    if(boatArrival?.docked && boatDeck && onBoatDeck(position.x,position.z) &&
+        Math.abs(position.y-playerEyeHeight-boatDeck.y)<0.7){
+        document.getElementById('storyPrompt').textContent='Walk across the plank to the dock.';
+    }
     updateGhosts(position);
     if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
     if(!combatActive())updateFriendlyGhostVisuals(position);
@@ -468,13 +492,94 @@ function weatherBoatMaterial(mesh) {
     });
 }
 
-function addStationaryBoat() {
-    let boat = document.createElement('a-entity');
-    let model = document.createElement('a-entity');
+// Boat and plank are connected only once the crossing is complete.
+function onBoatDeck(x,z){
+    return Boolean(boatDeck && Math.abs(x-boatDeck.x)<=boatDeck.width/2 &&
+        Math.abs(z-boatDeck.z)<=boatDeck.length/2);
+}
+function onBoatBridge(x,z){
+    const bridge=boatDeck?.bridge;
+    return Boolean(bridge && x>=bridge.left && x<=bridge.right && Math.abs(z-bridge.z)<=.65);
+}
+function onDockDeck(x,z){
+    return Boolean(dock && Math.abs(x-dock.x)<=dock.width/2 && z>=dock.start && z<=dock.end);
+}
+function boatBlocksMove(from,x,z){
+    if(!boatDeck || Math.abs(from.y-playerEyeHeight-boatDeck.y)>.7)return false;
+    const fromBoat=onBoatDeck(from.x,from.z);
+    const fromBridge=onBoatBridge(from.x,from.z);
+    if(!fromBoat && !fromBridge)return false;
+    if(onBoatDeck(x,z) || onBoatBridge(x,z))return false;
+    // Leave the moving hull only through the plank, never into open water.
+    return !(fromBridge && onDockDeck(x,z));
+}
+
+function configureArrivalBoat(width,length,height){
+    if(boatDeck)return;
+    const deckY=dock.top;
+    const x=dock.x-dock.width/2-width/2-.05;
+    const finalZ=dock.end-2.7;
+    const z=finalZ+boatApproachDistance;
+    const hullY=deckY-height*.38;
+    arrivalBoatEntity.setAttribute('position',{x,y:hullY,z});
+    boatDeck={x,z,width:width*.84,length:length*.72,y:deckY,bridge:null};
+    boatArrival={started:null,docked:false,startZ:z,finalZ,hullY};
+}
+
+function dockArrivalBoat(){
+    if(boatArrival.docked)return;
+    boatArrival.docked=true;
+    const {x,z,y:deckY}=boatDeck;
+    // The static collision surfaces are created only once the moving boat stops.
+    world.add(new AFrameP5.Box({x,y:deckY-.08,z,width:boatDeck.width,
+        depth:boatDeck.length,height:.16,opacity:0,transparent:true,solid:true}));
+    const left=x+boatDeck.width/2-.12,right=dock.x-dock.width/2+.18;
+    const bridgePlank=new AFrameP5.Box({x:(left+right)/2,y:deckY-.07,z,
+        width:right-left,depth:1.3,height:.14,red:102,green:76,blue:51,solid:true});
+    world.add(bridgePlank);
+    applyArchitectureMaterial(bridgePlank.tag,'siding',1,1);
+    boatDeck.bridge={left,right,z};
+}
+
+function updateBoatArrival(position,now=millis()){
+    if(!boatArrival || boatArrival.started===null || boatArrival.docked)return position;
+    const t=Math.max(0,Math.min(1,(now-boatArrival.started)/boatArrivalDuration));
+    const ease=t*t*(3-2*t);
+    const nextZ=boatArrival.startZ+(boatArrival.finalZ-boatArrival.startZ)*ease;
+    const dz=nextZ-boatDeck.z;
+    const aboard=onBoatDeck(position.x,position.z);
+    boatDeck.z=nextZ;
+    arrivalBoatEntity.setAttribute('position',{x:boatDeck.x,y:boatArrival.hullY,z:nextZ});
+    if(aboard){
+        world.setUserPosition(position.x,boatDeck.y+playerEyeHeight,position.z+dz);
+        position=world.getUserPosition();
+    }
+    if(t>=1)dockArrivalBoat();
+    return position;
+}
+
+function setupFallbackArrivalBoat(){
+    if(boatDeck || !arrivalBoatEntity || !dock)return;
+    if(arrivalBoatModel)arrivalBoatModel.setAttribute('visible',false);
+    // A usable boat even if the model fails to load.
+    configureArrivalBoat(2.3,6,.9);
+    const floor=storyBox(arrivalBoatEntity,0,.26,0,2.3,.18,6,'#514033');
+    applyArchitectureMaterial(floor,'siding',2,4);
+    for(const side of [-1,1]){
+        storyBox(arrivalBoatEntity,side*1.12,.52,0,.16,.65,6,'#44352a');
+        storyBox(arrivalBoatEntity,0,.52,side*2.9,2.3,.65,.16,'#44352a');
+    }
+}
+
+function addArrivalBoat() {
+    const boat=document.createElement('a-entity');
+    const model=document.createElement('a-entity');
+    arrivalBoatEntity=boat;arrivalBoatModel=model;
     model.addEventListener('model-loaded', function () {
+        if(boatDeck)return;
         let THREE = AFRAME.THREE;
         let mesh = model.getObject3D('mesh');
-        if (!mesh) return;
+        if (!mesh) {setupFallbackArrivalBoat();return;}
         model.object3D.updateWorldMatrix(true, true);
         let inverse = model.object3D.matrixWorld.clone().invert();
         let bounds = new THREE.Box3();
@@ -483,45 +588,23 @@ function addStationaryBoat() {
             child.geometry.computeBoundingBox();
             bounds.union(child.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(child.matrixWorld)));
         });
-        if (bounds.isEmpty()) return;
+        if (bounds.isEmpty()) {setupFallbackArrivalBoat();return;}
         let size = bounds.getSize(new THREE.Vector3());
         let center = bounds.getCenter(new THREE.Vector3());
         let scale = 6 / Math.max(size.x, size.z);
-        if (!Number.isFinite(scale) || scale <= 0) return;
+        if (!Number.isFinite(scale) || scale <= 0) {setupFallbackArrivalBoat();return;}
         let alongX = size.x > size.z;
         let width = Math.min(size.x, size.z) * scale;
         let length = Math.max(size.x, size.z) * scale;
-        let deckY = dock.top;
-        let x = dock.x - dock.width / 2 - width / 2 - 0.05;
-        let z = dock.end - 2.7;
-        // Align the hull parallel to the dock and match the boarding height.
-        boat.setAttribute('position', {x, y: deckY - size.y * scale * 0.38, z});
+        configureArrivalBoat(width,length,size.y*scale);
         model.object3D.scale.setScalar(scale);
         model.object3D.rotation.y = alongX ? Math.PI / 2 : 0;
         let offset = new THREE.Vector3(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), model.object3D.rotation.y);
         model.object3D.position.copy(offset);
-
-        // Invisible deck collider, inset from the ends of the hull.
-        boatDeck = {x, z, width: width * 0.84, length: length * 0.72, y: deckY};
-        world.add(new AFrameP5.Box({
-            x, y: deckY - 0.08, z,
-            width: boatDeck.width, depth: boatDeck.length, height: 0.16,
-            opacity: 0, transparent: true, solid: true
-        }));
-        // A short boarding plank bridges the gap to the deck.
-        let left = x + boatDeck.width / 2 - 0.12;
-        let right = dock.x - dock.width / 2 + 0.18;
-        let bridgePlank=new AFrameP5.Box({
-            x: (left + right) / 2, y: deckY - 0.07, z,
-            width: right - left, depth: 1.3, height: 0.14,
-            red: 102, green: 76, blue: 51, solid: true
-        });
-        world.add(bridgePlank);
-        applyArchitectureMaterial(bridgePlank.tag,'siding',1,1);
         weatherBoatMaterial(mesh);
-        boatDeck.bridge = {left, right, z};
     }, {once: true});
+    model.addEventListener('model-error',setupFallbackArrivalBoat,{once:true});
     boat.appendChild(model);
     document.querySelector('#VRScene').appendChild(boat);
     model.setAttribute('gltf-model', '#rowboat');
