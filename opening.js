@@ -192,7 +192,7 @@ function buildEntrance(scene) {
             keyInsertionStarted=millis();
             keyTurnPivot.setAttribute('visible',true);
             inventoryMarkKeyUsed();
-            storyMessage("The key fits. Click again to push the door.");
+            storyMessage("The key fits.");
         } else if (keyInsertionComplete && keyTurnStarted===null && !doorUnlocked) {
             keyTurnStarted=millis();
         }

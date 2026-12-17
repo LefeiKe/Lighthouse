@@ -44,9 +44,9 @@ assert(t.ids.storyMessage.hidden);
 
 t=setup();
 t.run('updateOpeningStory('+spawn+')');
-t.ctx.now=1000;t.run('storyMessage("The key fits. Click again to push the door.",8000)');
+t.ctx.now=1000;t.run('storyMessage("The key fits.",8000)');
 t.ctx.now=4000;t.run('updateOpeningStory('+spawn+')');
-assert.equal(t.ids.storyMessage.textContent,'The key fits. Click again to push the door.');
+assert.equal(t.ids.storyMessage.textContent,'The key fits.');
 t.ctx.now=9500;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
 console.log('PASS: opening thoughts automatically advance, finish once, and yield to body discovery, door prompt and newer story messages.');
