@@ -151,12 +151,14 @@ function playCoastalCreak(audio,presence){
     source.stop(now+duration);
 }
 
-function updateCoastalAudio(position){
-    const target=coastalVolume(playerInside,position,document.hidden);
+function updateCoastalAudio(position,openingVolume=1){
+    // Quantize only the opening envelope; the gain node smooths each tiny step.
+    const reveal=Math.round(Math.max(0,Math.min(1,openingVolume))*64)/64;
+    const target=coastalVolume(playerInside,position,document.hidden)*reveal;
     setCoastalVolume(target);
     if(!coastalAudio || coastalAudio.context.state!=='running')return;
     const presence=coastalDockPresence(position,typeof dock!=='undefined'?dock:null);
-    if(!target || presence<.08){
+    if(!target || reveal<1 || presence<.08){
         coastalAudio.nextCreak=null;
         return;
     }

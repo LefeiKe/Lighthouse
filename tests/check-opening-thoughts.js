@@ -16,6 +16,7 @@ assert.equal(t.ids.arrivalText.textContent,"It has been hours since the lighthou
 assert(!t.ids.arrivalText.hidden);
 assert.equal(t.ids.arrivalCover.style.opacity,'1');
 assert.equal(t.ids.arrivalText.style.opacity,'0');
+assert.equal(t.run('openingSoundAmount()'),0);
 t.ctx.now=200;t.run('updateOpeningCinematic()');
 assert.equal(t.ids.arrivalText.style.opacity,'0.5');
 t.ctx.now=400;t.run('updateOpeningCinematic()');
@@ -36,6 +37,7 @@ assert(t.ids.arrivalText.hidden);
 assert.equal(t.ids.arrivalCover.style.opacity,'1');
 assert(t.run('!openingCinematicComplete'));
 assert.equal(t.run('boatArrival.started'),12900);
+assert.equal(t.run('openingSoundAmount()'),0);
 assert(!t.run('boatArrival.docked'));
 assert(!t.ids.arrivalEyeMask.hidden);
 assert(!t.ids.arrivalEyePath.attrs.d.includes(' C '));
@@ -43,6 +45,7 @@ assert.equal(t.ids.arrivalCover.style.background,'transparent');
 t.ctx.now=13750;t.run('updateOpeningCinematic()'); // tentative opening
 assert(t.ids.arrivalEyePath.attrs.d.includes(' C '));
 assert(Math.abs(t.run('openingEyeAmount(850)')-.42)<1e-9);
+assert(t.run('openingSoundAmount()')>0 && t.run('openingSoundAmount()')<.2);
 t.ctx.now=14900;t.run('updateOpeningCinematic()'); // first partial blink
 assert(Math.abs(t.run('openingEyeAmount(2000)')-.18)<1e-9);
 t.ctx.now=15950;t.run('updateOpeningCinematic()');
@@ -54,6 +57,8 @@ assert(t.ids.arrivalEyePath.attrs.d.includes(' C '));
 t.ctx.now=17550;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalCover.hidden);
 assert(t.run('openingCinematicComplete'));
+assert.equal(t.run('openingSoundAmount()'),1);
+assert(t.run('openingSoundAmount(14000)')===1);
 assert(!t.run('boatArrival.docked'));
 t.ctx.now=30000;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalText.hidden);

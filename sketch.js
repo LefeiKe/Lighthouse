@@ -10,6 +10,10 @@ let boatArrival=null;
 let boatWaitStarted=null;
 const boatArrivalDuration=5800;
 const boatApproachDistance=18;
+// On the scanned boat, the pointed bow faces the island. Its clear forward
+// compartment lies between the front bench and the bow.
+const scannedBoatOptions={tapered:true,deckDrop:-.04,spawnOffsetZ:1,
+    mooringOffset:-.15,bridgeOffset:-1.50,bridgeRise:.89,bridgeRamp:true,bridgeHalfDepth:.38};
 let corpseSite = {x: 8, z: -17}; // Keeper lies behind the tower, hidden from the arrival route.
 let ocean;
 let spawnInitialized = false;
@@ -155,7 +159,7 @@ function draw() {
         // The boat starts its visible approach as the player opens their eyes.
         // Keep weather and audio alive, but hold the player safely on the boat.
         movementKeys.clear();
-        updateCoastalAudio(position);
+        updateCoastalAudio(position,openingSoundAmount(millis()));
         updateLighting(position);
         updateOcean();
         updateRain(position);
@@ -582,8 +586,8 @@ function configureArrivalBoat(width,length,height,options={}){
     if(boatDeck)return;
     const deckY=dock.top-(options.deckDrop||0);
     const x=dock.x-dock.width/2-width/2-.05;
-    // Moor slightly farther out while keeping the side plank on the dock.
-    const finalZ=dock.end-1.85;
+    // Moor the scanned hull farther seaward, with the bow beside the dock.
+    const finalZ=dock.end+(options.mooringOffset??-1.85);
     const z=finalZ+boatApproachDistance;
     const hullY=deckY-height*(options.tapered?.42:.38);
     arrivalBoatEntity.setAttribute('position',{x,y:hullY,z});
@@ -610,10 +614,10 @@ function dockArrivalBoat(){
         // Don't cut the level plank through the side of the rowboat.
         const dockEdge=dock.x-dock.width/2;
         const profile=[
-            {x:x-.30,y:deckY},
-            {x:x+boatDeck.hullWidth*.35,y:bridgeY},
+            {x:x-.50,y:deckY},
+            {x:x+boatDeck.hullWidth*.24,y:bridgeY},
             {x:dockEdge+.10,y:bridgeY},
-            {x:dockEdge+1.15,y:dockHeight(bridgeZ)}
+            {x:dockEdge+1.40,y:dockHeight(bridgeZ)}
         ];
         const thickness=.10;
         for(let i=1;i<profile.length;i++){
@@ -721,10 +725,10 @@ function addArrivalBoat() {
         let alongX = size.x > size.z;
         let width = Math.min(size.x, size.z) * scale;
         let length = Math.max(size.x, size.z) * scale;
-        configureArrivalBoat(width,length,size.y*scale,{tapered:true,deckDrop:-.04,
-            spawnOffsetZ:1,bridgeOffset:-1.2,bridgeRise:.62,bridgeRamp:true,bridgeHalfDepth:.60});
+        configureArrivalBoat(width,length,size.y*scale,scannedBoatOptions);
         model.object3D.scale.setScalar(scale);
-        model.object3D.rotation.y = alongX ? Math.PI / 2 : 0;
+        // The scanned model's pointed bow is along +Z; turn it toward the island.
+        model.object3D.rotation.y = (alongX ? Math.PI / 2 : 0)+Math.PI;
         let offset = new THREE.Vector3(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), model.object3D.rotation.y);
         model.object3D.position.copy(offset);

@@ -83,6 +83,14 @@ function openingEyeAmount(elapsed){
     return 1;
 }
 
+// Weather fades in once the eyes begin to open, without dipping on each blink.
+function openingSoundAmount(now=millis()){
+    if(openingCinematicComplete)return 1;
+    if(openingFadeAt===null)return 0;
+    const t=Math.max(0,Math.min(1,(now-openingFadeAt)/openingFadeMs));
+    return t*t*(3-2*t);
+}
+
 // The dark overlay has an almond-shaped hole. Both eyelids curve toward
 // the corners; the upper one opens more than the lower one.
 function openingEyePath(amount){

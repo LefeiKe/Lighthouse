@@ -51,24 +51,28 @@ assert.equal(boxes.length,1);
 console.log('PASS: moving boat carries player, four safe hull boundaries, plank only after arrival and dock exit');
 
 // The uploaded boat has a narrower bow and stern, and a raised gangway.
-run('boatDeck=null;boatArrival=null;configureArrivalBoat(34.845/77.616*6,6,22.164/77.616*6,{tapered:true,deckDrop:-.04,spawnOffsetZ:1,bridgeOffset:-1.2,bridgeRise:.62,bridgeRamp:true,bridgeHalfDepth:.60});boatArrival.started=0;world.setUserPosition(boatDeck.x,boatDeck.y+playerEyeHeight,boatDeck.z+boatDeck.spawnOffsetZ)');
+run('boatDeck=null;boatArrival=null;configureArrivalBoat(34.845/77.616*6,6,22.164/77.616*6,scannedBoatOptions);boatArrival.started=0;world.setUserPosition(boatDeck.x,boatDeck.y+playerEyeHeight,boatDeck.z+boatDeck.spawnOffsetZ)');
 assert(run('onBoatDeck(boatDeck.x,boatDeck.z+boatDeck.spawnOffsetZ)'));
 assert(!run('onBoatDeck(boatDeck.x+boatDeck.width*.49,boatDeck.z+boatDeck.length*.49)'));
 assert(run('boatBlocksMove(player,boatDeck.x+boatDeck.width*.49,boatDeck.z+boatDeck.length*.49)'));
 run('updateBoatArrival(player,boatArrivalDuration)');
-assert(Math.abs(run('boatDeck.bridge.z-boatDeck.z')+1.2)<1e-9);
+assert(Math.abs(run('boatDeck.bridge.z-boatDeck.z')+1.5)<1e-9);
 assert(run('boatDeck.bridge.z+boatDeck.bridge.halfDepth<=dock.end'));
+assert(Math.abs(run('boatDeck.z-(dock.end-.15)'))<1e-9);
+// Rotated model's front bench occupies z=-.90 to -.50; keep the gangway clear.
+assert(run('boatDeck.bridge.z+boatDeck.bridge.halfDepth<boatDeck.z-.90'));
+assert(run('boatDeck.bridge.z-boatDeck.bridge.halfDepth>boatDeck.z-2.0'));
 assert(Math.abs(run('player.z-boatDeck.z')-1)<1e-9);
 assert(run('onBoatDeck(boatDeck.bridge.left,boatDeck.bridge.z)'));
 assert(!run('boatBlocksMove(player,boatDeck.bridge.left,boatDeck.bridge.z)'));
 assert(Math.abs(run('walkingSurface(boatDeck.bridge.left,boatDeck.bridge.z)-boatDeck.y'))<1e-9);
 assert(Math.abs(run('boatDeck.y-dock.top')-.04)<1e-9);
-assert(run('onBoatBridge(boatDeck.bridge.left,boatDeck.bridge.z+.59)'));
-assert(!run('onBoatBridge(boatDeck.bridge.left,boatDeck.bridge.z+.61)'));
+assert(run('onBoatBridge(boatDeck.bridge.left,boatDeck.bridge.z+.37)'));
+assert(!run('onBoatBridge(boatDeck.bridge.left,boatDeck.bridge.z+.39)'));
 assert.equal(boxes.length,4);
 assert(boxes[1].opts.rotationZ>0 && boxes[2].opts.rotationZ===0 && boxes[3].opts.rotationZ<0);
 assert(boxes.slice(1).every(box=>box.opts.solid===false));
-assert(run('walkingSurface(boatDeck.x+boatDeck.hullWidth*.45,boatDeck.bridge.z)>boatDeck.y+.60'));
+assert(run('walkingSurface(boatDeck.x+boatDeck.hullWidth*.45,boatDeck.bridge.z)>boatDeck.y+.85'));
 assert(Math.abs(run('walkingSurface(boatDeck.bridge.right,boatDeck.bridge.z)-dock.top'))<1e-9);
 // At every small movement step across the plank, the support must follow the gentle slope.
 assert(run('(()=>{const z=boatDeck.bridge.z;let x=boatDeck.x;while(x<dock.x){const next=Math.min(x+.06,dock.x);const y=walkingSurface(x,z);if(boatBlocksMove({x,y:y+playerEyeHeight,z},next,z)||Math.abs(walkingSurface(next,z)-y)>.05)return false;x=next;}return true;})()'));
