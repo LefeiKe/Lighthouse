@@ -153,6 +153,7 @@ function draw() {
         applyDeveloperStage();
         position=world.getUserPosition();
     }
+    updateStoveAudio(position,guardianTransitionActive() || combatActive() || !openingCinematicComplete);
     updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
     updateWoodWorkshop();
     if(woodWorkshopActive())return;

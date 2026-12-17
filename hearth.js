@@ -100,7 +100,7 @@ function buildKeeperHearth(scene,floor){
     model.setAttribute('gltf-model','url(models/cast-iron-wood-stove-separated.glb)');
     furnitureColliders.push({x:.2,y:floor,z:-9.8,angle:0,w:.725,d:.69,h:3.27},
         {x:1.05,y:floor,z:-4.5,angle:0,w:.36,d:.36,h:.78});
-    return {root,model,flame:fire,lit:false};
+    return {root,model,flame:fire,lit:false,audioPosition:{x:.2,y:floor,z:-9.8}};
 }
 function syncKeeperStove(state){
     if(!state.parts)return;

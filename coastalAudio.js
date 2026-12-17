@@ -24,7 +24,7 @@ function setupCoastalAudio(){
     window.addEventListener('pointerdown',unlock,true);
     window.addEventListener('keydown',unlock,true);
     document.addEventListener('visibilitychange',()=>{
-        if(document.hidden)setCoastalVolume(0);
+        if(document.hidden){setCoastalVolume(0);setStoveVolume(0);}
     });
 }
 
@@ -172,4 +172,82 @@ function updateCoastalAudio(position,openingVolume=1){
         playCoastalCreak(coastalAudio,presence);
         coastalAudio.nextCreak=now+13+Math.random()*12;
     }
+}
+
+// Fire ambience is a separate, indoor sound bus: it does not share the
+// outdoor master gain (which fades to zero when entering the lighthouse).
+let stoveAudio=null;
+function stovePresence(position,source,lit,inside,muted=false){
+    if(!lit || !inside || muted || !source)return 0;
+    // Smooth falloff through the room; stair height attenuates the sound too.
+    const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+    const distance=Math.hypot(position.x-source.x,position.z-source.z);
+    const height=Math.abs(position.y-playerEyeHeight-source.y);
+    return (1-smooth((distance-1.5)/7.5))*(1-smooth((height-1)/2.5));
+}
+
+function makeStoveCrackle(context){
+    const rate=context.sampleRate,duration=23;
+    const buffer=context.createBuffer(1,Math.floor(rate*duration),rate);
+    const data=buffer.getChannelData(0);
+    // The body of the fire is soft colored noise, not a constant loud hiss.
+    let low=0,mid=0;
+    const lowBlend=1-Math.exp(-2*Math.PI*180/rate);
+    const midBlend=1-Math.exp(-2*Math.PI*1800/rate);
+    for(let i=0;i<data.length;i++){
+        const noise=Math.random()*2-1;
+        low+=(noise-low)*lowBlend;
+        mid+=(noise-mid)*midBlend;
+        data[i]=low*.12+mid*.035;
+    }
+    // Irregular wood pops with fast attacks, woody resonances and short tails.
+    for(let t=.15;t<duration-.15;t+=.08+Math.random()*.62){
+        const offset=Math.floor(t*rate);
+        const length=Math.floor((.022+Math.random()*.095)*rate);
+        const strength=.13+Math.random()*.38;
+        const pitch=115+Math.random()*185;
+        let grain=0;
+        for(let i=0;i<length&&offset+i<data.length;i++){
+            const progress=i/Math.max(1,length);
+            const envelope=Math.min(1,progress*28)*Math.exp(-progress*6)*(1-progress);
+            grain=.34*grain+.66*(Math.random()*2-1);
+            const body=Math.sin(i/rate*pitch*2*Math.PI)*Math.exp(-progress*12);
+            data[offset+i]+=strength*envelope*(grain*.82+body*.18);
+        }
+    }
+    // Quiet loop seam avoids an artificial click each time it repeats.
+    const seam=Math.floor(rate*.025);
+    for(let i=0;i<seam;i++){
+        const fade=i/Math.max(1,seam);
+        data[i]*=fade;
+        data[data.length-1-i]*=fade;
+    }
+    return buffer;
+}
+function startStoveAudio(context){
+    const source=context.createBufferSource();
+    source.buffer=makeStoveCrackle(context);
+    source.loop=true;
+    const gain=context.createGain();gain.gain.value=0;
+    source.connect(gain);gain.connect(context.destination);
+    source.start();
+    stoveAudio={source,gain,context,target:0};
+}
+function setStoveVolume(target){
+    if(!stoveAudio || stoveAudio.target===target)return;
+    stoveAudio.target=target;
+    const {context,gain}=stoveAudio,now=context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(target,now,.42);
+}
+function updateStoveAudio(position,muted=false){
+    const keeper=friendlyGhosts.find(ghost=>ghost.hearth);
+    const hearth=keeper?.hearth;
+    const presence=stovePresence(position,hearth?.audioPosition,hearth?.lit,playerInside,muted||document.hidden);
+    // Start the single reusable loop only once the fire is audible.
+    if(presence && !stoveAudio && coastalAudio?.context.state==='running'){
+        try{startStoveAudio(coastalAudio.context);}catch(_){return;}
+    }
+    const target=Math.round(presence*64)/64*.46;
+    setStoveVolume(target);
 }
