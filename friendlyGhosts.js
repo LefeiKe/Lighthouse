@@ -441,11 +441,11 @@ function updateFriendlyGhosts(position) {
         } else if (ghost.stage === 'light') {
             prompt.textContent = 'Kindle the stove.';
         } else if (ghost.stage === 'return') {
-            prompt.textContent = 'Return to ' + ghost.name + ' to speak.';
+            prompt.textContent = near ? 'Click to interact' : 'Return to ' + ghost.name + '.';
         } else if (ghost.stage === 'sewing' && near && !teddyWorkshopActive()) {
             prompt.textContent = 'Return to the child to continue sewing.';
         } else if (near && ghost.stage === 'idle') {
-            prompt.textContent = 'Speak.';
+            prompt.textContent = 'Click to interact';
         }
     }
 }
