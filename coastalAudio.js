@@ -75,7 +75,16 @@ function startCoastalAudio(){
     ocean.connect(oceanHigh);oceanHigh.connect(oceanLow);oceanLow.connect(oceanGain);oceanGain.connect(master);
     ocean.start(0,1.7);
 
-    // Two different slow modulations keep the waves from feeling like a fixed loop.
+    // A quiet, distant wind bed, with slow changes in strength rather than sharp gusts.
+    const wind=noise();
+    const windHigh=filter('highpass',160,.55);
+    const windLow=filter('lowpass',1050,.55);
+    const windGain=context.createGain();
+    windGain.gain.value=.035;
+    wind.connect(windHigh);windHigh.connect(windLow);windLow.connect(windGain);windGain.connect(master);
+    wind.start(0,3.1);
+
+    // Different slow modulations keep the weather from feeling like a fixed loop.
     function swell(frequency,amount,parameter){
         const oscillator=context.createOscillator();
         const depth=context.createGain();
@@ -84,9 +93,11 @@ function startCoastalAudio(){
         return oscillator;
     }
     const swells=[swell(.13,.045,oceanGain.gain),swell(.19,.02,oceanGain.gain),
-        swell(.085,95,oceanLow.frequency),swell(.31,.025,rainGain.gain)];
+        swell(.085,95,oceanLow.frequency),swell(.31,.025,rainGain.gain),
+        swell(.068,.015,windGain.gain),swell(.097,.009,windGain.gain),
+        swell(.074,115,windLow.frequency)];
 
-    coastalAudio={context,master,rain,ocean,swells,target:null};
+    coastalAudio={context,master,rain,ocean,wind,buffer,swells,target:null,nextCreak:null};
     setCoastalVolume(coastalAudioTarget);
 }
 
@@ -94,6 +105,7 @@ function setCoastalVolume(target){
     coastalAudioTarget=target;
     if(!coastalAudio || coastalAudio.target===target)return;
     coastalAudio.target=target;
+    if(target===0)coastalAudio.nextCreak=null;
     const {context,master}=coastalAudio;
     // Exponential approach avoids clicks or sudden volume changes at the door.
     const now=context.currentTime;
@@ -101,6 +113,59 @@ function setCoastalVolume(target){
     master.gain.setTargetAtTime(target,now,.65);
 }
 
+// Infrequent wooden creaks suggest an old mooring shifting with the waves.
+function coastalDockPresence(position,platform){
+    if(!platform || !Number.isFinite(position.x) || !Number.isFinite(position.z))return 0;
+    const dx=Math.max(0,Math.abs(position.x-platform.x)-platform.width/2);
+    const dz=Math.max(0,platform.start-position.z,position.z-platform.end);
+    const distance=Math.hypot(dx,dz);
+    return Math.max(0,1-distance/23);
+}
+
+function playCoastalCreak(audio,presence){
+    const {context,master,buffer}=audio;
+    const now=context.currentTime;
+    const duration=.65+Math.random()*.35;
+    const source=context.createBufferSource();
+    source.buffer=buffer;
+    // Grainy resonances rather than a clear musical pitch.
+    const squeak=context.createBiquadFilter(),body=context.createBiquadFilter();
+    squeak.type=body.type='bandpass';squeak.Q.value=7.5;body.Q.value=2.3;
+    const frequency=260+Math.random()*130;
+    squeak.frequency.setValueAtTime(frequency,now);
+    squeak.frequency.linearRampToValueAtTime(frequency*1.55,now+duration*.42);
+    squeak.frequency.linearRampToValueAtTime(frequency*.79,now+duration);
+    body.frequency.value=150+Math.random()*45;
+    const envelope=context.createGain();
+    const strength=.12*presence;
+    envelope.gain.setValueAtTime(.0001,now);
+    envelope.gain.linearRampToValueAtTime(strength,now+duration*.24);
+    envelope.gain.linearRampToValueAtTime(strength*.40,now+duration*.52);
+    envelope.gain.linearRampToValueAtTime(strength*.64,now+duration*.65);
+    envelope.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    source.connect(squeak);source.connect(body);
+    squeak.connect(envelope);body.connect(envelope);envelope.connect(master);
+    // Free the temporary graph once its short, non-looped buffer segment ends.
+    source.onended=()=>[source,squeak,body,envelope].forEach(node=>node.disconnect());
+    source.start(now,Math.random()*2);
+    source.stop(now+duration);
+}
+
 function updateCoastalAudio(position){
-    setCoastalVolume(coastalVolume(playerInside,position,document.hidden));
+    const target=coastalVolume(playerInside,position,document.hidden);
+    setCoastalVolume(target);
+    if(!coastalAudio || coastalAudio.context.state!=='running')return;
+    const presence=coastalDockPresence(position,typeof dock!=='undefined'?dock:null);
+    if(!target || presence<.08){
+        coastalAudio.nextCreak=null;
+        return;
+    }
+    // Schedule by audio clock; do not construct nodes or queue timers on every frame.
+    const now=coastalAudio.context.currentTime;
+    if(coastalAudio.nextCreak===null){
+        coastalAudio.nextCreak=now+2+Math.random()*4;
+    }else if(now>=coastalAudio.nextCreak){
+        playCoastalCreak(coastalAudio,presence);
+        coastalAudio.nextCreak=now+13+Math.random()*12;
+    }
 }

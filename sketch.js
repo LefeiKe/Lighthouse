@@ -114,6 +114,7 @@ function setup() {
     setupCombat();
     setupFinalBoss();
     setupRain();
+    setupCoastalAtmosphere();
     setupCoastalAudio();
 
 }
@@ -219,16 +220,17 @@ function updateLighting(position) {
         y: -0.30 + sin(t * 1.9) * 0.009 + cos(walkPhase) * 0.065 * walkBlend,
         z: -0.60
     });
-    lanternGlow.setAttribute('light', 'intensity', lanternIntensity * (0.92 + noise(t * 4) * 0.16));
 
     // Fade the moonlight as the player crosses the lighthouse entrance.
     let radius = Math.hypot(position.x, position.z);
     let wallRadius = 12 - 3 * constrain((position.y - 1.65) / 40, 0, 1);
     let indoors = radius < wallRadius && position.y < 48;
     interiorLight = lerp(interiorLight, indoors ? 1 : 0, 0.06);
+    const lightning=updateCoastalAtmosphere(position,t);
+    lanternGlow.setAttribute('light','intensity',lanternIntensity*coastalLanternFlicker(t,1-coastalAtmosphere.strength,noise));
     lanternGlow.setAttribute('light', 'distance', lerp(outdoorLanternRange, lanternRange, interiorLight));
-    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.13, 0.005, interiorLight));
-    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.20, 0, interiorLight));
+    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.105, 0.005, interiorLight));
+    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.17, 0, interiorLight)+lightning*.34);
 }
 
 // Shared coastline profile for the visible terrain and player gravity.

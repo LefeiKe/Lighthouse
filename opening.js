@@ -16,6 +16,14 @@ let doorAngle = 0;
 let storyTargets = [];
 let storyMessageUntil = 0;
 let openingStarted = false;
+const openingThoughts = [
+    {text:"It has been hours since the lighthouse went dark.", duration:3500},
+    {text:"Even in this weather, I should have seen its light from the sea.", duration:4400},
+    {text:"Orville wouldn't just disappear without a trace. I need to find him.", duration:4800}
+];
+let openingThoughtIndex = 0;
+let openingThoughtsFinished = false;
+let openingThoughtOwnsMessage = false;
 let previousStoryPosition = null;
 
 function storyPart(parent, type, attrs) {
@@ -47,11 +55,32 @@ function storyLimb(parent, a, b, radius, color) {
     return limb;
 }
 
-function storyMessage(message, duration = 5000) {
+function storyMessage(message, duration = 5000, isOpeningThought = false) {
+    // A discovery or interaction always takes priority over the opening narration.
+    if (!isOpeningThought) openingThoughtsFinished = true;
+    openingThoughtOwnsMessage = isOpeningThought;
     let box = document.getElementById('storyMessage');
     box.textContent = message;
     box.hidden = false;
     storyMessageUntil = millis() + duration;
+}
+
+function cancelOpeningThoughts() {
+    openingThoughtsFinished = true;
+    if (openingThoughtOwnsMessage) document.getElementById('storyMessage').hidden = true;
+    openingThoughtOwnsMessage = false;
+}
+
+function updateOpeningThoughts() {
+    if (openingThoughtsFinished) return;
+    if (openingStarted && millis() < storyMessageUntil) return;
+    openingStarted = true;
+    if (openingThoughtIndex >= openingThoughts.length) {
+        cancelOpeningThoughts();
+        return;
+    }
+    let thought = openingThoughts[openingThoughtIndex++];
+    storyMessage(thought.text, thought.duration, true);
 }
 
 function addStoryTarget(entity, action, label, range = 4) {
@@ -220,21 +249,26 @@ function storyClick(event) {
             distance = hit.distance;
         }
     }
-    if (nearest) nearest.action();
+    if (nearest) {
+        cancelOpeningThoughts();
+        nearest.action();
+    }
 }
 
 function updateOpeningStory(position) {
-    if (!openingStarted) {
-        openingStarted = true;
-        storyMessage("It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.",8000);
+    let nearBody = Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4;
+    let nearDoor = Math.hypot(position.x,position.z-12)<5;
+    // Never let timed thoughts reappear once the player has reached a story event.
+    if (nearBody || nearDoor || bodyDiscovered || hasKey || doorUnlocked || document.getElementById('keeperNote').open) {
+        cancelOpeningThoughts();
+    } else {
+        updateOpeningThoughts();
     }
-    if (!bodyDiscovered && Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4) {
+    if (!bodyDiscovered && nearBody) {
         bodyDiscovered = true;
         storyMessage("No! Orville...it can't be. What happened to you?");
     }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
-    let nearBody = Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4;
-    let nearDoor = Math.hypot(position.x,position.z-12)<5;
     document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to turn the key' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);

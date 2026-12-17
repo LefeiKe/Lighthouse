@@ -18,7 +18,7 @@ existing models, textures, environment, movement, and furniture.
    Node.js is installed.
 
 ## Gameplay
-- Scene 1: existing Orville discovery, note, and key; a lightweight local rain volume follows the player outside and stops inside the tower. Stereo synthesized rain and rolling ocean surf start after the first interaction and fade smoothly to silence indoors.
+- Scene 1: existing Orville discovery, note, and key; a lightweight local rain volume follows the player outside and stops inside the tower. Cool blue-grey moonlight, depth fog, eight drifting coastal wisps, occasional gentle sheet lightning, and wind-driven lantern flicker create a gloomy arrival. Synthesized rain, rolling ocean surf, wind gusts and occasional dock creaks start after the first interaction and fade smoothly to silence indoors. Three automatically advancing thoughts establish the mystery; story interactions cancel the opening sequence. The fog also fades at the entrance and is disabled in combat arenas.
 - Scene 2: sea-goo clues.
 - Scene 3: first guardian blocks the player until its angry warning finishes, then fades.
 - Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Four starting tiles are spawned. Only stages 1 and 2 spawn; stages 3–6 require merges. Close and reopen to resume.

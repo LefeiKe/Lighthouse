@@ -101,7 +101,7 @@ function enterDarkArena(battle){
     const renderer=scene.renderer;
     const cameraPath=new Set();
     for(let node=camera;node;node=node.parent)cameraPath.add(node);
-    const previous={background:root.background,visibility:[]};
+    const previous={background:root.background,fog:root.fog,visibility:[]};
     battle.previousArenaView=previous;
     for(const child of root.children){
         if(child===battle.group || cameraPath.has(child))continue;
@@ -109,6 +109,7 @@ function enterDarkArena(battle){
         child.visible=false;
     }
     root.background=new T.Color(0x000000);
+    root.fog=null;
     if(renderer && renderer.getClearColor && renderer.getClearAlpha && renderer.setClearColor){
         previous.clearColor=renderer.getClearColor(new T.Color()).clone();
         previous.clearAlpha=renderer.getClearAlpha();
@@ -124,6 +125,7 @@ function leaveDarkArena(battle){
     const scene=battle.scene;
     for(const [child,visible] of previous.visibility)child.visible=visible;
     scene.object3D.background=previous.background;
+    scene.object3D.fog=previous.fog;
     if(previous.clearColor && scene.renderer?.setClearColor){
         scene.renderer.setClearColor(previous.clearColor,previous.clearAlpha);
     }
