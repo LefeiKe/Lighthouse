@@ -2,7 +2,8 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 function setup(){
     const ids={};
     const element=id=>ids[id]??={hidden:true,textContent:'',open:false};
-    const ctx=vm.createContext({document:{getElementById:element},corpseSite:{x:15,z:7},now:0,millis:()=>ctx.now});
+    const ctx=vm.createContext({document:{getElementById:element},now:0,millis:()=>ctx.now});
+    vm.runInContext(fs.readFileSync('sketch.js','utf8'),ctx);
     vm.runInContext(fs.readFileSync('opening.js','utf8'),ctx);
     return {ids,ctx,run:code=>vm.runInContext(code,ctx)};
 }
@@ -22,9 +23,9 @@ assert(t.ids.storyMessage.hidden);
 
 t=setup();
 t.run('updateOpeningStory('+spawn+')');
-t.ctx.now=3500;t.run('updateOpeningStory({x:15,z:7})');
+t.ctx.now=3500;t.run('updateOpeningStory(corpseSite)');
 assert.equal(t.ids.storyMessage.textContent,"No! Orville...it can't be. What happened to you?");
-t.ctx.now=4100;t.run('updateOpeningStory({x:15,z:7})');
+t.ctx.now=4100;t.run('updateOpeningStory(corpseSite)');
 assert(!t.ids.storyMessage.hidden);
 t.ctx.now=9000;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
@@ -33,7 +34,7 @@ t=setup();
 t.run('updateOpeningStory('+spawn+')');
 t.ctx.now=100;t.run('updateOpeningStory({x:0,z:12})');
 assert(t.ids.storyMessage.hidden);
-assert.equal(t.ids.storyPrompt.textContent,'Click the door');
+assert.equal(t.ids.storyPrompt.textContent,'Click to push the door');
 t.run('storyMessage("It\'s locked... I should explore the surroundings.")');
 t.ctx.now=500;t.run('updateOpeningStory({x:0,z:12})');
 assert(!t.ids.storyMessage.hidden);
@@ -43,9 +44,25 @@ assert(t.ids.storyMessage.hidden);
 
 t=setup();
 t.run('updateOpeningStory('+spawn+')');
-t.ctx.now=1000;t.run('storyMessage("The key fits. Click again to open the door.",8000)');
+t.ctx.now=1000;t.run('storyMessage("The key fits. Click again to push the door.",8000)');
 t.ctx.now=4000;t.run('updateOpeningStory('+spawn+')');
-assert.equal(t.ids.storyMessage.textContent,'The key fits. Click again to open the door.');
+assert.equal(t.ids.storyMessage.textContent,'The key fits. Click again to push the door.');
 t.ctx.now=9500;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
 console.log('PASS: opening thoughts automatically advance, finish once, and yield to body discovery, door prompt and newer story messages.');
+
+// The tower occludes the body from the initial player position.
+t=setup();
+assert(t.run('corpseSite.z<0'));
+assert(t.run('Math.hypot(corpseSite.x,corpseSite.z)>14 && Math.hypot(corpseSite.x,corpseSite.z)<30'));
+assert(t.run('Math.abs(corpseSite.x*spawnZ)/Math.hypot(corpseSite.x,corpseSite.z-spawnZ)<10'));
+t.run('updateOpeningStory({x:15,z:7})');
+assert(!t.run('bodyDiscovered'));
+t.run('updateOpeningStory(corpseSite)');
+assert(t.run('bodyDiscovered'));
+t=setup();
+t.run('hasKey=true;updateOpeningStory({x:0,z:12})');
+assert.equal(t.ids.storyPrompt.textContent,'Click to insert the key');
+t.run('keyInserted=true;keyInsertionComplete=true;updateOpeningStory({x:0,z:12})');
+assert.equal(t.ids.storyPrompt.textContent,'Click to push the door');
+console.log('PASS: hidden body location and updated push-door prompt');

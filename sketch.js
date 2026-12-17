@@ -4,7 +4,7 @@ let islandRadius = 45;
 let spawnZ = 37;
 let dock;
 let boatDeck;
-let corpseSite = {x: 15, z: 7}; // Keeper lies around the side of the tower.
+let corpseSite = {x: 8, z: -17}; // Keeper lies behind the tower, hidden from the arrival route.
 let ocean;
 let spawnInitialized = false;
 let oceanY = -3.05;

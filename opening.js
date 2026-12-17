@@ -177,11 +177,11 @@ function buildEntrance(scene) {
             keyInsertionStarted=millis();
             keyTurnPivot.setAttribute('visible',true);
             inventoryMarkKeyUsed();
-            storyMessage("The key fits. Click again to open the door.");
+            storyMessage("The key fits. Click again to push the door.");
         } else if (keyInsertionComplete && keyTurnStarted===null && !doorUnlocked) {
             keyTurnStarted=millis();
         }
-    }, 'Click the door', 5);
+    }, 'Click to push the door', 5);
 }
 
 function buildKeeper(scene) {
@@ -269,7 +269,7 @@ function updateOpeningStory(position) {
         storyMessage("No! Orville...it can't be. What happened to you?");
     }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
-    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to turn the key' : 'Inserting the key…') : '';
+    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);
         let ease=t*t*(3-2*t);
@@ -297,7 +297,7 @@ function updateOpeningStory(position) {
 
  // A trail of broken glass leads from the entrance toward the keeper.
 function buildDiscoveryClues(scene) {
-    let points = [[3,13.3],[5.5,13.8],[8,13],[10.5,11.8],[13,10],[14.4,8.5]];
+    let points = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
     for (let i = 0; i < points.length; i++) {
         let [x,z] = points[i];
         for (let j = 0; j < 3; j++) {
