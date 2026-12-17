@@ -80,8 +80,9 @@ function buildInterior(){
     put('dining_table_2k',2.1,8,-7.8,0.82,0);
     put('folding_wooden_stool_2k',2.2,8,-6.3,0.48,30);
     // Second floor: keeper's study and a small hearth seating area.
-    put('keeper_coffee_table',2.0,16,-8.45,.65,0);
-    put('keeper_armchair',3.35,16,-8.25,1.15,-90);
+    put('keeper_coffee_table',1.55,16,-6.65,.65,0);
+    // The chair GLB has an embedded -114 degree yaw, so -66 faces the stove (-Z).
+    put('keeper_armchair',.2,16,-6.45,1.15,-66);
     put('dining_table_2k',4.8,16,-5.8,0.86,0);
     put('binder_notebook_1k',4.8,16.87,-5.8,0.065,18,false);
     put('folding_wooden_stool_2k',4.8,16,-4.1,0.48,-12);
