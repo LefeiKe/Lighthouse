@@ -2,8 +2,9 @@
 const friendlyGhosts = [];
 let friendlyAudio = null;
 const friendlyEyeHeight = 1.65;
-const friendlyBellColors = ['#b67e54', '#7caaa0', '#a89761', '#9b83a1'];
-const friendlyBellNotes = [294, 370, 440, 554];
+const friendlyBellColors = ['#a98247','#a5a083','#b38a52','#897c64','#bd9b65'];
+const friendlyBellNotes = [294,370,440,494,554];
+let bellSurfaceTextures=null;
 
 function friendlyMaterial(color, opacity = 1) {
     return {shader: 'flat', color, transparent: opacity < 1, opacity,
@@ -164,25 +165,51 @@ function friendlyPrepareAudio() {
 function friendlyRing(index) {
     if (!friendlyAudio || friendlyAudio.state !== 'running') return;
     try {
-        const osc = friendlyAudio.createOscillator();
-        const gain = friendlyAudio.createGain();
-        const now = friendlyAudio.currentTime;
-        osc.type = 'sine';
-        osc.frequency.value = friendlyBellNotes[index];
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-        osc.connect(gain);
-        gain.connect(friendlyAudio.destination);
-        osc.start(now);
-        osc.stop(now + 0.5);
+        const context=friendlyAudio,now=context.currentTime;
+        // Several inharmonic partials give the bronze a metallic strike and a resonant tail.
+        const partials=[[1,.085,1.1],[2.04,.035,.72],[2.76,.022,.42],[4.12,.014,.24]];
+        for(const [ratio,volume,duration] of partials){
+            const osc=context.createOscillator(),gain=context.createGain();
+            osc.type='sine';osc.frequency.value=friendlyBellNotes[index]*ratio;
+            gain.gain.setValueAtTime(.0001,now);
+            gain.gain.linearRampToValueAtTime(volume,now+.009);
+            gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+            osc.connect(gain);gain.connect(context.destination);
+            osc.onended=()=>{osc.disconnect();gain.disconnect();};
+            osc.start(now);osc.stop(now+duration+.02);
+        }
     } catch (_) {}
+}
+
+function bellTextures(){
+    if(bellSurfaceTextures)return bellSurfaceTextures;
+    const T=AFRAME.THREE;
+    function texture(id){
+        const image=document.getElementById(id);
+        if(!image)return null;
+        const map=new T.Texture(image);
+        if(image.complete && image.naturalWidth)map.needsUpdate=true;
+        else image.addEventListener('load',()=>map.needsUpdate=true,{once:true});
+        return map;
+    }
+    // Reuse the lighthouse's existing corroded-metal normal and roughness maps.
+    return bellSurfaceTextures={normal:texture('rustNormal'),roughness:texture('rustRough')};
 }
 
 function friendlyBellGlow(bell, active) {
     if (bell.glowing === active) return;
     bell.glowing = active;
-    bell.shell.setAttribute('material', friendlyMaterial(active ? '#fff2bc' : friendlyBellColors[bell.index]));
-    bell.halo.setAttribute('visible', active);
+    bell.metal.emissiveIntensity=active?.85:0;
+    bell.label.setAttribute('text','color',active?'#ffedb3':'#e1d2ae');
+    if(active){
+        bell.struckAt=millis();
+        bell.rack.active=bell.index;
+        bell.rack.light.setAttribute('position',{x:bell.x,y:1.52,z:.38});
+        bell.rack.light.setAttribute('light','intensity',1.3);
+    }else if(bell.rack.active===bell.index){
+        bell.rack.active=-1;
+        bell.rack.light.setAttribute('light','intensity',0);
+    }
 }
 
 function friendlyBells(scene, ghost) {
@@ -192,22 +219,61 @@ function friendlyBells(scene, ghost) {
     ghost.answerIndex = 0;
     ghost.flashUntil = 0;
     ghost.lastFlash = -1;
-    for (let i = 0; i < 4; i++) {
-        const root = friendlyRoot(scene, -0.40 + i * 1.15, ghost.floor, -3.8);
-        // A pedestal and numbered, clickable bell (colors are not the only cue).
-        friendlyShape(root, 'a-cylinder', 0, 0.36, 0,
-            {radius: 0.33, height: 0.72}, '#544a42');
-        const shell = friendlyShape(root, 'a-cone', 0, 1.10, 0,
-            {height: 0.55, 'radius-bottom': 0.31, 'radius-top': 0.09}, friendlyBellColors[i]);
-        friendlySphere(root, 0, 0.81, 0, 0.07, 0.075, 0.07, '#d7c2a1');
-        const halo = friendlyShape(root, 'a-ring', 0, 1.10, 0.04,
-            {'radius-inner': 0.38, 'radius-outer':0.44}, '#fff4d0');
-        halo.setAttribute('visible', false);
-        storyPart(root, 'a-text', {value: String(i+1), color:'#efe5cd', align:'center',
-            width:2, position:{x:0,y:0.49,z:0.34}});
-        const bell = {root, shell, halo, index: i, target: friendlyTarget(root,
-            () => friendlyBellAnswer(ghost, i), 'Ring bell ' + (i + 1), 4.2)};
+
+    // A shared timber rack, placed clear of the stairs and facing the room.
+    const T=AFRAME.THREE,centerX=2.2,centerZ=-5.35,spacing=1.08;
+    const frame=friendlyRoot(scene,centerX,ghost.floor,centerZ);
+    ghost.bellCenter={x:centerX,z:centerZ};
+    function beam(x,y,z,w,h,d){
+        const part=storyPart(frame,'a-box',{position:{x,y,z},width:w,height:h,depth:d});
+        applyArchitectureMaterial(part,'siding');
+        return part;
+    }
+    beam(0,1.96,0,5.25,.20,.23);
+    beam(0,.57,0,5.25,.12,.27);
+    for(const x of [-2.52,2.52]){
+        beam(x,.98,0,.19,1.96,.25);
+        beam(x,.09,0,.39,.18,.78);
+        const brace=storyPart(frame,'a-box',{position:{x,y:1.79,z:0},width:.25,height:.26,depth:.30});
+        applyArchitectureMaterial(brace,'rust');
+    }
+    const rack={active:-1,light:storyPart(frame,'a-light',{type:'point',color:'#ffd69a',intensity:0,distance:3,decay:1.7})};
+    const maps=bellTextures();
+    // Closed lathe profile: the outer cast-metal wall rolls into a hollow inner wall.
+    const profile=[[.34,0],[.355,.032],[.34,.075],[.285,.14],[.22,.25],[.17,.40],[.13,.50],[.08,.55],[.035,.57],
+        [.025,.53],[.064,.515],[.108,.48],[.138,.39],[.19,.24],[.254,.135],[.302,.05],[.315,0],[.34,0]];
+    const geometry=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32);
+    for(let i=0;i<friendlyBellNotes.length;i++){
+        const x=(i-(friendlyBellNotes.length-1)/2)*spacing;
+        const root=friendlyRoot(scene,centerX+x,ghost.floor,centerZ);
+        const pivot=friendlyRoot(root,0,1.82,0);
+        const shell=friendlyRoot(pivot,0,-.66,0);
+        const metal=new T.MeshStandardMaterial({color:friendlyBellColors[i],metalness:.48,roughness:.72,
+            normalMap:maps.normal,normalScale:new T.Vector2(.35,.35),roughnessMap:maps.roughness,
+            emissive:0xc79442,emissiveIntensity:0});
+        shell.setObject3D('mesh',new T.Mesh(geometry,metal));
+        // A cast lip and clapper make the bell recognizable from every angle.
+        const lip=storyPart(pivot,'a-torus',{position:'0 -.64 0',rotation:'90 0 0',radius:.337,'radius-tubular':.017,
+            material:{color:friendlyBellColors[i],metalness:.45,roughness:.6}});
+        storyPart(pivot,'a-cylinder',{position:'0 -.44 0',radius:.025,height:.43,material:{color:'#433e32',metalness:.5,roughness:.9}});
+        storyPart(pivot,'a-sphere',{position:'0 -.66 0',radius:.065,material:{color:'#6e5b3f',metalness:.55,roughness:.6}});
+        storyPart(root,'a-torus',{position:'0 1.86 0',radius:.08,'radius-tubular':.022,material:{color:'#524735',metalness:.55,roughness:.7}});
+        const plaque=storyPart(root,'a-box',{position:'0 .57 .155',width:.31,height:.16,depth:.035,
+            material:{color:'#40372a',roughness:.83,metalness:.25}});
+        const label=storyPart(root,'a-text',{value:String(i+1),color:'#e1d2ae',align:'center',width:1.35,position:'0 .57 .18'});
+        const bell={root,pivot,shell,metal,label,rack,x,index:i,glowing:false,struckAt:-Infinity,
+            target:friendlyTarget(root,()=>friendlyBellAnswer(ghost,i),'Ring bell '+(i+1),5.6)};
         ghost.bells.push(bell);
+    }
+    // Keep the rack solid while leaving room to walk around either side.
+    furnitureColliders.push({x:centerX,y:ghost.floor,z:centerZ,angle:0,w:2.65,d:.20,h:2.06});
+    for(const x of [-2.52,2.52])furnitureColliders.push({x:centerX+x,y:ghost.floor,z:centerZ,angle:0,w:.20,d:.40,h:2.06});
+}
+
+function updateBellMotion(ghost,now){
+    for(const bell of ghost.bells||[]){
+        const t=(now-bell.struckAt)/1000;
+        bell.pivot.object3D.rotation.z=t<2?Math.sin(t*12)*Math.exp(-t*2.5)*.18:0;
     }
 }
 
@@ -216,8 +282,8 @@ function friendlyStartBellRound(ghost, reuse = false) {
     if (!reuse) {
         ghost.sequence = [];
         for (let i = 0; i < ghost.round + 3; i++) {
-            let value = Math.floor(Math.random() * 4);
-            if (ghost.sequence[i-1] === value) value = (value + 1) % 4;
+            let value = Math.floor(Math.random() * ghost.bells.length);
+            if (ghost.sequence[i-1] === value) value = (value + 1) % ghost.bells.length;
             ghost.sequence.push(value);
         }
     }
@@ -249,16 +315,9 @@ function friendlyBellAnswer(ghost, i) {
     ghost.answerIndex++;
     if (ghost.answerIndex < ghost.sequence.length) return;
     ghost.round++;
-    if (ghost.round === 3) {
-        ghost.stage = 'return';
-        for (const bell of ghost.bells) {
-            bell.target.enabled = false;
-            friendlyBellGlow(bell, false);
-        }
-        storyInstruction('All 3 rounds complete. Return to the seal to collect your blanket.', 5000);
-    } else {
-        friendlyStartBellRound(ghost);
-    }
+    ghost.stage='between';
+    ghost.bellNextAt=millis()+850;
+    for(const bell of ghost.bells)bell.target.enabled=false;
 }
 
 function removeKeeperScarf(ghost){
@@ -288,9 +347,15 @@ function friendlyTalk(ghost) {
                 range:5.25,resumeRange:4.25,valid:()=>ghost.stage==='return'
             });
         }else{
-            ghost.stage='done';
-            grantToken(ghost.token,friendlyCheckpoint(ghost),inventoryWorldSource(ghost.root,.55));
-            showNPCDialogue(friendlyFarewells[ghost.token]);
+            showNPCDialogue(friendlyFarewells[ghost.token],()=>{
+                if(ghost.stage!=='return')return;
+                ghost.stage='done';
+                grantToken(ghost.token,friendlyCheckpoint(ghost),inventoryWorldSource(ghost.root,.55));
+            },{
+                id:'friendly-'+ghost.token+'-gift',
+                anchor:{x:ghost.x,y:ghost.floor+friendlyEyeHeight,z:ghost.z},
+                range:5.25,resumeRange:4.25,valid:()=>ghost.stage==='return'
+            });
         }
         return;
     }
@@ -330,7 +395,7 @@ function friendlyTalk(ghost) {
     } else if (ghost.stage === 'idle') {
         friendlyPrepareAudio();
         ghost.stage = 'ready';
-        storyInstruction("Find the four bells. Ring one to begin; watch the sequence, then repeat it. Complete 3 rounds.", 7500);
+        storyInstruction("Find the five bells. Click one to begin; watch and listen, then repeat the sequence. Complete 3 rounds.", 7500);
         // The player can start the sequence at the bells instead of missing it while walking.
         for (const bell of ghost.bells) {
             bell.target.enabled = true;
@@ -342,7 +407,7 @@ function friendlyTalk(ghost) {
             };
         }
     } else if (ghost.stage === 'ready') {
-        storyInstruction('Ring any of the four bells to begin.', 3500);
+        storyInstruction('Click any of the five bells to begin.', 3500);
     } else {
         storyInstruction('Watch the bells, then repeat their call.', 3000);
     }
@@ -382,6 +447,7 @@ function updateFriendlyGhostVisuals(position){
         const onFloor=Math.abs(position.y-friendlyEyeHeight-ghost.floor)<1.25;
         const distance=Math.hypot(position.x-ghost.x,position.z-ghost.z);
         if(onFloor && ghost.hearth?.lit)updateKeeperHearth(ghost.hearth,time);
+        if(onFloor && ghost.bells)updateBellMotion(ghost,time);
         ghost.root.object3D.rotation.y=Math.atan2(position.x-ghost.x,position.z-ghost.z);
         ghost.root.object3D.position.y=ghost.floor+.14+Math.sin(time*.002+ghost.level)*.07;
         if(ghost.sprite)ghost.sprite.offset.x=Math.floor(time/200)%4*.25;
@@ -401,7 +467,23 @@ function updateFriendlyGhosts(position) {
             resetFriendlyGhostChallenge();
             if (onFloor) storyInstruction('Return to the keeper to try again.', 4500);
         }
+        if (ghost.token==='blanket' && ghost.stage==='between'){
+            if(time>=ghost.flashUntil && ghost.lastFlash>=0){
+                friendlyBellGlow(ghost.bells[ghost.lastFlash],false);ghost.lastFlash=-1;
+            }
+            if(time>=ghost.bellNextAt){
+                if(ghost.round===3){
+                    ghost.stage='return';
+                    if(onFloor)storyInstruction('All three rounds complete. Return to the seal.',3000);
+                }else friendlyStartBellRound(ghost);
+            }
+        }
         if (ghost.token === 'blanket' && ghost.stage === 'watch') {
+            if(!onFloor || Math.hypot(position.x-ghost.bellCenter.x,position.z-ghost.bellCenter.z)>6.5){
+                ghost.sequenceStart=time+1800;ghost.watchStep=-1;
+                for(const bell of ghost.bells)friendlyBellGlow(bell,false);
+                continue;
+            }
             const elapsed = time - ghost.sequenceStart;
             const step = Math.floor(elapsed / 900);
             if (elapsed >= 0 && step >= ghost.sequence.length) {
@@ -434,8 +516,10 @@ function updateFriendlyGhosts(position) {
         } else if (ghost.stage === 'answer') {
             prompt.textContent = 'Bell round ' + (ghost.round + 1) + '/3 · Repeat ' +
                 (ghost.answerIndex + 1) + '/' + ghost.sequence.length;
+        } else if(ghost.stage==='between'){
+            prompt.textContent='Round '+ghost.round+'/3 complete';
         } else if (ghost.stage === 'ready') {
-            prompt.textContent = 'Ring any bell to begin.';
+            prompt.textContent = 'Click any bell to begin.';
         } else if (ghost.stage === 'chop') {
             prompt.textContent = 'Split the logs at the chopping block.';
         } else if (ghost.stage === 'light') {

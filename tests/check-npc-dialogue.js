@@ -82,3 +82,15 @@ assert(run('keeper.stage==="done" && !keeper.scarfModel.visible && gifts.join(",
 run('friendlyTalk(keeper)');
 assert(run('!npcConversation.lines[0][2].includes("Take my scarf") && gifts.length===1'));
 console.log('PASS: gift waits for the keeper’s entire offer, interruption restarts, worn scarf disappears, reward is issued once');
+
+// The seal cannot grant the blanket before the farewell offer, including when interrupted.
+run('hideNPCDialogue(); let seal={token:"blanket",stage:"return",x:0,z:0,floor:24,root:{}};friendlyTalk(seal)');
+assert(run('seal.stage==="return" && gifts.join(",")==="scarf"'));
+ctx.now+=15000;run('updateNPCDialogue(now,{x:0,y:25.65,z:0})');
+assert(run('npcConversation.index===1 && gifts.join(",")==="scarf"'));
+ctx.now+=200;run('updateNPCDialogue(now,{x:12,y:25.65,z:0})');
+assert(run('!npcDialogueActive() && seal.stage==="return"'));
+run('updateNPCDialogue(now,{x:0,y:25.65,z:0})');
+for(let i=0;i<3;i++){ctx.now+=15000;run('updateNPCDialogue(now,{x:0,y:25.65,z:0})');}
+assert(run('seal.stage==="done" && gifts.join(",")==="scarf,blanket"'));
+console.log('PASS: blanket reward is deferred until the seal finishes offering it');
