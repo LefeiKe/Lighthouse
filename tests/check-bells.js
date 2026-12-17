@@ -8,8 +8,10 @@ const ctx=vm.createContext({Math,console,now:0,millis:()=>ctx.now,document:{getE
 });
 vm.runInContext(fs.readFileSync('friendlyGhosts.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
-run('friendlyPrepareAudio=()=>{};friendlyRing=i=>{}; let seal={floor:24,x:4.3,z:-1.3,token:"blanket",target:{enabled:true}};friendlyBells({},seal);friendlyGhosts.push(seal)');
+run('friendlyPrepareAudio=()=>{};let ringing=[];friendlyRing=i=>ringing.push(i); let seal={floor:24,x:4.3,z:-1.3,token:"blanket",target:{enabled:true}};friendlyBells({},seal);friendlyGhosts.push(seal)');
 assert.equal(run('seal.bells.length'),5);
+assert(run('seal.bellCenter.x===-.70 && seal.bells.every(b=>b.root.attrs.rotation==="0 90 0")'));
+assert(colliders.every(c=>c.angle===Math.PI/2 && c.x===-.70));
 assert.equal(run('new Set(friendlyBellNotes).size'),5);
 assert(run('seal.bells.every(b=>b.shell.mesh.geometry.points.length>12 && b.metal.normalMap && b.metal.roughnessMap)'));
 assert(run('seal.bells[0].label.attrs.value==="1" && seal.bells[4].label.attrs.value==="5"'));
@@ -27,6 +29,9 @@ run('updateFriendlyGhosts({x:2.2,y:25.65,z:-3})');
 assert(run('seal.stage==="answer" && seal.bells.every(b=>b.target.enabled)'));
 const seq=run('seal.sequence.join(",")');
 run('friendlyBellAnswer(seal,1)');
+assert(run('seal.stage==="retry" && ringing.at(-1)===1 && seal.bells[1].glowing && seal.round===0'));
+ctx.now+=851;run('updateFriendlyGhosts({x:2.2,y:25.65,z:-3})');
+assert(run('seal.stage==="watch" && !seal.bells[1].glowing'));
 assert.equal(run('seal.sequence.join(",")'),seq);
 for(let round=0;round<3;round++){
     ctx.now=run('seal.sequenceStart+seal.sequence.length*900');

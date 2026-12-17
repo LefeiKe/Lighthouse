@@ -220,9 +220,10 @@ function friendlyBells(scene, ghost) {
     ghost.flashUntil = 0;
     ghost.lastFlash = -1;
 
-    // A shared timber rack, placed clear of the stairs and facing the room.
-    const T=AFRAME.THREE,centerX=2.2,centerZ=-5.35,spacing=1.08;
+    // Parallel to the stairwell’s eastern railing, facing the open room.
+    const T=AFRAME.THREE,centerX=-.70,centerZ=-.35,spacing=1.08;
     const frame=friendlyRoot(scene,centerX,ghost.floor,centerZ);
+    frame.setAttribute('rotation','0 90 0');
     ghost.bellCenter={x:centerX,z:centerZ};
     function beam(x,y,z,w,h,d){
         const part=storyPart(frame,'a-box',{position:{x,y,z},width:w,height:h,depth:d});
@@ -245,7 +246,8 @@ function friendlyBells(scene, ghost) {
     const geometry=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32);
     for(let i=0;i<friendlyBellNotes.length;i++){
         const x=(i-(friendlyBellNotes.length-1)/2)*spacing;
-        const root=friendlyRoot(scene,centerX+x,ghost.floor,centerZ);
+        const root=friendlyRoot(scene,centerX,ghost.floor,centerZ-x);
+        root.setAttribute('rotation','0 90 0');
         const pivot=friendlyRoot(root,0,1.82,0);
         const shell=friendlyRoot(pivot,0,-.66,0);
         const metal=new T.MeshStandardMaterial({color:friendlyBellColors[i],metalness:.48,roughness:.72,
@@ -266,8 +268,8 @@ function friendlyBells(scene, ghost) {
         ghost.bells.push(bell);
     }
     // Keep the rack solid while leaving room to walk around either side.
-    furnitureColliders.push({x:centerX,y:ghost.floor,z:centerZ,angle:0,w:2.65,d:.20,h:2.06});
-    for(const x of [-2.52,2.52])furnitureColliders.push({x:centerX+x,y:ghost.floor,z:centerZ,angle:0,w:.20,d:.40,h:2.06});
+    furnitureColliders.push({x:centerX,y:ghost.floor,z:centerZ,angle:Math.PI/2,w:2.65,d:.20,h:2.06});
+    for(const x of [-2.52,2.52])furnitureColliders.push({x:centerX,y:ghost.floor,z:centerZ-x,angle:Math.PI/2,w:.20,d:.40,h:2.06});
 }
 
 function updateBellMotion(ghost,now){
@@ -303,15 +305,19 @@ function friendlyStartBellRound(ghost, reuse = false) {
 function friendlyBellAnswer(ghost, i) {
     if (ghost.stage !== 'answer') return;
     friendlyPrepareAudio();
-    if (ghost.sequence[ghost.answerIndex] !== i) {
-        friendlyStartBellRound(ghost, true);
-        return;
-    }
+    // Even an incorrect strike is heard and shown before replaying the sequence.
     friendlyRing(i);
     if (ghost.lastFlash >= 0) friendlyBellGlow(ghost.bells[ghost.lastFlash], false);
     ghost.lastFlash = i;
     friendlyBellGlow(ghost.bells[i], true);
     ghost.flashUntil = millis() + 350;
+    if(ghost.sequence[ghost.answerIndex]!==i){
+        ghost.stage='retry';
+        ghost.bellNextAt=millis()+850;
+        for(const bell of ghost.bells)bell.target.enabled=false;
+        storyInstruction('Not quite. Listen again.',850);
+        return;
+    }
     ghost.answerIndex++;
     if (ghost.answerIndex < ghost.sequence.length) return;
     ghost.round++;
@@ -467,12 +473,13 @@ function updateFriendlyGhosts(position) {
             resetFriendlyGhostChallenge();
             if (onFloor) storyInstruction('Return to the keeper to try again.', 4500);
         }
-        if (ghost.token==='blanket' && ghost.stage==='between'){
+        if (ghost.token==='blanket' && ['between','retry'].includes(ghost.stage)){
             if(time>=ghost.flashUntil && ghost.lastFlash>=0){
                 friendlyBellGlow(ghost.bells[ghost.lastFlash],false);ghost.lastFlash=-1;
             }
             if(time>=ghost.bellNextAt){
-                if(ghost.round===3){
+                if(ghost.stage==='retry')friendlyStartBellRound(ghost,true);
+                else if(ghost.round===3){
                     ghost.stage='return';
                     if(onFloor)storyInstruction('All three rounds complete. Return to the seal.',3000);
                 }else friendlyStartBellRound(ghost);
@@ -516,6 +523,8 @@ function updateFriendlyGhosts(position) {
         } else if (ghost.stage === 'answer') {
             prompt.textContent = 'Bell round ' + (ghost.round + 1) + '/3 · Repeat ' +
                 (ghost.answerIndex + 1) + '/' + ghost.sequence.length;
+        } else if(ghost.stage==='retry'){
+            prompt.textContent='Listen again…';
         } else if(ghost.stage==='between'){
             prompt.textContent='Round '+ghost.round+'/3 complete';
         } else if (ghost.stage === 'ready') {
