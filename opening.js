@@ -142,7 +142,7 @@ function buildEntrance(scene) {
     insertedKey.setAttribute('position','0 0 0.45');
     addStoryTarget(doorHinge, function () {
         if (!hasKey) {
-            storyMessage("It's locked...Hold on, are those shards of glass around the side of the tower?");
+            storyMessage("It's locked... I should explore the surroundings.");
         } else if (!keyInserted) {
             keyInserted=true;
             keyInsertionStarted=millis();

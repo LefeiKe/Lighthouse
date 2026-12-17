@@ -224,13 +224,18 @@ function updateFinalBoss(position){
         if(position.y<finalRoomY+playerEyeHeight-0.2 || Math.hypot(position.x,position.z)>9)return;
         if(!['teddy','scarf','blanket'].every(hasToken)){
             if(now-finalMissingHintAt>6500){
-                storyMessage('Three spirits are still waiting for you below.');
+                storyMessage('There is more to explore.');
                 finalMissingHintAt=now;
             }
             return;
         }
+        if(Math.hypot(position.x-2.8,position.z-2.5)>5.5 || npcDialogueActive())return;
         finalBossState='introduction';
-        showNPCDialogue(finalIntroduction,showFinalChoice);
+        showNPCDialogue(finalIntroduction,showFinalChoice,{
+            id:'final-introduction',
+            anchor:{x:2.8,y:finalRoomY+playerEyeHeight,z:2.5},
+            range:7,resumeRange:5.5,valid:()=>finalBossState==='introduction'
+        });
     }else if(finalBossState==='reason'){
         const elapsed=now-finalSequenceAt;
         if(elapsed>=2300 && finalSequenceStep===0){

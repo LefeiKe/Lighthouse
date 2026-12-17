@@ -34,3 +34,28 @@ assert.strictEqual(run('guardianIntroductions.every(lines=>lines.length===1)'),t
 assert.strictEqual(run('guardianDepartureLines.length'),3);
 assert.strictEqual(run('[...Object.values(friendlyIntroductions).flat(),...Object.values(friendlyFarewells).flat(),...guardianIntroductions.flat(),...guardianDepartureLines,...guardianFinalConversation,...finalIntroduction].every(line=>line[2].length<=65)'),true);
 console.log('PASS: timed typewriter, automatic advance, no overlapping conversations, silent player');
+
+// Leaving the conversation range cancels without completing, then starts from line one.
+run("showNPCDialogue(friendlyIntroductions.teddy,()=>completed++,{id:'child',anchor:{x:0,y:0,z:0},range:5,resumeRange:4})");
+ctx.now+=15000;run("updateNPCDialogue(now,{x:0,y:0,z:0})");
+assert.strictEqual(run('npcConversation.index'),1);
+run("updateNPCDialogue(now,{x:6,y:0,z:0})");
+assert.strictEqual(run('npcDialogueActive()'),false);
+assert.strictEqual(ids.npcDialogue.hidden,true);
+assert.strictEqual(ctx.completed,1);
+assert.strictEqual(run('pausedNPCConversations.size'),1);
+run("updateNPCDialogue(now,{x:4.5,y:0,z:0})");
+assert.strictEqual(run('npcDialogueActive()'),false);
+run("updateNPCDialogue(now,{x:3,y:0,z:0},false)");
+assert.strictEqual(run('npcDialogueActive()'),false);
+run("updateNPCDialogue(now,{x:3,y:0,z:0})");
+assert.strictEqual(run('npcConversation.index'),0);
+assert.strictEqual(ids.npcLine.textContent,'');
+assert.strictEqual(run('pausedNPCConversations.size'),0);
+for(let i=0;i<lines;i++){ctx.now+=15000;run("updateNPCDialogue(now,{x:0,y:0,z:0})");}
+assert.strictEqual(ctx.completed,2);
+assert.strictEqual(run('npcDialogueActive()'),false);
+run("showNPCDialogue(friendlyFarewells.teddy)");
+run("updateNPCDialogue(now,{x:100,y:100,z:100})");
+assert.strictEqual(run('npcDialogueActive()'),true);
+console.log('PASS: interrupted introductions restart at line one; completed challenge farewells do not restart');

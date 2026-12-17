@@ -143,42 +143,45 @@ function respawnAtCheckpoint(fallback) {
 }
 
 // Only the guardian's physical landing gate restricts upward progress.
-function guardianFloorObjective(level){
-    return [
-        'Climb the stairs to investigate the dark tower.',
-        'Find the child and finish the teddy bear.',
-        'Help the old keeper light his fireplace.',
-        'Help the seal remember its family’s calls.'
-    ][level]||'Continue upward to the lantern room.';
+function guardianFloorObjective(){
+    return 'There is more to explore here.';
+}
+
+function guardianDialogueProximity(level){
+    return {
+        id:'guardian-'+level,
+        anchor:{x:stairLeft,y:guardianLandingHeight(level)+playerEyeHeight,z:guardianLandingZ},
+        range:4.8,resumeRange:3.8,
+        valid:()=>guardianLevel===level && guardian.departure===null && !guardianCombatPending
+    };
 }
 
 function handleGuardianEncounter(position) {
     if (developerMode || guardianTransitionActive() || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive()) return;
     const level=guardianLevel;
+    const proximity=guardianDialogueProximity(level);
     if(level>0 && !friendlyGhostsReady(level)){
-        // Let the player approach and hear the hostile spirit, but never start
-        // combat or open the gate until the friendly challenge is completed.
+        // The threat is heard before the puzzle too, but must finish before
+        // the ghost is considered introduced.
         if(level<3 && !guardianIntroduced.has(level)){
-            guardianIntroduced.add(level);
-            showNPCDialogue(guardianIntroductions[level]);
+            showNPCDialogue(guardianIntroductions[level],()=>guardianIntroduced.add(level),proximity);
         }
         return;
     }
     const encounterPosition={x:position.x,y:position.y,z:position.z};
-    // The fourth encounter is the first real conversation with the vengeful spirit.
     if(level===3){
-        showNPCDialogue(guardianFinalConversation,()=>completeFloorMinigame(level));
+        showNPCDialogue(guardianFinalConversation,()=>completeFloorMinigame(level),proximity);
         return;
     }
     if(!guardianIntroduced.has(level)){
-        guardianIntroduced.add(level);
         showNPCDialogue(guardianIntroductions[level],()=>{
+            guardianIntroduced.add(level);
             if(level===0)completeFloorMinigame(0);
             else {
                 const current=world.getUserPosition?.()||encounterPosition;
                 if(isNearGuardian(current,level))beginGuardianCombat(level,current);
             }
-        });
+        },proximity);
         return;
     }
     if(level===0)completeFloorMinigame(0);

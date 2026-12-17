@@ -245,7 +245,7 @@ function updateGhosts(position){
     if(near && !developerMode && !combatActive()){
         const unfinished=guardianLevel>0 && !friendlyGhostsReady(guardianLevel);
         document.getElementById('storyPrompt').textContent=unfinished?
-            'A vengeful ghost blocks your way. '+guardianFloorObjective(guardianLevel):
+            guardianFloorObjective(guardianLevel):
             'A vengeful ghost blocks your way.';
         handleGuardianEncounter(position);
     }else if(playerInside && !developerMode && guardianLevel===0 && !npcDialogueActive()){

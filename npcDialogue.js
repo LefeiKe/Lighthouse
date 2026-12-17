@@ -1,6 +1,7 @@
 // In-world conversations are separate from challenge interfaces.
 let npcConversation=null;
 let npcDialogueReady=false;
+const pausedNPCConversations=new Map();
 
 function npcDialogueActive(){return npcConversation!==null;}
 
@@ -12,11 +13,12 @@ function setupNPCDialogue(){
 
 }
 
-function showNPCDialogue(lines,onComplete=()=>{}){
+function showNPCDialogue(lines,onComplete=()=>{},proximity=null){
     if(npcDialogueActive() || !lines.length)return false;
     setupNPCDialogue();
     document.getElementById('storyMessage').hidden=true;
-    npcConversation={lines,index:0,onComplete,started:millis(),shown:0};
+    if(proximity)pausedNPCConversations.delete(proximity.id);
+    npcConversation={lines,index:0,onComplete,proximity,started:millis(),shown:0};
     document.body.classList.add('npc-speaking');
     document.getElementById('npcDialogue').hidden=false;
     renderNPCDialogue();
@@ -34,9 +36,38 @@ function renderNPCDialogue(){
     text.classList.add('npc-typing');
 }
 
-function updateNPCDialogue(now=millis()){
+function npcConversationDistance(position,proximity){
+    return Math.hypot(position.x-proximity.anchor.x,position.y-proximity.anchor.y,position.z-proximity.anchor.z);
+}
+
+function hideNPCDialogue(){
+    npcConversation=null;
+    document.getElementById('npcDialogue').hidden=true;
+    document.body.classList.remove('npc-speaking');
+}
+
+function updateNPCDialogue(now=millis(),position=null,allowResume=true){
+    if(!npcConversation && position && allowResume){
+        for(const [id,paused] of pausedNPCConversations){
+            const proximity=paused.proximity;
+            if(proximity.valid && !proximity.valid()){
+                pausedNPCConversations.delete(id);
+                continue;
+            }
+            if(npcConversationDistance(position,proximity)<=proximity.resumeRange){
+                showNPCDialogue(paused.lines,paused.onComplete,proximity);
+                break;
+            }
+        }
+    }
     const conversation=npcConversation;
     if(!conversation)return;
+    const proximity=conversation.proximity;
+    if(proximity && position && npcConversationDistance(position,proximity)>proximity.range){
+        if(!proximity.valid || proximity.valid())pausedNPCConversations.set(proximity.id,conversation);
+        hideNPCDialogue();
+        return;
+    }
     const text=conversation.lines[conversation.index][2];
     const elapsed=Math.max(0,now-conversation.started);
     const count=Math.min(text.length,Math.floor(elapsed/npcCharacterMs));
@@ -54,9 +85,7 @@ function advanceNPCDialogue(){
     if(!npcConversation)return;
     if(++npcConversation.index<npcConversation.lines.length){renderNPCDialogue();return;}
     const complete=npcConversation.onComplete;
-    npcConversation=null;
-    document.getElementById('npcDialogue').hidden=true;
-    document.body.classList.remove('npc-speaking');
+    hideNPCDialogue();
     complete();
 }
 

@@ -129,7 +129,7 @@ function draw() {
         setupTowerMovement();
         spawnInitialized = true;
     }
-    updateNPCDialogue();
+    updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
     updateWoodWorkshop();
     if(woodWorkshopActive())return;
     if(updateGuardianTransition())return;

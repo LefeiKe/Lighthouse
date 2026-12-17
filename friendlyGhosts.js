@@ -298,8 +298,15 @@ function friendlyTalk(ghost) {
         return;
     }
     if(!ghost.introduced){
-        ghost.introduced=true;
-        showNPCDialogue(friendlyIntroductions[ghost.token],()=>friendlyTalk(ghost));
+        showNPCDialogue(friendlyIntroductions[ghost.token],()=>{
+            ghost.introduced=true;
+            friendlyTalk(ghost);
+        },{
+            id:'friendly-'+ghost.token,
+            anchor:{x:ghost.x,y:ghost.floor+friendlyEyeHeight,z:ghost.z},
+            range:5.25,resumeRange:4.25,
+            valid:()=>!ghost.introduced && ghost.stage!=='done'
+        });
         return;
     }
     if (ghost.token === 'teddy') {
@@ -440,11 +447,11 @@ function updateFriendlyGhosts(position) {
         } else if (ghost.stage === 'sewing' && near && !teddyWorkshopActive()) {
             prompt.textContent = 'Click the child to continue sewing the teddy bear.';
         } else if (near && ghost.stage === 'idle') {
-            prompt.textContent = 'Click to speak to ' + ghost.name + '.';
+            prompt.textContent = 'Click to speak.';
         } else if(ghost.stage==='idle' && !prompt.textContent){
-            prompt.textContent='Explore this floor. '+guardianFloorObjective(ghost.level);
+            prompt.textContent=guardianFloorObjective(ghost.level);
         } else if(ghost.stage==='done' && guardianLevel===ghost.level && !prompt.textContent){
-            prompt.textContent='Return to the stairs.';
+            prompt.textContent='Continue exploring.';
         }
     }
 }

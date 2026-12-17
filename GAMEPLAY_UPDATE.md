@@ -21,7 +21,7 @@ existing models, textures, environment, movement, and furniture.
 - Scene 1: existing Orville discovery, note, and key; a lightweight local rain volume follows the player outside and stops inside the tower. Stereo synthesized rain and rolling ocean surf start after the first interaction and fade smoothly to silence indoors.
 - Scene 2: sea-goo clues.
 - Scene 3: first guardian blocks the player until its angry warning finishes, then fades.
-- Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Only stages 1 and 2 spawn; stages 3–6 require merges. Close and reopen to resume.
+- Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Four starting tiles are spawned. Only stages 1 and 2 spawn; stages 3–6 require merges. Close and reopen to resume.
 - Scene 5: first dark combat arena reached from floor 8; survive seven waves from one spirit.
 - Scene 6: former keeper on floor 16; collect three bundles of firewood in
   45 seconds, use the chopping block for six timed chops with progressively smaller target zones (27% to 7.5%), light the hearth, return to receive the scarf.
@@ -33,7 +33,7 @@ existing models, textures, environment, movement, and furniture.
 
 The upper-left visual inventory keeps the key, teddy bear, scarf and blanket. The key remains displayed after use. The new sprite sheets are original generated artwork, optimized as WebP.
 
-NPC conversations appear separately above the 3D world. Lines type out at 30 characters per second and remain visible another 1–2 seconds before advancing automatically. Short, conversational lines appear as floating cinematic subtitles without a box or emotion labels. Vengeful spirits speak in fragments and leave with urgent parting words. Only NPCs speak; the player can move during conversations. Challenge panels contain only mechanics and objectives.
+NPC conversations appear separately above the 3D world. Lines type out at 30 characters per second and remain visible another 1–2 seconds before advancing automatically. Short, conversational lines appear as floating cinematic subtitles without a box or emotion labels. Vengeful spirits speak in fragments and leave with urgent parting words. Only NPCs speak; the player can move during conversations. Unfinished NPC introductions stop beyond conversational range and restart automatically on return; completed challenge farewells are unaffected. Exploration hints do not reveal quest details. Challenge panels contain only mechanics and objectives.
 
 ## Controls
 WASD / arrow keys to move (or slide tiles when the sewing puzzle is open), mouse to look and click targets; during combat

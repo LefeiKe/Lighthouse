@@ -20,7 +20,7 @@ for(let i=0;i<6;i++){
     assert.strictEqual(run('woodChops'),i+1);
     run('tryWoodChop()');
     assert.strictEqual(run('woodChops'),i+1);
-    ctx.now+=i===5?900:450;run('updateWoodWorkshop()');
+    ctx.now+=i===5?901:451;run('updateWoodWorkshop()');
     if(i===1){
         run('closeWoodWorkshop();openWoodWorkshop(()=>completed++)');
         assert.strictEqual(run('woodChops'),2);

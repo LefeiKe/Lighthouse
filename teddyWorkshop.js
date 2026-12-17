@@ -79,7 +79,7 @@ function sewingCanMove(board){
 function sewingReset(){
     sewingBoard=Array(sewingSize*sewingSize).fill(0);
     sewingMoves=0;sewingFinished=false;
-    for(let i=0;i<6;i++)sewingSpawn(sewingBoard);
+    for(let i=0;i<4;i++)sewingSpawn(sewingBoard);
     renderSewingBoard();
 }
 

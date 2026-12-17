@@ -42,7 +42,10 @@ assert.strictEqual(run('guardianBlocksMove({x:stairLeft,y:13.45,z:-2.8},stairLef
 run('handleGuardianEncounter({x:-5,y:13,z:-3})');
 assert.strictEqual(run('pendingBattle'),undefined);
 assert.strictEqual(run('guardian.departure'),null);
+assert.strictEqual(run('guardianIntroduced.has(1)'),false);
+run('pendingDialogue()');
 assert.strictEqual(run('guardianIntroduced.has(1)'),true);
+assert.strictEqual(run('Array.from({length:4},(_,i)=>guardianFloorObjective(i)).every(h=>h==="There is more to explore here.")'),true);
 run('guardianIntroduced.delete(1);guardianLevel=0;friendlyGhosts[0].stage="done";grantToken("teddy",{x:0,y:9.65,z:4.6})');
 assert.strictEqual(run('grantToken("teddy",{x:99,y:99,z:99})'),false);
 assert.strictEqual(run('lighthouseCheckpoint.y'),9.65);

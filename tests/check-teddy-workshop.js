@@ -11,4 +11,8 @@ assert.deepStrictEqual(evaluate('sewingSlide([1,...Array(4).fill(0),1,...Array(1
 assert.deepStrictEqual(evaluate('(()=>{let b=Array(25).fill(0);sewingSpawn(b,()=>0);return b.filter(Boolean)})()'),[1]);
 assert.deepStrictEqual(evaluate('(()=>{let b=Array(25).fill(0);sewingSpawn(b,()=>.999);return b.filter(Boolean)})()'),[2]);
 assert.strictEqual(evaluate('(()=>{let b=Array(25).fill(0);for(let i=0;i<25;i++)sewingSpawn(b,()=>i/25);return Math.max(...b)})()'),2);
+vm.runInContext('renderSewingBoard=()=>{};sewingReset()',ctx);
+assert.strictEqual(evaluate('sewingBoard.filter(Boolean).length'),4);
+assert.strictEqual(evaluate('sewingBoard.every(v=>v<=2)'),true);
+console.log('PASS: four initial raw-material pieces');
 console.log('PASS: directional merge, no double merges, final stage, stuck board and vertical movement');
