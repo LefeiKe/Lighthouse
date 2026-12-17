@@ -67,8 +67,8 @@ function sewingSpawn(board,rng=Math.random){
     const empty=board.flatMap((v,i)=>v===0?[i]:[]);
     if(!empty.length)return;
     const r=rng();
-    // Higher-stage parts appear naturally, keeping this a short story challenge.
-    const level=r<.36?1:r<.68?2:r<.92?3:4;
+    // Only raw materials spawn. Stages 3–6 must be crafted by merging.
+    const level=r<.65?1:2;
     board[empty[Math.floor(rng()*empty.length)]]=level;
 }
 

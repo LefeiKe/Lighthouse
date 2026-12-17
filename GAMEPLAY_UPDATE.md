@@ -21,7 +21,7 @@ existing models, textures, environment, movement, and furniture.
 - Scene 1: existing Orville discovery, note, and key; a lightweight local rain volume follows the player outside and stops inside the tower. Stereo synthesized rain and rolling ocean surf start after the first interaction and fade smoothly to silence indoors.
 - Scene 2: sea-goo clues.
 - Scene 3: first guardian blocks the player until its angry warning finishes, then fades.
-- Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Close and reopen to resume.
+- Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Only stages 1 and 2 spawn; stages 3–6 require merges. Close and reopen to resume.
 - Scene 5: first dark combat arena reached from floor 8; survive seven waves from one spirit.
 - Scene 6: former keeper on floor 16; collect three bundles of firewood in
   45 seconds, use the chopping block for six timed chops with progressively smaller target zones, light the hearth, return to receive the scarf.
@@ -49,3 +49,6 @@ workspace does not contain the existing large repository assets. Placeholder
 primitive models are used for seal, older keeper, boss and challenge props.
 Test collision, game balance, visibility, animation and both endings in the
 actual project before final submission. Review and playtest the gameplay-prototype branch before merging.
+
+## Asset optimization
+All 11 original assets larger than 1 MB were reduced below 1 MB. Existing asset paths and external texture filenames were retained. The large JPEG/PNG textures were resized and recompressed, while the models received lower-polygon geometry (and smaller embedded textures for GLB assets). All 19 affected model files were successfully re-imported and their bounds checked; a browser visual review is still recommended.
