@@ -120,9 +120,9 @@ function updateOpeningCinematic(now=millis()){
     // The final sentence disappears before the world is revealed.
     text.style.opacity='0';
     text.hidden=true;
-    if(!boatArrival?.docked)return true;
     if(openingFadeAt===null){
         openingFadeAt=now;
+        if(boatArrival && !boatArrival.docked && boatArrival.started===null)boatArrival.started=now;
         faceTeleportDirection({x:0,y:0,z:-1});
     }
     const elapsedReveal=now-openingFadeAt;

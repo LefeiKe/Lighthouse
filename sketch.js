@@ -8,7 +8,7 @@ let arrivalBoatEntity;
 let arrivalBoatModel;
 let boatArrival=null;
 let boatWaitStarted=null;
-const boatArrivalDuration=12900;
+const boatArrivalDuration=5800;
 const boatApproachDistance=18;
 let corpseSite = {x: 8, z: -17}; // Keeper lies behind the tower, hidden from the arrival route.
 let ocean;
@@ -142,7 +142,6 @@ function draw() {
         position = world.getUserPosition();
         if(Math.hypot(position.x-boatDeck.x,position.z-boatDeck.z-(boatDeck.spawnOffsetZ||0))>1)return;
         faceTeleportDirection({x:0,y:0,z:-1});
-        boatArrival.started=millis();
         setupTowerMovement();
         spawnInitialized = true;
     }
@@ -153,7 +152,7 @@ function draw() {
     position = world.getUserPosition();
     position = updateBoatArrival(position);
     if(updateOpeningCinematic()){
-        // The crossing happens behind the black screen while the narration plays.
+        // The boat starts its visible approach as the player opens their eyes.
         // Keep weather and audio alive, but hold the player safely on the boat.
         movementKeys.clear();
         updateCoastalAudio(position);
@@ -530,7 +529,8 @@ function configureArrivalBoat(width,length,height,options={}){
     if(boatDeck)return;
     const deckY=dock.top-(options.deckDrop||0);
     const x=dock.x-dock.width/2-width/2-.05;
-    const finalZ=dock.end-2.7;
+    // Moor slightly farther out while keeping the side plank on the dock.
+    const finalZ=dock.end-1.85;
     const z=finalZ+boatApproachDistance;
     const hullY=deckY-height*(options.tapered?.42:.38);
     arrivalBoatEntity.setAttribute('position',{x,y:hullY,z});

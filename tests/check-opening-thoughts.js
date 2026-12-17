@@ -5,7 +5,7 @@ function setup(){
     const ctx=vm.createContext({document:{getElementById:element},now:0,millis:()=>ctx.now});
     vm.runInContext(fs.readFileSync('sketch.js','utf8'),ctx);
     vm.runInContext(fs.readFileSync('opening.js','utf8'),ctx);
-    vm.runInContext('boatArrival={docked:false};let faceTeleportDirection=()=>{}',ctx);
+    vm.runInContext('boatArrival={docked:false,started:null};let faceTeleportDirection=()=>{}',ctx);
     return {ids,ctx,run:code=>vm.runInContext(code,ctx)};
 }
 const spawn='{x:0,z:37}';
@@ -29,12 +29,14 @@ t.ctx.now=6800;t.run('updateOpeningCinematic()');
 assert(t.ids.arrivalText.textContent.includes('from the sea'));
 t.ctx.now=10700;t.run('updateOpeningCinematic()');
 assert.equal(t.ids.arrivalText.textContent,'...I need to find him.');
-assert.equal(t.run('openingThoughts.reduce((sum,line)=>sum+line.duration,0)'),t.run('boatArrivalDuration'));
+assert.equal(t.run('boatArrival.started'),null);
+assert(t.run('boatArrivalDuration<6500'));
 t.ctx.now=12900;t.run('updateOpeningCinematic()');
 assert(t.ids.arrivalText.hidden);
 assert.equal(t.ids.arrivalCover.style.opacity,'1');
 assert(t.run('!openingCinematicComplete'));
-t.run('boatArrival.docked=true;updateOpeningCinematic()');
+assert.equal(t.run('boatArrival.started'),12900);
+assert(!t.run('boatArrival.docked'));
 assert(!t.ids.arrivalEyeMask.hidden);
 assert(!t.ids.arrivalEyePath.attrs.d.includes(' C '));
 assert.equal(t.ids.arrivalCover.style.background,'transparent');
@@ -52,6 +54,7 @@ assert(t.ids.arrivalEyePath.attrs.d.includes(' C '));
 t.ctx.now=17550;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalCover.hidden);
 assert(t.run('openingCinematicComplete'));
+assert(!t.run('boatArrival.docked'));
 t.ctx.now=30000;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalText.hidden);
 t.run('updateOpeningStory(corpseSite)');
@@ -66,7 +69,7 @@ t.ctx.now=4000;t.run('updateOpeningStory('+spawn+')');
 assert.equal(t.ids.storyMessage.textContent,'The key fits.');
 t.ctx.now=9500;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
-console.log('PASS: four centered opening lines with individual fades, wait until docked, curved and irregular waking blinks and independent gameplay thoughts.');
+console.log('PASS: four centered opening lines with individual fades, start boat approach during curved and irregular waking blinks and independent gameplay thoughts.');
 
 // The tower occludes the body from the initial player position.
 t=setup();
