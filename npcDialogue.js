@@ -9,17 +9,12 @@ const npcCharacterMs=1000/30;
 function setupNPCDialogue(){
     if(npcDialogueReady)return;
     npcDialogueReady=true;
-    window.addEventListener('keydown',event=>{
-        if(npcDialogueActive() && navigationKeys.has(event.code)){
-            event.preventDefault();event.stopImmediatePropagation();
-        }
-    },true);
+
 }
 
 function showNPCDialogue(lines,onComplete=()=>{}){
     if(npcDialogueActive() || !lines.length)return false;
     setupNPCDialogue();
-    movementKeys.clear();
     document.getElementById('storyMessage').hidden=true;
     npcConversation={lines,index:0,onComplete,started:millis(),shown:0};
     document.body.classList.add('npc-speaking');
@@ -62,7 +57,6 @@ function advanceNPCDialogue(){
     npcConversation=null;
     document.getElementById('npcDialogue').hidden=true;
     document.body.classList.remove('npc-speaking');
-    movementKeys.clear();
     complete();
 }
 

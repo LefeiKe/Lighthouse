@@ -4,6 +4,7 @@ let combatHUD = null;
 const combatHalfWidth = 1.9;
 const combatFront = -0.65;
 const combatBack = 2.2;
+const arenaDepth=2.0;
 
 function combatActive() {
     return combatBattle !== null;
@@ -17,7 +18,7 @@ function combatBlocksMove(from, x, z) {
     const side=battle.arena?dx*battle.right.x+dz*battle.right.z:dx;
     const depth=battle.arena?-(dx*battle.forward.x+dz*battle.forward.z):dz;
     const width=battle.arena?battle.halfWidth:combatHalfWidth;
-    return Math.abs(side)>width || depth<combatFront || depth>combatBack;
+    return Math.abs(side)>width || depth<(battle.arena?-arenaDepth:combatFront) || depth>(battle.arena?arenaDepth:combatBack);
 }
 
 function setupCombat() {
@@ -82,7 +83,9 @@ function buildCombatEnemy(battle,index=0) {
     const offset=(index-(battle.enemyCount-1)/2)*2.35;
     const distance=battle.arena?4.6:3.3;
     enemy.position.set(battle.origin.x+battle.forward.x*distance+battle.right.x*offset,
-        battle.origin.y+1.65,battle.origin.z+battle.forward.z*distance+battle.right.z*offset);
+        battle.eyeY,battle.origin.z+battle.forward.z*distance+battle.right.z*offset);
+    // Billboard faces the player even during the fade, before the first combat tick.
+    enemy.rotation.y=Math.atan2(battle.origin.x-enemy.position.x,battle.origin.z-enemy.position.z);
     battle.group.add(enemy);
     return enemy;
 }
@@ -134,17 +137,19 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     const T=AFRAME.THREE;
     const scene=document.getElementById('VRScene');
     const late=level>1;
-    // Face the same direction the player was already looking when the arena starts.
+    // Guardian arenas always open at the center, facing the fixed -Z direction.
+    // Do not inherit a staircase yaw or a camera that was looking up the stairs.
     const forward=new T.Vector3(0,0,-1);
+    let eyeY=origin.y+1.65;
     if(arena && scene.camera){
-        scene.camera.getWorldDirection(forward);
-        forward.y=0;
-        if(forward.lengthSq()<.01)forward.set(0,0,-1);
-        forward.normalize();
+        faceTeleportDirection({x:0,y:0,z:-1},scene);
+        const eye=new T.Vector3();
+        scene.camera.getWorldPosition(eye);
+        if(Math.abs(eye.y-eyeY)<3)eyeY=eye.y;
     }
     const right=new T.Vector3(-forward.z,0,forward.x);
     const battle={
-        level,boss,arena,enemyCount,forward,right,halfWidth:enemyCount>1?3.5:3,origin:{...origin},onWin,onLose,
+        level,boss,arena,enemyCount,forward,right,eyeY,halfWidth:enemyCount>1?3.5:3,origin:{...origin},onWin,onLose,
         scene,group:new T.Group(),shots:[],goo:[],
         health:4,maxHealth:4,enemyHealth:boss?7:0,
         enemyMaxHealth:boss?7:0,
@@ -169,10 +174,11 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     // Thin glowing boundary conveys the actual movement bounds.
     const x=origin.x, y=origin.y+.04, z=origin.z;
     const width=arena?battle.halfWidth:combatHalfWidth;
+    const front=arena?-arenaDepth:combatFront,back=arena?arenaDepth:combatBack;
     const points=[
-        [-width,combatFront],[width,combatFront],
-        [width,combatBack],[-width,combatBack],
-        [-width,combatFront]
+        [-width,front],[width,front],
+        [width,back],[-width,back],
+        [-width,front]
     ].map(([side,depth])=>new T.Vector3(x+right.x*side-forward.x*depth,y,z+right.z*side-forward.z*depth));
     battle.group.add(new T.Line(new T.BufferGeometry().setFromPoints(points),
         new T.LineBasicMaterial({color:0x88b69c,transparent:true,opacity:arena?.22:.65})));
@@ -267,7 +273,7 @@ function updateCombat(position) {
     battle.elapsed+=dt;
     const time=battle.elapsed;
     battle.enemies.forEach((enemy,index)=>{
-        enemy.position.y=battle.origin.y+1.65+Math.sin(time*1.6+index)*.13;
+        enemy.position.y=battle.eyeY+Math.sin(time*1.6+index)*.13;
         enemy.rotation.y=Math.atan2(position.x-enemy.position.x,position.z-enemy.position.z);
         const {tentacles,spriteTexture}=enemy.userData;
         if(tentacles)tentacles.forEach((limb,i)=>limb.rotation.z=Math.sin(time*2+i)*.21);

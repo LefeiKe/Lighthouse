@@ -1,5 +1,5 @@
 // Firewood timing game: six successful chops, with a smaller log and target each time.
-const woodTargetWidths=[.34,.28,.23,.18,.14,.10];
+const woodTargetWidths=[.27,.22,.18,.14,.10,.075];
 const woodLogSizes=[1,.88,.76,.64,.53,.43];
 const woodChopGoal=woodTargetWidths.length;
 let woodWorkshop=null;

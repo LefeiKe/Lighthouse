@@ -6,7 +6,7 @@ vm.runInContext(fs.readFileSync('npcDialogue.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 assert.strictEqual(run('showNPCDialogue(friendlyIntroductions.teddy,()=>completed++)'),true);
 assert.strictEqual(run('npcDialogueActive()'),true);
-assert.strictEqual(ctx.movementKeys.size,0);
+assert.strictEqual(ctx.movementKeys.size,1);
 assert.strictEqual(ids.npcSpeaker.textContent,'Child');
 assert.strictEqual(ids.npcEmotion,undefined);
 assert.strictEqual(ids.npcLine.textContent,'');
@@ -24,6 +24,7 @@ for(let i=0;i<lines;i++){
 }
 assert.strictEqual(run('npcDialogueActive()'),false);
 assert.strictEqual(ctx.completed,1);
+assert.strictEqual(ctx.movementKeys.has('KeyW'),true);
 assert.strictEqual(ids.npcDialogue.hidden,true);
 assert.strictEqual(classes.has('npc-speaking'),false);
 run('updateNPCDialogue()');

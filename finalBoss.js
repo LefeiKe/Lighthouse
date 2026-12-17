@@ -204,7 +204,7 @@ function finishGhostEnding(){
 }
 
 function finalBossLocksMovement(){
-    return !['waiting','fight'].includes(finalBossState);
+    return !['waiting','introduction','fight'].includes(finalBossState);
 }
 function finalBossHasEnded(){
     return finalBossState==='peacefulEnding'||finalBossState==='ghostEnding';

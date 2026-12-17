@@ -39,6 +39,7 @@ function updateGuardianTransition(now=millis()){
         t.phase='in';t.started=now;
         overlay.style.opacity='1';
     }else if(t.phase==='in'){
+        if(t.lookDirection)faceTeleportDirection(t.lookDirection);
         refreshTeleportCamera();
         overlay.style.opacity=String(1-ease(Math.min(1,age/guardianFadeMs)));
         if(age>=guardianFadeMs){
@@ -46,6 +47,7 @@ function updateGuardianTransition(now=millis()){
             overlay.style.pointerEvents='none';
             guardianTransition=null;
             movementKeys.clear();
+            if(t.onReveal)t.onReveal();
         }
     }
     return true;
@@ -76,6 +78,52 @@ function refreshTeleportCamera(scene=document.getElementById('VRScene')){
     if(camera?.matrixWorldInverse && camera.matrixWorld){
         camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     }
+}
+
+// Synchronize both the camera entity and A-Frame look-controls. Otherwise
+// the next mouse event can restore the pre-teleport yaw/pitch.
+function faceTeleportDirection(direction,scene=document.getElementById('VRScene')){
+    const camera=scene?.camera;
+    if(!camera || !direction)return;
+    const T=AFRAME.THREE;
+    const entity=camera.el;
+    const object=entity?.object3D || camera;
+    if(!object.rotation)return;
+    const local=new T.Vector3(direction.x,direction.y,direction.z).normalize();
+    if(object.parent?.getWorldQuaternion){
+        const parentRotation=object.parent.getWorldQuaternion(new T.Quaternion());
+        local.applyQuaternion(parentRotation.invert());
+    }
+    const yaw=Math.atan2(-local.x,-local.z);
+    const pitch=Math.atan2(local.y,Math.hypot(local.x,local.z));
+    const look=entity?.components?.['look-controls'];
+    if(look?.yawObject)look.yawObject.rotation.y=yaw;
+    if(look?.pitchObject)look.pitchObject.rotation.x=pitch;
+    object.rotation.set(pitch,yaw,0,'YXZ');
+    if(entity?.setAttribute)entity.setAttribute('rotation',{x:pitch*180/Math.PI,y:yaw*180/Math.PI,z:0});
+    refreshTeleportCamera(scene);
+}
+
+function aimGuardianTransition(direction){
+    if(guardianTransition)guardianTransition.lookDirection=direction;
+    faceTeleportDirection(direction);
+}
+
+function afterGuardianReveal(callback){
+    if(guardianTransition)guardianTransition.onReveal=callback;
+    else callback();
+}
+
+function guardianApproachPosition(level){
+    const z=guardianGateZ+.22;
+    const rise=guardianLandingHeight(level)-level*8;
+    const t=(stairStart-z)/(stairStart-stairEnd);
+    return {x:stairLeft,y:level*8+rise*t+Math.min(rise/17,rise*(1-t))+playerEyeHeight,z};
+}
+
+function isNearGuardian(position,level){
+    return Math.hypot(position.x-stairLeft,position.z-guardianLandingZ)<3.2 &&
+        Math.abs(position.y-(guardianLandingHeight(level)+1.65))<2.5;
 }
 
 // Movement is owned by the existing desktop controller, including after a teleport.
@@ -126,7 +174,10 @@ function handleGuardianEncounter(position) {
         guardianIntroduced.add(level);
         showNPCDialogue(guardianIntroductions[level],()=>{
             if(level===0)completeFloorMinigame(0);
-            else beginGuardianCombat(level,encounterPosition);
+            else {
+                const current=world.getUserPosition?.()||encounterPosition;
+                if(isNearGuardian(current,level))beginGuardianCombat(level,current);
+            }
         });
         return;
     }
@@ -142,12 +193,25 @@ function beginGuardianCombat(level,returnPosition){
     startGuardianTransition(()=>{
         guardian.root.object3D.visible=false;
         moveInsideLighthouse({x:origin.x,y:origin.y+playerEyeHeight,z:origin.z});
+        aimGuardianTransition({x:0,y:0,z:-1});
         startCombat({
             level,boss:false,origin,arena:true,enemyCount:level===2?3:1,
             onWin:()=>{
-                guardianCombatPending=false;
-                moveInsideLighthouse(returnPosition);
-                completeFloorMinigame(level);
+                // Return to the center of the flight just in front of the ghost.
+                // The spirit stays solid throughout the screen fade-in.
+                const spot=guardianApproachPosition(level);
+                moveInsideLighthouse(spot);
+                const target={x:stairLeft,y:guardianLandingHeight(level)+1.65,z:guardianLandingZ};
+                guardian.root.object3D.visible=true;
+                guardian.root.object3D.position?.set(target.x,target.y,target.z);
+                if(guardian.root.object3D.rotation)guardian.root.object3D.rotation.y=Math.atan2(spot.x-target.x,spot.z-target.z);
+                guardian.material.opacity=.85;
+                guardian.material.color?.copy(guardian.lightColor);
+                aimGuardianTransition({x:target.x-spot.x,y:target.y-spot.y,z:target.z-spot.z});
+                afterGuardianReveal(()=>{
+                    guardianCombatPending=false;
+                    completeFloorMinigame(level);
+                });
             },
             onLose:()=>{
                 guardianCombatPending=false;
