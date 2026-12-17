@@ -33,7 +33,6 @@ function renderNPCDialogue(){
     npcConversation.started=millis();
     npcConversation.shown=0;
     document.getElementById('npcSpeaker').textContent=line[0];
-    document.getElementById('npcEmotion').textContent=line[1]?'('+line[1]+')':'';
     const text=document.getElementById('npcLine');
     text.textContent='';
     document.getElementById('npcLineWrap').setAttribute('data-full',line[2]);
@@ -52,7 +51,7 @@ function updateNPCDialogue(now=millis()){
         conversation.shown=count;
     }
     if(count===text.length)line.classList.remove('npc-typing');
-    const hold=Math.max(2000,Math.min(4000,text.length*45));
+    const hold=Math.max(1000,Math.min(2000,text.length*25));
     if(elapsed>=text.length*npcCharacterMs+hold)advanceNPCDialogue();
 }
 

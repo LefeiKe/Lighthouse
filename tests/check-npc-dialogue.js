@@ -8,13 +8,13 @@ assert.strictEqual(run('showNPCDialogue(friendlyIntroductions.teddy,()=>complete
 assert.strictEqual(run('npcDialogueActive()'),true);
 assert.strictEqual(ctx.movementKeys.size,0);
 assert.strictEqual(ids.npcSpeaker.textContent,'Child');
-assert.strictEqual(ids.npcEmotion.textContent,'(shyly)');
+assert.strictEqual(ids.npcEmotion,undefined);
 assert.strictEqual(ids.npcLine.textContent,'');
 ctx.now=334;run('updateNPCDialogue()');
 assert.strictEqual(ids.npcLine.textContent,'Are you lo');
 assert.strictEqual(run('showNPCDialogue(finalIntroduction)'),false);
-// The fully typed line is held for at least two more seconds.
-ctx.now=run('friendlyIntroductions.teddy[0][2].length*npcCharacterMs')+1900;
+// The fully typed line is held for at least one more second.
+ctx.now=run('friendlyIntroductions.teddy[0][2].length*npcCharacterMs')+900;
 run('updateNPCDialogue()');
 assert.strictEqual(run('npcConversation.index'),0);
 assert.strictEqual(ids.npcLine.textContent,run('friendlyIntroductions.teddy[0][2]'));

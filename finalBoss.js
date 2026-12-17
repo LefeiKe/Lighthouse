@@ -1,6 +1,7 @@
 // Lantern room confrontation and its two mutually exclusive outcomes.
 const finalRoomY = 40.5;
 let finalBossState = 'waiting';
+let finalOrvilleReveal;
 let finalMonster, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTeddy;
 let finalBeacon, finalBeam, finalGoo, finalFallStart;
 let finalPanel, finalHeading, finalText, finalActions, finalOverlay;
@@ -60,6 +61,8 @@ function setupFinalBoss() {
 
     // Reuse primitive shapes so Orville is distinct and no external model is required.
     finalOrville=finalShape(scene,'a-entity',{position:{x:2.8,y:finalRoomY+1.25,z:2.5}});
+    finalOrvilleReveal=createGhostReveal();
+    finalOrville.object3D.visible=false;
     const ghostMaterial={shader:'flat',color:'#cad6d0',transparent:true,opacity:0.65,depthWrite:false};
     const head=finalSoftShape(finalOrville,0,0.78,0,0.33,0.36,0.3,'#cad6d0');
     head.setAttribute('material',ghostMaterial);
@@ -210,6 +213,13 @@ function finalBossHasEnded(){
 function updateFinalBoss(position){
     if(!finalMonster)return;
     const now=millis();
+    if(finalOrville && finalOrvilleReveal){
+        const visible=!['fight','fall'].includes(finalBossState) &&
+            finalOrville.getAttribute('visible')!==false &&
+            Math.abs(position.y-playerEyeHeight-finalRoomY)<1.5 &&
+            Math.hypot(position.x-2.8,position.z-2.5)<15;
+        updateGhostReveal(finalOrville,finalOrvilleReveal,document.getElementById('VRScene'),now/1000,visible,.5);
+    }
     if(finalBossState==='waiting'){
         if(position.y<finalRoomY+playerEyeHeight-0.2 || Math.hypot(position.x,position.z)>9)return;
         if(!['teddy','scarf','blanket'].every(hasToken)){

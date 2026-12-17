@@ -41,17 +41,13 @@
 
 /* Conversations stay over the 3D world, not inside a challenge panel. */
 #npcDialogue[hidden] {display:none}
-#npcDialogue {position:fixed;z-index:75;bottom:11%;left:50%;transform:translateX(-50%);width:min(760px,88vw);box-sizing:border-box;color:#f0e0c5;font:19px/1.5 Georgia,serif;text-align:center;pointer-events:none;text-shadow:0 2px 4px #000,0 0 8px #000}
+#npcDialogue {position:fixed;z-index:75;bottom:11%;left:50%;transform:translateX(-50%);width:min(760px,88vw);box-sizing:border-box;color:#f0e0c5;font:19px/1.5 Georgia,serif;text-align:center;pointer-events:none;text-shadow:0 2px 3px #000,0 0 6px #000,0 0 12px #000}
 .npc-dialogue-top {display:flex;align-items:baseline;justify-content:center;gap:9px;margin-bottom:7px}
 #npcSpeaker {color:#e5c58d;font-size:16px;font-weight:normal;letter-spacing:.035em}
-#npcEmotion {color:#c5bca9;font:italic 15px Georgia,serif}
-/* A small soft-edged subtitle strip, sized to the whole line so the letters do not shift while typing. */
-#npcLineWrap {display:inline-grid;max-width:100%;box-sizing:border-box;margin:0;padding:5px 14px;background:rgba(0,0,0,.52);box-shadow:0 0 10px 5px rgba(0,0,0,.34);border-radius:3px;text-align:left}
+/* Floating cinematic text; reserve the completed line width while typing. */
+#npcLineWrap {display:inline-grid;max-width:100%;box-sizing:border-box;margin:0;padding:0;background:none;box-shadow:none;text-align:left}
 #npcLineWrap::before {content:attr(data-full);visibility:hidden;grid-area:1/1}
 #npcLine {grid-area:1/1;min-width:0}
-#npcLine.npc-typing::after {content:"▏";color:#c8b38b;animation:npc-cursor .75s steps(1) infinite}
-@keyframes npc-cursor {50%{opacity:0}}
-@media(prefers-reduced-motion:reduce){#npcLine.npc-typing::after{animation:none}}
 body.npc-speaking #storyHUD,body.combat-playing #storyHUD {visibility:hidden}
 
 /* Cover the entire scene (including HUD) while a guardian teleports the player. */

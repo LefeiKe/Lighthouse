@@ -37,11 +37,12 @@ function friendlySetTarget(item, enabled) {
     item.target.enabled = enabled;
 }
 
-function friendlyCharacter(scene, level, floor, name, token) {
+function friendlyCharacter(scene, level, floor, name, token, x, z) {
     const ghost = {
-        level, floor, name, token, x: 0, z: 5.65, stage: 'idle',
-        root: friendlyRoot(scene, 0, floor + 0.12, 5.65), sprite: null
+        level, floor, name, token, x, z, stage: 'idle',
+        root: friendlyRoot(scene, x, floor + 0.12, z), sprite: null, revealState:createGhostReveal()
     };
+    ghost.root.object3D.visible=false;
     const body = friendlyRoot(ghost.root, 0, 0, 0);
     if (token === 'blanket') {
         // Rounded seal silhouette, with flippers and a small friendly face.
@@ -102,7 +103,6 @@ function friendlyCharacter(scene, level, floor, name, token) {
     }
     ghost.target = friendlyTarget(ghost.root, () => friendlyTalk(ghost),
         'Speak to ' + name, 4);
-    ghost.target.enabled = true;
     friendlyGhosts.push(ghost);
     return ghost;
 }
@@ -276,7 +276,7 @@ function friendlyTalk(ghost) {
     }
     if (ghost.stage === 'return') {
         ghost.stage = 'done';
-        grantToken(ghost.token, {x: 0, y: ghost.floor + friendlyEyeHeight, z: 4.60});
+        grantToken(ghost.token, friendlyCheckpoint(ghost));
         showNPCDialogue(friendlyFarewells[ghost.token]);
         return;
     }
@@ -289,7 +289,7 @@ function friendlyTalk(ghost) {
         ghost.stage='sewing';
         openTeddyWorkshop(source=>{
             ghost.stage='done';
-            grantToken('teddy',{x:0,y:ghost.floor+friendlyEyeHeight,z:4.60},source);
+            grantToken('teddy',friendlyCheckpoint(ghost),source);
             setTimeout(()=>showNPCDialogue(friendlyFarewells.teddy),1000);
         });
     } else if (ghost.token === 'scarf') {
@@ -325,11 +325,16 @@ function friendlyTalk(ghost) {
     }
 }
 
+function friendlyCheckpoint(ghost){
+    return {x:ghost.x-1.5,y:ghost.floor+friendlyEyeHeight,z:ghost.z+1};
+}
+
 function setupFriendlyGhosts() {
     const scene = document.getElementById('VRScene');
-    friendlyCharacter(scene, 1, 8, 'the child', 'teddy');
-    friendlyFirewood(scene, friendlyCharacter(scene, 2, 16, 'the old keeper', 'scarf'));
-    friendlyBells(scene, friendlyCharacter(scene, 3, 24, 'the seal', 'blanket'));
+    // Child near the bed, keeper near the hearth, seal beside the bell area.
+    friendlyCharacter(scene, 1, 8, 'the child', 'teddy', 4.2, -2.8);
+    friendlyFirewood(scene, friendlyCharacter(scene, 2, 16, 'the old keeper', 'scarf', 2.8, -2.6));
+    friendlyBells(scene, friendlyCharacter(scene, 3, 24, 'the seal', 'blanket', 4.3, -1.3));
 }
 
 function friendlyGhostsReady(level) {
@@ -346,16 +351,28 @@ function resetFriendlyGhostChallenge() {
     }
 }
 
+// Visuals continue during conversations, even when puzzle logic is paused.
+function updateFriendlyGhostVisuals(position){
+    const time=millis();
+    const scene=document.getElementById('VRScene');
+    for(const ghost of friendlyGhosts){
+        const onFloor=Math.abs(position.y-friendlyEyeHeight-ghost.floor)<1.25;
+        const distance=Math.hypot(position.x-ghost.x,position.z-ghost.z);
+        ghost.root.object3D.rotation.y=Math.atan2(position.x-ghost.x,position.z-ghost.z);
+        ghost.root.object3D.position.y=ghost.floor+.14+Math.sin(time*.002+ghost.level)*.07;
+        if(ghost.sprite)ghost.sprite.offset.x=Math.floor(time/200)%4*.25;
+        const opacity=updateGhostReveal(ghost.root,ghost.revealState,scene,time/1000,
+            onFloor && distance<15,ghost.token==='blanket'?.55:.95);
+        ghost.target.enabled=onFloor && opacity>.085;
+    }
+}
+
 function updateFriendlyGhosts(position) {
     const time = millis();
     const prompt = document.getElementById('storyPrompt');
     for (const ghost of friendlyGhosts) {
         const onFloor = Math.abs(position.y - friendlyEyeHeight - ghost.floor) < 1.25;
-        const near = Math.hypot(position.x - ghost.x, position.z - ghost.z) < 4;
-        // Soft hover and a horizontal billboard; keep the ghost facing the player.
-        ghost.root.object3D.rotation.y = Math.atan2(position.x - ghost.x, position.z - ghost.z);
-        ghost.root.object3D.position.y = ghost.floor + 0.14 + Math.sin(time * 0.002 + ghost.level) * 0.07;
-        if (ghost.sprite) ghost.sprite.offset.x = Math.floor(time / 200) % 4 * 0.25;
+        const near = ghost.target.enabled && Math.hypot(position.x - ghost.x, position.z - ghost.z) < 4;
         if (ghost.token === 'scarf' && ghost.stage === 'collect' && time >= ghost.deadline) {
             resetFriendlyGhostChallenge();
             if (onFloor) storyMessage('The chill returns. Speak to the keeper to try again.', 4500);

@@ -140,6 +140,7 @@ function draw() {
     position = updateOpeningStory(position);
     updateGhosts(position);
     if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
+    if(!combatActive())updateFriendlyGhostVisuals(position);
     if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
     updateFinalBoss(position);
     updateCombat(position);
