@@ -121,16 +121,33 @@ function friendlyFirewood(scene, ghost) {
             if (ghost.stage !== 'collect' || millis() >= ghost.deadline) return;
             friendlySetTarget(item, false);
             ghost.count++;
-            storyMessage('Firewood collected: ' + ghost.count + '/3', 1500);
+            storyMessage('Logs collected: ' + ghost.count + '/3', 1500);
             if (ghost.count === 3) {
-                ghost.stage = 'light';
-                ghost.hearth.target.enabled = true;
-                storyMessage('All the wood is ready. Click the fireplace to light it.', 4500);
+                ghost.stage = 'chop';
+                ghost.choppingBlock.target.enabled = true;
+                storyMessage('All 3 logs collected. Click the chopping block to split them.', 5500);
             }
-        }, 'Collect firewood', 3.2)};
+        }, 'Collect log', 3.2)};
         friendlySetTarget(item, false);
         ghost.wood.push(item);
     }
+    // A chopping block in the open area near the fireplace, away from the staircase.
+    const choppingRoot=friendlyRoot(scene,.60,ghost.floor,-.65);
+    friendlyShape(choppingRoot,'a-cylinder',0,.30,0,
+        {radius:.48,height:.60},'#5b3c29');
+    friendlyShape(choppingRoot,'a-cylinder',0,.61,0,
+        {radius:.49,height:.04},'#a68151');
+    friendlyShape(choppingRoot,'a-cylinder',0,.78,0,
+        {radius:.22,height:.30},'#7f5534');
+    ghost.choppingBlock={root:choppingRoot,target:friendlyTarget(choppingRoot,()=>{
+        if(ghost.stage!=='chop')return;
+        openWoodWorkshop(()=>{
+            ghost.stage='light';
+            ghost.choppingBlock.target.enabled=false;
+            ghost.hearth.target.enabled=true;
+            storyMessage('The firewood is ready. Click the fireplace to light it.',5500);
+        });
+    },'Split the logs',3.6)};
     let root = friendlyRoot(scene, 0.95, ghost.floor, -3.9);
     friendlyShape(root, 'a-box', 0, 0.12, 0,
         {width: 1.75, height: 0.23, depth: 1.0}, '#55514c');
@@ -298,11 +315,13 @@ function friendlyTalk(ghost) {
             ghost.count = 0;
             ghost.deadline = millis() + 45000;
             for (const item of ghost.wood) friendlySetTarget(item, true);
-            storyMessage("Collect 3 bundles of firewood within 45 seconds. Walk near each bundle and click it. Then click the fireplace.", 7000);
+            storyMessage("Collect 3 logs within 45 seconds. Walk near each log and click it, then use the chopping block.", 7000);
+        } else if (ghost.stage === 'chop') {
+            storyMessage('Click the chopping block to split the collected logs.', 5000);
         } else if (ghost.stage === 'light') {
             storyMessage('Click the fireplace. Give this room some warmth.', 4000);
         } else {
-            storyMessage('Click 3 firewood bundles before the timer runs out. Look around the room.', 4000);
+            storyMessage('Click 3 logs before the timer runs out. Look around the room.', 4000);
         }
     } else if (ghost.stage === 'idle') {
         friendlyPrepareAudio();
@@ -403,7 +422,7 @@ function updateFriendlyGhosts(position) {
         }
         if (!onFloor) continue;
         if (ghost.stage === 'collect') {
-            prompt.textContent = 'Firewood ' + ghost.count + '/3 · ' +
+            prompt.textContent = 'Logs ' + ghost.count + '/3 · ' +
                 Math.max(0, Math.ceil((ghost.deadline - time) / 1000)) + ' seconds remaining';
         } else if (ghost.stage === 'watch') {
             prompt.textContent = 'Bell round ' + (ghost.round + 1) + '/3 · Watch the sequence';
@@ -412,6 +431,8 @@ function updateFriendlyGhosts(position) {
                 (ghost.answerIndex + 1) + '/' + ghost.sequence.length;
         } else if (ghost.stage === 'ready') {
             prompt.textContent = 'Click any bell to begin the seal’s challenge.';
+        } else if (ghost.stage === 'chop') {
+            prompt.textContent = 'Click the chopping block to split the logs.';
         } else if (ghost.stage === 'light') {
             prompt.textContent = 'Click the fireplace to light the fire.';
         } else if (ghost.stage === 'return') {

@@ -16,6 +16,7 @@
     <script src="interior.js"></script>
     <script src="npcDialogue.js"></script>
     <script src="teddyWorkshop.js"></script>
+    <script src="woodWorkshop.js"></script>
     <script src="progression.js"></script>
     <script src="friendlyGhosts.js"></script>
     <script src="combat.js"></script>
@@ -159,6 +160,17 @@
             </div>
             <p id="sewingStatus" aria-live="polite"></p>
             <div class="sewing-bottom"><span id="sewingMoves">Moves: 0</span><button id="sewingRestart" type="button">Restart</button></div>
+        </section>
+    </div>
+    <div id="woodOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="woodTitle">
+        <section class="sewing-panel wood-panel">
+            <div class="sewing-top"><h2 id="woodTitle">Split the firewood</h2><button id="woodClose" type="button">Close</button></div>
+            <p>Make 6 successful cuts. Press Space or click Chop while the marker is inside the green zone.</p>
+            <div class="woodProgress" id="woodProgress">0 / 6 cuts</div>
+            <canvas id="woodCanvas" width="600" height="260" aria-label="A log and axe on a chopping block"></canvas>
+            <div id="woodTimingBar"><div id="woodGreenZone"></div><div id="woodMarker"></div></div>
+            <p id="woodStatus" aria-live="polite"></p>
+            <button id="woodChop" type="button">Chop · Space</button>
         </section>
     </div>
     <dialog id="keeperNote" aria-label="Keeper’s note" aria-describedby="noteCloseHint">

@@ -24,7 +24,7 @@ existing models, textures, environment, movement, and furniture.
 - Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Close and reopen to resume.
 - Scene 5: first dark combat arena reached from floor 8; survive seven waves from one spirit.
 - Scene 6: former keeper on floor 16; collect three bundles of firewood in
-  45 seconds, light the hearth, return to receive the scarf.
+  45 seconds, use the chopping block for six timed chops with progressively smaller target zones, light the hearth, return to receive the scarf.
 - Scene 7: second dark combat arena reached from floor 16; survive twelve shots from three spirits.
 - Scene 8: seal on floor 24; three bell memory rounds (3, 4, 5 notes).
 - Scene 9: a final noncombat guardian explains the mistaken identity and warns of the danger above.

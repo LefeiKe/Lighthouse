@@ -113,7 +113,7 @@ function friendlyProgressBlocksMove(from,x,z,support,inside) {
 }
 
 function handleGuardianEncounter(position) {
-    if (developerMode || guardianTransitionActive() || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive()) return;
+    if (developerMode || guardianTransitionActive() || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive()) return;
     const level=guardianLevel;
     if (level>0 && !friendlyGhostsReady(level)) return;
     const encounterPosition={x:position.x,y:position.y,z:position.z};

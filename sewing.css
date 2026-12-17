@@ -55,3 +55,19 @@ body.npc-speaking #storyHUD,body.combat-playing #storyHUD {visibility:hidden}
 
 /* Keep the page and canvas black even before the first arena frame is drawn. */
 body.combat-arena,body.combat-arena #VRScene,body.combat-arena #VRScene canvas {background:#000}
+
+/* Chopping table matches the existing candlelit sewing workshop. */
+#woodOverlay[hidden] {display:none}
+#woodOverlay {position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:15px;background:radial-gradient(ellipse at center,#150f0784,#080b0eea);font-family:Georgia,serif;color:#ead7b1;box-sizing:border-box;overflow:auto}
+.wood-panel {gap:12px}
+.woodProgress {color:#e7c990;font-size:15px}
+#woodCanvas {width:100%;height:auto;max-height:39vh;object-fit:contain;border:1px solid #665238;border-radius:3px}
+#woodTimingBar {width:95%;height:28px;position:relative;border:2px solid #88704d;border-radius:3px;background:#211814;box-shadow:inset 0 0 8px #000;box-sizing:border-box}
+#woodGreenZone {position:absolute;height:100%;background:#52754a;border-inline:1px solid #aec68f;box-sizing:border-box}
+#woodMarker {position:absolute;top:-5px;height:calc(100% + 10px);width:4px;transform:translateX(-50%);border-radius:2px;background:#fff1c9;box-shadow:0 0 7px #ffd895}
+#woodStatus {min-height:1.3em}
+#woodStatus[data-result="hit"] {color:#c7e3a7}
+#woodStatus[data-result="miss"] {color:#e5a69b}
+#woodChop {min-width:120px;padding:9px 18px}
+#woodChop:disabled {opacity:.55;cursor:default}
+body.wood-playing #storyHUD {visibility:hidden}

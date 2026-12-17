@@ -109,6 +109,7 @@ function setup() {
     setupProgression();
     setupNPCDialogue();
     setupTeddyWorkshop();
+    setupWoodWorkshop();
     setupFriendlyGhosts();
     setupCombat();
     setupFinalBoss();
@@ -127,6 +128,8 @@ function draw() {
         spawnInitialized = true;
     }
     updateNPCDialogue();
+    updateWoodWorkshop();
+    if(woodWorkshopActive())return;
     if(updateGuardianTransition())return;
     position = world.getUserPosition();
     position = updateTowerMotion(position);
