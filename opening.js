@@ -29,7 +29,7 @@ const openingThoughts = [
 let openingThoughtIndex = -1;
 let openingFadeAt = null;
 let openingCinematicComplete = false;
-const openingFadeMs = 2000;
+const openingFadeMs = 2600;
 const openingLineFadeMs = 400;
 const glassTrailPoints = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
 let glassDiscovered = false;
@@ -70,6 +70,19 @@ function storyMessage(message, duration = 5000) {
     storyMessageUntil = millis() + duration;
 }
 
+// An initial slow opening, followed by two soft blinks (no flashing light).
+function openingEyeAmount(elapsed){
+    const phases=[[0,0],[650,.86],[900,.96],[1250,.04],[1550,.90],[1800,.98],[2100,.04],[2600,1]];
+    for(let i=1;i<phases.length;i++){
+        if(elapsed<=phases[i][0]){
+            const [start,a]=phases[i-1], [end,b]=phases[i];
+            const t=Math.max(0,Math.min(1,(elapsed-start)/(end-start)));
+            return a+(b-a)*t*t*(3-2*t);
+        }
+    }
+    return 1;
+}
+
 // Narration owns the black opening screen, never the gameplay subtitle HUD.
 function updateOpeningCinematic(now=millis()){
     if(openingCinematicComplete)return false;
@@ -101,9 +114,14 @@ function updateOpeningCinematic(now=millis()){
         openingFadeAt=now;
         faceTeleportDirection({x:0,y:0,z:-1});
     }
-    const t=Math.max(0,Math.min(1,(now-openingFadeAt)/openingFadeMs));
-    cover.style.opacity=String(1-t*t*(3-2*t));
-    if(t<1)return true;
+    const elapsedReveal=now-openingFadeAt;
+    const eye=openingEyeAmount(elapsedReveal);
+    const top=document.getElementById('arrivalLidTop');
+    const bottom=document.getElementById('arrivalLidBottom');
+    cover.style.background='transparent';
+    top.hidden=bottom.hidden=false;
+    top.style.height=bottom.style.height=String((1-eye)*50)+'%';
+    if(elapsedReveal<openingFadeMs)return true;
     cover.hidden=true;
     openingCinematicComplete=true;
     return false;

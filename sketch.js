@@ -138,9 +138,9 @@ function draw() {
         }
         if(!boatDeck)return;
         world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:boatDeck.y,stepHeight:0.5});
-        world.setUserPosition(boatDeck.x,boatDeck.y+playerEyeHeight,boatDeck.z);
+        world.setUserPosition(boatDeck.x,boatDeck.y+playerEyeHeight,boatDeck.z+(boatDeck.spawnOffsetZ||0));
         position = world.getUserPosition();
-        if(Math.hypot(position.x-boatDeck.x,position.z-boatDeck.z)>1)return;
+        if(Math.hypot(position.x-boatDeck.x,position.z-boatDeck.z-(boatDeck.spawnOffsetZ||0))>1)return;
         faceTeleportDirection({x:0,y:0,z:-1});
         boatArrival.started=millis();
         setupTowerMovement();
@@ -447,14 +447,13 @@ function walkingSurface(x, z) {
         z >= dock.start && z <= dock.end) {
         floor = Math.max(floor, dockHeight(z));
     }
-    if (boatDeck && Math.abs(x - boatDeck.x) <= boatDeck.width / 2 &&
-        Math.abs(z - boatDeck.z) <= boatDeck.length / 2) {
+    if (onBoatDeck(x,z)) {
         floor = Math.max(floor, boatDeck.y);
     }
     if (boatDeck && boatDeck.bridge) {
         let bridge = boatDeck.bridge;
         if (x >= bridge.left && x <= bridge.right && Math.abs(z - bridge.z) <= 0.65) {
-            floor = Math.max(floor, boatDeck.y);
+            floor = Math.max(floor, bridge.y ?? boatDeck.y);
         }
     }
     return floor;
@@ -501,9 +500,14 @@ function weatherBoatMaterial(mesh) {
 }
 
 // Boat and plank are connected only once the crossing is complete.
+function boatDeckHalfWidth(z){
+    if(!boatDeck)return 0;
+    const u=Math.min(1,Math.abs(z-boatDeck.z)/(boatDeck.length/2));
+    return boatDeck.width/2*(boatDeck.tapered?1-.46*u*u:1);
+}
 function onBoatDeck(x,z){
-    return Boolean(boatDeck && Math.abs(x-boatDeck.x)<=boatDeck.width/2 &&
-        Math.abs(z-boatDeck.z)<=boatDeck.length/2);
+    return Boolean(boatDeck && Math.abs(z-boatDeck.z)<=boatDeck.length/2 &&
+        Math.abs(x-boatDeck.x)<=boatDeckHalfWidth(z));
 }
 function onBoatBridge(x,z){
     const bridge=boatDeck?.bridge;
@@ -522,15 +526,17 @@ function boatBlocksMove(from,x,z){
     return !(fromBridge && onDockDeck(x,z));
 }
 
-function configureArrivalBoat(width,length,height){
+function configureArrivalBoat(width,length,height,options={}){
     if(boatDeck)return;
-    const deckY=dock.top;
+    const deckY=dock.top-(options.deckDrop||0);
     const x=dock.x-dock.width/2-width/2-.05;
     const finalZ=dock.end-2.7;
     const z=finalZ+boatApproachDistance;
-    const hullY=deckY-height*.38;
+    const hullY=deckY-height*(options.tapered?.42:.38);
     arrivalBoatEntity.setAttribute('position',{x,y:hullY,z});
-    boatDeck={x,z,width:width*.84,length:length*.72,y:deckY,bridge:null};
+    boatDeck={x,z,width:width*.84,length:length*.72,y:deckY,bridge:null,
+        tapered:Boolean(options.tapered),spawnOffsetZ:options.spawnOffsetZ||0,
+        bridgeOffset:options.bridgeOffset||0,bridgeRise:options.bridgeRise||0};
     boatArrival={started:null,docked:false,startZ:z,finalZ,hullY};
 }
 
@@ -541,12 +547,14 @@ function dockArrivalBoat(){
     // The static collision surfaces are created only once the moving boat stops.
     world.add(new AFrameP5.Box({x,y:deckY-.08,z,width:boatDeck.width,
         depth:boatDeck.length,height:.16,opacity:0,transparent:true,solid:true}));
-    const left=x+boatDeck.width/2-.12,right=dock.x-dock.width/2+.18;
-    const bridgePlank=new AFrameP5.Box({x:(left+right)/2,y:deckY-.07,z,
+    const bridgeZ=z+boatDeck.bridgeOffset;
+    const bridgeY=deckY+boatDeck.bridgeRise;
+    const left=x+boatDeckHalfWidth(bridgeZ)-.15,right=dock.x-dock.width/2+.18;
+    const bridgePlank=new AFrameP5.Box({x:(left+right)/2,y:bridgeY-.07,z:bridgeZ,
         width:right-left,depth:1.3,height:.14,red:102,green:76,blue:51,solid:true});
     world.add(bridgePlank);
     applyArchitectureMaterial(bridgePlank.tag,'siding',1,1);
-    boatDeck.bridge={left,right,z};
+    boatDeck.bridge={left,right,z:bridgeZ,y:bridgeY};
 }
 
 function updateBoatArrival(position,now=millis()){
@@ -590,11 +598,15 @@ function addArrivalBoat() {
         if (!mesh) {setupFallbackArrivalBoat();return;}
         model.object3D.updateWorldMatrix(true, true);
         let inverse = model.object3D.matrixWorld.clone().invert();
-        let bounds = new THREE.Box3();
+        // This asset includes long oars extending beyond the hull. Its deepest
+        // vertical mesh is the actual hull, not its oars or center seat.
+        let bounds = new THREE.Box3(), hullHeight=-Infinity;
         mesh.traverse(function (child) {
             if (!child.isMesh || !child.geometry) return;
             child.geometry.computeBoundingBox();
-            bounds.union(child.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(child.matrixWorld)));
+            const part=child.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(child.matrixWorld));
+            const height=part.max.y-part.min.y;
+            if(height>hullHeight){bounds=part;hullHeight=height;}
         });
         if (bounds.isEmpty()) {setupFallbackArrivalBoat();return;}
         let size = bounds.getSize(new THREE.Vector3());
@@ -604,13 +616,14 @@ function addArrivalBoat() {
         let alongX = size.x > size.z;
         let width = Math.min(size.x, size.z) * scale;
         let length = Math.max(size.x, size.z) * scale;
-        configureArrivalBoat(width,length,size.y*scale);
+        configureArrivalBoat(width,length,size.y*scale,{tapered:true,deckDrop:.30,
+            spawnOffsetZ:1,bridgeOffset:1,bridgeRise:.45});
         model.object3D.scale.setScalar(scale);
         model.object3D.rotation.y = alongX ? Math.PI / 2 : 0;
         let offset = new THREE.Vector3(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), model.object3D.rotation.y);
         model.object3D.position.copy(offset);
-        weatherBoatMaterial(mesh);
+        // Keep the uploaded boat's original baked materials and textures.
     }, {once: true});
     model.addEventListener('model-error',setupFallbackArrivalBoat,{once:true});
     boat.appendChild(model);

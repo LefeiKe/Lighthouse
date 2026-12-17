@@ -77,3 +77,9 @@ body.wood-playing #storyHUD {visibility:hidden}
 #arrivalCover {position:fixed;inset:0;z-index:1100;background:#000;opacity:1;display:grid;place-items:center}
 #arrivalCover[hidden],#arrivalText[hidden] {display:none}
 #arrivalText {margin:0;width:min(760px,82vw);text-align:center;color:#eee7d9;font:clamp(19px,2.5vw,27px)/1.65 Georgia,serif;font-weight:normal;text-wrap:balance}
+
+/* Two eyelids open over the revealed scene, then blink twice before control. */
+.arrival-lid {position:absolute;left:0;right:0;background:#000;height:50%;pointer-events:none}
+#arrivalLidTop {top:0}
+#arrivalLidBottom {bottom:0}
+.arrival-lid[hidden] {display:none}

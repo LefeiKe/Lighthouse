@@ -46,3 +46,19 @@ assert.equal(run('walkingSurface(boatDeck.x,boatDeck.z)'),-2.4);
 run('updateBoatArrival(player,boatArrivalDuration+1000)');
 assert.equal(boxes.length,2);
 console.log('PASS: moving boat carries player, four safe hull boundaries, plank only after arrival and dock exit');
+
+// The uploaded boat has a narrower bow and stern, and a raised side plank.
+run('boatDeck=null;boatArrival=null;configureArrivalBoat(34.845/77.616*6,6,22.164/77.616*6,{tapered:true,deckDrop:.30,spawnOffsetZ:1,bridgeOffset:1,bridgeRise:.45});boatArrival.started=0;world.setUserPosition(boatDeck.x,boatDeck.y+playerEyeHeight,boatDeck.z+boatDeck.spawnOffsetZ)');
+assert(run('onBoatDeck(boatDeck.x,boatDeck.z+boatDeck.spawnOffsetZ)'));
+assert(!run('onBoatDeck(boatDeck.x+boatDeck.width*.49,boatDeck.z+boatDeck.length*.49)'));
+assert(run('boatBlocksMove(player,boatDeck.x+boatDeck.width*.49,boatDeck.z+boatDeck.length*.49)'));
+run('updateBoatArrival(player,boatArrivalDuration)');
+assert(Math.abs(run('boatDeck.bridge.z-boatDeck.z')-1)<1e-9);
+assert(Math.abs(run('player.z-boatDeck.z')-1)<1e-9);
+assert(run('onBoatDeck(boatDeck.bridge.left,boatDeck.bridge.z)'));
+assert(!run('boatBlocksMove(player,boatDeck.bridge.left,boatDeck.bridge.z)'));
+assert(Math.abs(run('walkingSurface(boatDeck.bridge.left,boatDeck.bridge.z)-boatDeck.y')-.45)<1e-9);
+assert(run('boatBlocksMove(player,boatDeck.x-boatDeck.width,boatDeck.z+1)'));
+run('world.setUserPosition(boatDeck.bridge.right-.05,boatDeck.bridge.y+playerEyeHeight,boatDeck.bridge.z)');
+assert(!run('boatBlocksMove(player,dock.x,boatDeck.bridge.z)'));
+console.log('PASS: hull-specific taper, raised plank and unobstructed dock-side exit');
