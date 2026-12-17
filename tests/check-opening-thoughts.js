@@ -28,7 +28,7 @@ assert.equal(t.ids.arrivalText.style.opacity,'0');
 t.ctx.now=6800;t.run('updateOpeningCinematic()');
 assert(t.ids.arrivalText.textContent.includes('from the sea'));
 t.ctx.now=10700;t.run('updateOpeningCinematic()');
-assert.equal(t.ids.arrivalText.textContent,'I need to find him.');
+assert.equal(t.ids.arrivalText.textContent,'...I need to find him.');
 assert.equal(t.run('openingThoughts.reduce((sum,line)=>sum+line.duration,0)'),t.run('boatArrivalDuration'));
 t.ctx.now=12900;t.run('updateOpeningCinematic()');
 assert(t.ids.arrivalText.hidden);

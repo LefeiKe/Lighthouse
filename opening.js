@@ -24,7 +24,7 @@ const openingThoughts = [
     {text:"It has been hours since the lighthouse went dark.", duration:3400},
     {text:"Orville wouldn't just disappear without a trace.", duration:3400},
     {text:"Even in this weather, I should have seen its light from the sea.", duration:3900},
-    {text:"I need to find him.", duration:2200}
+    {text:"...I need to find him.", duration:2200}
 ];
 let openingThoughtIndex = -1;
 let openingFadeAt = null;
