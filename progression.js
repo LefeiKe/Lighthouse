@@ -94,28 +94,28 @@ function respawnAtCheckpoint(fallback) {
     storyMessage('The last friendly spirit draws you back to safety.', 4500);
 }
 
-function friendlyProgressBlocksMove(from,x,z,support,inside) {
-    if (developerMode || !inside || combatActive()) return false;
-    let feet=from.y-playerEyeHeight;
-    for (let level=1;level<=3;level++) {
-        const base=level*8;
-        if (friendlyGhostsReady(level)) continue;
-        // Allow the player to return to the room; stop upward motion on the first flight.
-        if (feet>=base-0.1 && feet<base+4.1 &&
-            Math.abs(x-stairLeft)<stairWidth/2+0.12 &&
-            z<=stairStart+0.04 && z>=stairEnd-0.05 && support>base+0.24 &&
-            support>feet+0.02) {
-            document.getElementById('storyPrompt').textContent='A friendly spirit is waiting on this floor.';
-            return true;
-        }
-    }
-    return false;
+// Only the guardian's physical landing gate restricts upward progress.
+function guardianFloorObjective(level){
+    return [
+        'Climb the stairs to investigate the dark tower.',
+        'Find the child and finish the teddy bear.',
+        'Help the old keeper light his fireplace.',
+        'Help the seal remember its family’s calls.'
+    ][level]||'Continue upward to the lantern room.';
 }
 
 function handleGuardianEncounter(position) {
     if (developerMode || guardianTransitionActive() || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive()) return;
     const level=guardianLevel;
-    if (level>0 && !friendlyGhostsReady(level)) return;
+    if(level>0 && !friendlyGhostsReady(level)){
+        // Let the player approach and hear the hostile spirit, but never start
+        // combat or open the gate until the friendly challenge is completed.
+        if(level<3 && !guardianIntroduced.has(level)){
+            guardianIntroduced.add(level);
+            showNPCDialogue(guardianIntroductions[level]);
+        }
+        return;
+    }
     const encounterPosition={x:position.x,y:position.y,z:position.z};
     // The fourth encounter is the first real conversation with the vengeful spirit.
     if(level===3){

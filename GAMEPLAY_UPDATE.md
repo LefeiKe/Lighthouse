@@ -38,7 +38,7 @@ NPC conversations appear separately above the 3D world. Lines type out at 30 cha
 ## Controls
 WASD / arrow keys to move (or slide tiles when the sewing puzzle is open), mouse to look and click targets; during combat
 click to fire a harpoon and dodge sea goo. Shift+G toggles developer bypass.
-All normal progression gates require the relevant challenge to complete. Friendly spirits stand in natural room locations away from the staircase and use the same distance- and lantern-sensitive reveal as the vengeful spirits. Vengeful ghost arenas fade to black before teleporting and fade back in on entry, victory, and checkpoint respawn; combat and movement pause during each transition.
+The staircase is freely accessible even before completing the challenge on a floor. Only the guardian at the landing blocks further progress until the challenge is complete. The ground floor has no mini-game: climb directly to the first guardian. Friendly spirits stand in natural room locations away from the staircase and use the same distance- and lantern-sensitive reveal as the vengeful spirits. Vengeful ghost arenas fade to black before teleporting and fade back in on entry, victory, and checkpoint respawn; combat and movement pause during each transition.
 
 ## Verification
 JavaScript syntax checks passed individually and combined. A mocked integration

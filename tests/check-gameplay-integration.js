@@ -33,9 +33,17 @@ combatActive=()=>false;
 friendlyGhosts.push({level:1,stage:'idle'},{level:2,stage:'idle'},{level:3,stage:'idle'});
 guardian={departure:null,material:{opacity:1},root:{object3D:{visible:true},style:{}}};
 `);
-assert.strictEqual(run('friendlyProgressBlocksMove({x:stairLeft,y:9.65,z:3},stairLeft,2.5,8.4,true)'),true);
-run('friendlyGhosts[0].stage="done";grantToken("teddy",{x:0,y:9.65,z:4.6})');
-assert.strictEqual(run('friendlyProgressBlocksMove({x:stairLeft,y:9.65,z:3},stairLeft,2.5,8.4,true)'),false);
+// The first flight is accessible before the friendly puzzle; only the
+// existing ghost at the landing is a barrier.
+run('guardianLevel=1');
+assert.strictEqual(run('guardianBlocksMove({x:stairLeft,y:9.65,z:3},stairLeft,2.5,8.4,true)'),false);
+assert.strictEqual(run('guardianBlocksMove({x:stairLeft,y:13.45,z:-2.6},stairLeft,-2.8,12,true)'),true);
+assert.strictEqual(run('guardianBlocksMove({x:stairLeft,y:13.45,z:-2.8},stairLeft,-2.6,11.8,true)'),false);
+run('handleGuardianEncounter({x:-5,y:13,z:-3})');
+assert.strictEqual(run('pendingBattle'),undefined);
+assert.strictEqual(run('guardian.departure'),null);
+assert.strictEqual(run('guardianIntroduced.has(1)'),true);
+run('guardianIntroduced.delete(1);guardianLevel=0;friendlyGhosts[0].stage="done";grantToken("teddy",{x:0,y:9.65,z:4.6})');
 assert.strictEqual(run('grantToken("teddy",{x:99,y:99,z:99})'),false);
 assert.strictEqual(run('lighthouseCheckpoint.y'),9.65);
 run('handleGuardianEncounter({x:-5,y:5,z:-3})');

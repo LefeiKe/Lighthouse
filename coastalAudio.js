@@ -68,10 +68,10 @@ function startCoastalAudio(){
 
     // Lower, rhythmically swelling noise suggests breaking waves and retreating surf.
     const ocean=noise();
-    const oceanHigh=filter('highpass',65);
-    const oceanLow=filter('lowpass',720,.55);
+    const oceanHigh=filter('highpass',100);
+    const oceanLow=filter('lowpass',560,.55);
     const oceanGain=context.createGain();
-    oceanGain.gain.value=.34;
+    oceanGain.gain.value=.11;
     ocean.connect(oceanHigh);oceanHigh.connect(oceanLow);oceanLow.connect(oceanGain);oceanGain.connect(master);
     ocean.start(0,1.7);
 
@@ -83,8 +83,8 @@ function startCoastalAudio(){
         oscillator.connect(depth);depth.connect(parameter);oscillator.start();
         return oscillator;
     }
-    const swells=[swell(.13,.14,oceanGain.gain),swell(.19,.07,oceanGain.gain),
-        swell(.085,170,oceanLow.frequency),swell(.31,.025,rainGain.gain)];
+    const swells=[swell(.13,.045,oceanGain.gain),swell(.19,.02,oceanGain.gain),
+        swell(.085,95,oceanLow.frequency),swell(.31,.025,rainGain.gain)];
 
     coastalAudio={context,master,rain,ocean,swells,target:null};
     setCoastalVolume(coastalAudioTarget);

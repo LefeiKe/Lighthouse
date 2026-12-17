@@ -397,7 +397,6 @@ function updateTowerMotion(position){
             if(side && oldSupport>0.5 && oldSupport-support>0.55)continue;
             if(support>feet+0.5)continue;
             if(guardianBlocksMove(current,next.x,next.z,support,side))continue;
-            if(friendlyProgressBlocksMove(current,next.x,next.z,support,side))continue;
             if(combatActive() && combatBlocksMove(current,next.x,next.z))continue;
             // Follow a descending step immediately when grounded, instead of hovering above it.
             let grounded=Math.abs(feet-oldSupport)<0.22;

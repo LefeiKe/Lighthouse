@@ -243,8 +243,13 @@ function updateGhosts(position){
         if(ghost.update(position,time))near=true;
     }
     if(near && !developerMode && !combatActive()){
-        document.getElementById('storyPrompt').textContent='A vengeful ghost blocks your way.';
+        const unfinished=guardianLevel>0 && !friendlyGhostsReady(guardianLevel);
+        document.getElementById('storyPrompt').textContent=unfinished?
+            'A vengeful ghost blocks your way. '+guardianFloorObjective(guardianLevel):
+            'A vengeful ghost blocks your way.';
         handleGuardianEncounter(position);
+    }else if(playerInside && !developerMode && guardianLevel===0 && !npcDialogueActive()){
+        document.getElementById('storyPrompt').textContent=guardianFloorObjective(0);
     }
 }
 

@@ -441,6 +441,10 @@ function updateFriendlyGhosts(position) {
             prompt.textContent = 'Click the child to continue sewing the teddy bear.';
         } else if (near && ghost.stage === 'idle') {
             prompt.textContent = 'Click to speak to ' + ghost.name + '.';
+        } else if(ghost.stage==='idle' && !prompt.textContent){
+            prompt.textContent='Explore this floor. '+guardianFloorObjective(ghost.level);
+        } else if(ghost.stage==='done' && guardianLevel===ghost.level && !prompt.textContent){
+            prompt.textContent='Return to the stairs.';
         }
     }
 }

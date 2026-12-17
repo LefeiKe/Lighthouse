@@ -1,5 +1,5 @@
 // Small, world-aligned rain volume that follows the player instead of filling the island.
-const rainCount=280;
+const rainCount=720;
 const rainRadius=7;
 const rainHeight=8;
 let coastalRain=null;
@@ -11,7 +11,7 @@ function rainWrap(value,min,max){
 
 function rainNewDrop(random=Math.random){
     return {x:(random()*2-1)*rainRadius,y:random()*rainHeight,
-        z:(random()*2-1)*rainRadius,speed:8+random()*5,length:.28+random()*.27};
+        z:(random()*2-1)*rainRadius,speed:9+random()*5,length:.42+random()*.30};
 }
 
 function rainStepDrop(drop,dt,dx,dy,dz,random=Math.random){
@@ -41,7 +41,7 @@ function setupRain(){
     attribute.setUsage(T.DynamicDrawUsage);
     geometry.setAttribute('position',attribute);
     const material=new T.LineBasicMaterial({
-        color:0xa1b6c8,transparent:true,opacity:.33,depthWrite:false
+        color:0xa1b6c8,transparent:true,opacity:.48,depthWrite:false
     });
     // All droplets are batched in ONE draw call, not hundreds of A-Frame entities.
     const mesh=new T.LineSegments(geometry,material);
