@@ -10,13 +10,13 @@ function setup(){
 const spawn='{x:0,z:37}';
 let t=setup();
 t.run('updateOpeningStory('+spawn+')');
-assert.equal(t.ids.storyMessage.textContent,'It has been hours since the lighthouse went dark.');
+assert.equal(t.ids.storyMessage.textContent,"It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.");
 assert(!t.ids.storyMessage.hidden);
-t.ctx.now=3500;t.run('updateOpeningStory('+spawn+')');
+t.ctx.now=8000;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.textContent.includes('from the sea'));
-t.ctx.now=7900;t.run('updateOpeningStory('+spawn+')');
-assert(t.ids.storyMessage.textContent.includes('Orville'));
-t.ctx.now=12700;t.run('updateOpeningStory('+spawn+')');
+t.ctx.now=12400;t.run('updateOpeningStory('+spawn+')');
+assert.equal(t.ids.storyMessage.textContent,'I need to find him.');
+t.ctx.now=14900;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
 t.ctx.now=30000;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
@@ -35,7 +35,7 @@ t.run('updateOpeningStory('+spawn+')');
 t.ctx.now=100;t.run('updateOpeningStory({x:0,z:12})');
 assert(t.ids.storyMessage.hidden);
 assert.equal(t.ids.storyPrompt.textContent,'Click to push the door');
-t.run('storyMessage("It\'s locked... I should explore the surroundings.")');
+t.run('storyMessage("It\'s locked...")');
 t.ctx.now=500;t.run('updateOpeningStory({x:0,z:12})');
 assert(!t.ids.storyMessage.hidden);
 assert(t.ids.storyMessage.textContent.startsWith("It's locked"));
@@ -73,7 +73,7 @@ t.run('updateOpeningStory({x:0,z:37})');
 assert(!t.run('glassDiscovered'));
 t.ctx.now=500;t.run('updateOpeningStory({x:3,z:13.3})');
 assert(t.run('glassDiscovered'));
-assert.equal(t.ids.storyMessage.textContent,'Broken glass...? There are more shards around the tower.');
+assert.equal(t.ids.storyMessage.textContent,'Hold on, are those shards of glass around the side of the tower?');
 t.ctx.now=6500;t.run('updateOpeningStory({x:6,z:13.8})');
 assert(t.ids.storyMessage.hidden);
 t.run('updateOpeningStory(corpseSite)');
@@ -96,3 +96,21 @@ assert.equal(t.ids.storyPrompt.textContent,'Click to pick up the brass key');
 t.run('hasKey=true;updateOpeningStory(corpseSite)');
 assert.equal(t.ids.storyPrompt.textContent,'Click to read the note again');
 console.log('PASS: note required before key reveal and pickup prompts');
+
+// Margot's original text remains part of the game, with her glass thought
+// split from the locked-door thought so it is triggered by actual discovery.
+const opening=fs.readFileSync('opening.js','utf8'),index=fs.readFileSync('index.html','utf8');
+for(const line of [
+    "It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.",
+    "It's locked...",
+    "Hold on, are those shards of glass around the side of the tower?",
+    "His beloved lighthouse key... I'll find out what happened, my love. I promise.",
+    "No! Orville...it can't be. What happened to you?"
+])assert(opening.includes(line));
+for(const line of [
+    "I have heard a clear murmuring in the night.",
+    "More than a wind storm shifting the ground.",
+    "The sound grows close when the lantern's alight,",
+    "and I sense something creeping around."
+])assert(index.includes(line));
+console.log("PASS: Margot's original words remain in opening and note");

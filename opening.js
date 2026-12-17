@@ -21,9 +21,9 @@ let storyTargets = [];
 let storyMessageUntil = 0;
 let openingStarted = false;
 const openingThoughts = [
-    {text:"It has been hours since the lighthouse went dark.", duration:3500},
+    {text:"It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.", duration:8000},
     {text:"Even in this weather, I should have seen its light from the sea.", duration:4400},
-    {text:"Orville wouldn't just disappear without a trace. I need to find him.", duration:4800}
+    {text:"I need to find him.", duration:2500}
 ];
 let openingThoughtIndex = 0;
 let openingThoughtsFinished = false;
@@ -186,7 +186,7 @@ function buildEntrance(scene) {
     insertedKey.setAttribute('position','0 0 0.45');
     addStoryTarget(doorHinge, function () {
         if (!hasKey) {
-            storyMessage("It's locked... I should explore the surroundings.");
+            storyMessage("It's locked...");
         } else if (!keyInserted) {
             keyInserted=true;
             keyInsertionStarted=millis();
@@ -292,7 +292,7 @@ function updateOpeningStory(position) {
     if (!bodyDiscovered && !glassDiscovered && !hasKey && !doorUnlocked &&
         glassTrailPoints.some(([x,z])=>Math.hypot(position.x-x,position.z-z)<1.05)) {
         glassDiscovered = true;
-        storyMessage("Broken glass...? There are more shards around the tower.", 5500);
+        storyMessage("Hold on, are those shards of glass around the side of the tower?", 5500);
     }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
     document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click to read the note again' : keeperKeyRevealed ? 'Click to pick up the brass key' : 'Click to pick up the note') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
