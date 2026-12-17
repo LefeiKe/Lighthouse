@@ -66,3 +66,20 @@ assert.equal(t.ids.storyPrompt.textContent,'Click to insert the key');
 t.run('keyInserted=true;keyInsertionComplete=true;updateOpeningStory({x:0,z:12})');
 assert.equal(t.ids.storyPrompt.textContent,'Click to push the door');
 console.log('PASS: hidden body location and updated push-door prompt');
+
+// Glass is a one-time discovery before the body, not a persistent hint.
+t=setup();
+t.run('updateOpeningStory({x:0,z:37})');
+assert(!t.run('glassDiscovered'));
+t.ctx.now=500;t.run('updateOpeningStory({x:3,z:13.3})');
+assert(t.run('glassDiscovered'));
+assert.equal(t.ids.storyMessage.textContent,'Broken glass...? There are more shards around the tower.');
+t.ctx.now=6500;t.run('updateOpeningStory({x:6,z:13.8})');
+assert(t.ids.storyMessage.hidden);
+t.run('updateOpeningStory(corpseSite)');
+assert(t.ids.storyMessage.textContent.includes('Orville'));
+t=setup();t.run('updateOpeningStory(corpseSite)');
+t.ctx.now=6000;t.run('updateOpeningStory({x:3,z:13.3})');
+assert(!t.run('glassDiscovered'));
+assert(t.ids.storyMessage.hidden);
+console.log('PASS: one-time glass discovery only before body discovery');

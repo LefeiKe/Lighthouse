@@ -24,7 +24,8 @@ const openingThoughts = [
 let openingThoughtIndex = 0;
 let openingThoughtsFinished = false;
 let openingThoughtOwnsMessage = false;
-let previousStoryPosition = null;
+const glassTrailPoints = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
+let glassDiscovered = false;
 
 function storyPart(parent, type, attrs) {
     let part = document.createElement(type);
@@ -223,8 +224,9 @@ function buildKeeper(scene) {
         if (hasKey) return;
         hasKey = true;
         target.enabled = false;
+        const source=inventoryWorldSource(key);
         key.setAttribute('visible',false);
-        inventoryAcquire('key');
+        inventoryAcquire('key',source);
         storyMessage("His beloved lighthouse key... I'll find out what happened, my love. I promise.");
     },'Click the key to collect it');
 }
@@ -268,6 +270,11 @@ function updateOpeningStory(position) {
         bodyDiscovered = true;
         storyMessage("No! Orville...it can't be. What happened to you?");
     }
+    if (!bodyDiscovered && !glassDiscovered && !hasKey && !doorUnlocked &&
+        glassTrailPoints.some(([x,z])=>Math.hypot(position.x-x,position.z-z)<1.05)) {
+        glassDiscovered = true;
+        storyMessage("Broken glass...? There are more shards around the tower.", 5500);
+    }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
     document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
@@ -297,14 +304,13 @@ function updateOpeningStory(position) {
 
  // A trail of broken glass leads from the entrance toward the keeper.
 function buildDiscoveryClues(scene) {
-    let points = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
-    for (let i = 0; i < points.length; i++) {
-        let [x,z] = points[i];
+    for (let i = 0; i < glassTrailPoints.length; i++) {
+        let [x,z] = glassTrailPoints[i];
         for (let j = 0; j < 3; j++) {
             let piece = storyPart(scene,'a-triangle',{
                 position:{x:x+(j-1)*0.26,y:groundHeight(x,z)+0.06,z:z+j*0.12},
                 rotation:{x:-90,y:0,z:i*37+j*83},
-                scale:'0.24 0.24 0.24',
+                scale:'0.34 0.34 0.34',
                 material:'color: #a0b9bc; metalness: 0.35; roughness: 0.18; emissive: #627c82; emissiveIntensity: 0.25; side: double'
             });
         }

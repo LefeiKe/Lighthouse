@@ -6,24 +6,49 @@ const sewingDirections = {ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'
 let sewingBoard = [], sewingMoves = 0, sewingOpen = false, sewingFinished = false, sewingCallback = null;
 let sewingReady = false;
 
+// Convert a 3D object to a screen-space reward origin before hiding it.
+function inventoryWorldSource(entity,offsetY=0){
+    const scene=document.getElementById('VRScene');
+    if(!scene?.camera || !scene.canvas || !entity?.object3D)return null;
+    const point=new AFRAME.THREE.Vector3();
+    entity.object3D.getWorldPosition(point);
+    point.y+=offsetY;
+    scene.camera.updateWorldMatrix(true,false);
+    point.project(scene.camera);
+    if(!Number.isFinite(point.x) || !Number.isFinite(point.y) ||
+        Math.abs(point.x)>1 || Math.abs(point.y)>1 || point.z < -1 || point.z>1)return null;
+    const canvas=scene.canvas.getBoundingClientRect();
+    const size=72;
+    return {left:canvas.left+(point.x+1)*canvas.width/2-size/2,
+        top:canvas.top+(1-point.y)*canvas.height/2-size/2,width:size,height:size};
+}
+
 function inventoryAcquire(item, source=null) {
     const slot=document.getElementById('inventory-'+item);
-    if(!slot || slot.classList.contains('owned')) return;
+    const hud=document.getElementById('inventoryHUD');
+    if(!slot || !hud || slot.classList.contains('owned') || slot.classList.contains('arriving'))return;
+    // The destination appears at the moment the item begins flying.
+    hud.hidden=false;
+    slot.hidden=false;
+    slot.classList.add('arriving');
     const reveal=()=>{
+        slot.classList.remove('arriving');
         slot.classList.add('owned','inventory-pop');
-        slot.setAttribute('aria-label',inventoryNames[item]+' acquired');
+        slot.setAttribute('aria-label',inventoryNames[item]+(slot.dataset.used?' (used)':' acquired'));
         setTimeout(()=>slot.classList.remove('inventory-pop'),350);
     };
-    if(!source || !source.getBoundingClientRect || typeof source.animate!=='function'){
-        reveal();
-        return;
+    let from=source?.getBoundingClientRect ? source.getBoundingClientRect() : source;
+    if(!from?.width || !from?.height){
+        const viewport=document.documentElement;
+        from={left:viewport.clientWidth/2-36,top:viewport.clientHeight/2-36,width:72,height:72};
     }
-    const from=source.getBoundingClientRect(), to=slot.getBoundingClientRect();
-    if(!from.width || !to.width){reveal();return;}
+    const to=slot.getBoundingClientRect();
+    if(!to.width || !from.width){reveal();return;}
     const flight=document.createElement('span');
-    flight.className='item-sprite teddy-sprite inventory-flight';
+    flight.className='item-sprite '+(item==='teddy'?'teddy-sprite':'inventory-object')+' inventory-flight';
     flight.style.cssText='left:'+from.left+'px;top:'+from.top+'px;width:'+from.width+'px;height:'+from.height+'px';
-    flight.style.backgroundPosition='100% 100%';
+    flight.style.backgroundPosition={key:'0 0',teddy:'100% 100%',scarf:'50% 0',blanket:'100% 0'}[item];
+    if(typeof flight.animate!=='function'){reveal();return;}
     document.body.appendChild(flight);
     const dx=to.left+to.width/2-from.left-from.width/2;
     const dy=to.top+to.height/2-from.top-from.height/2;
@@ -38,7 +63,7 @@ function inventoryAcquire(item, source=null) {
 
 function inventoryMarkKeyUsed(){
     const slot=document.getElementById('inventory-key');
-    if(slot)slot.setAttribute('aria-label','Lighthouse key (used)');
+    if(slot){slot.dataset.used='true';slot.setAttribute('aria-label','Lighthouse key (used)');}
 }
 
 // Pure directional movement: equal stages combine once per move.

@@ -293,7 +293,7 @@ function friendlyTalk(ghost) {
     }
     if (ghost.stage === 'return') {
         ghost.stage = 'done';
-        grantToken(ghost.token, friendlyCheckpoint(ghost));
+        grantToken(ghost.token, friendlyCheckpoint(ghost),inventoryWorldSource(ghost.root,ghost.token==='blanket'?.55:1));
         showNPCDialogue(friendlyFarewells[ghost.token]);
         return;
     }
