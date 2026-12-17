@@ -4,6 +4,21 @@ let finalBossState = 'waiting';
 let finalOrvilleReveal;
 let finalMonster, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTeddy;
 let finalBeacon, finalBeam, finalGoo, finalFallStart;
+let finalBeaconLit=false,finalFallCameraPosition=null;
+let finalComic,finalComicArt,finalComicCaption,finalComicSequence=null;
+const finalComicDuration=3800;
+const finalComicFrames={
+    revenge:[
+        [0,'The creature collapses. The light burns once more.','The defeated sea creature dissolves around the illuminated lighthouse beacon.'],
+        [1,'But the sea has one last fury.','A surge throws the lantern maker through the broken window.'],
+        [2,'Below the light, the same fate awaits.','The lantern maker falls from the glowing lighthouse towards the stormy sea.'],
+        [3,'The waves close over you.','Underwater, the lighthouse beam fades into the distant surface.']
+    ],
+    mercy:[
+        [4,'At last, the creature can sleep.','The sleeping sea creature holds the teddy bear, wrapped in the blanket and wearing the scarf sleep mask.'],
+        [5,'As dawn approaches, the light guides the ships home again.','The restored lighthouse shines over the calm sea at dawn.']
+    ]
+};
 let finalPanel, finalHeading, finalText, finalActions, finalOverlay;
 let finalSequenceAt = 0, finalSequenceStep = 0;
 const finalCombatOrigin = {x:3.1, y:finalRoomY, z:4.4};
@@ -76,7 +91,15 @@ function setupFinalBoss() {
     finalBeacon=finalShape(scene,'a-entity',{position:{x:0,y:44,z:0},visible:false,light:{type:'point',color:'#ffe2a6',intensity:0,distance:35,decay:1}});
     finalShape(finalBeacon,'a-sphere',{radius:0.68,material:{shader:'flat',color:'#ffe2a6'}});
     finalBeam=finalShape(finalBeacon,'a-entity',{});
-    finalShape(finalBeam,'a-entity',{rotation:'0 90 0',light:{type:'spot',color:'#ffe2a6',intensity:24,distance:95,angle:23,penumbra:0.4}});
+    finalShape(finalBeam,'a-entity',{light:{type:'spot',color:'#ffe2a6',intensity:24,distance:95,angle:23,penumbra:0.4}});
+    // The spotlight illuminates surfaces; a faint cone makes its sweeping
+    // beam visible in the fog itself, including from outside the tower.
+    finalShape(finalBeam,'a-cone',{
+        position:{x:0,y:0,z:-37},rotation:'90 0 0',
+        'radius-top':.18,'radius-bottom':15,height:74,'open-ended':true,
+        'segments-radial':32,material:{shader:'flat',color:'#ffce7b',opacity:.075,
+            transparent:true,side:'double',depthWrite:false,blending:'additive'}
+    });
 
     // A spreading pool makes the monster's collapse visible before the fall.
     finalGoo=finalShape(scene,'a-entity',{position:{x:finalCombatOrigin.x,y:finalRoomY+0.04,z:finalCombatOrigin.z-3.3},visible:false});
@@ -104,6 +127,64 @@ function setupFinalPanel(){
     finalActions.id='finalActions';
     finalPanel.append(finalHeading,finalText,finalActions);
     document.body.appendChild(finalPanel);
+    finalComic=document.createElement('section');
+    finalComic.id='finalComic';
+    finalComic.hidden=true;
+    finalComic.setAttribute('aria-label','Ending cinematic');
+    const page=document.createElement('div');
+    page.className='final-comic-page';
+    finalComicArt=document.createElement('div');
+    finalComicArt.id='finalComicArt';
+    finalComicArt.setAttribute('role','img');
+    finalComicCaption=document.createElement('p');
+    finalComicCaption.id='finalComicCaption';
+    finalComicCaption.setAttribute('aria-live','polite');
+    page.append(finalComicArt,finalComicCaption);
+    finalComic.appendChild(page);
+    document.body.appendChild(finalComic);
+    // Load the single compressed storyboard before it is needed.
+    const preload=new Image();
+    preload.src='images/ending-comic.webp';
+}
+
+function relightFinalBeacon(){
+    finalBeaconLit=true;
+    if(finalBeacon){
+        finalBeacon.setAttribute('visible',true);
+        finalBeacon.setAttribute('light','intensity',20);
+    }
+}
+
+function startFinalComic(route,onFinish){
+    finalPanel.hidden=true;
+    finalComic.hidden=false;
+    finalComicSequence={frames:finalComicFrames[route],started:millis(),index:-1,onFinish};
+    updateFinalComic();
+}
+
+function updateFinalComic(now=millis()){
+    if(!finalComicSequence)return false;
+    const sequence=finalComicSequence;
+    const elapsed=Math.max(0,now-sequence.started);
+    const index=Math.floor(elapsed/finalComicDuration);
+    if(index>=sequence.frames.length){
+        finalComicSequence=null;
+        sequence.onFinish();
+        finalComic.hidden=true;
+        return true;
+    }
+    if(index!==sequence.index){
+        sequence.index=index;
+        const [panel,caption,description]=sequence.frames[index];
+        finalComicArt.style.backgroundPosition=(panel%2*100)+'% '+(Math.floor(panel/2)*50)+'%';
+        finalComicArt.setAttribute('aria-label',description);
+        finalComicCaption.textContent=caption;
+    }
+    const local=elapsed%finalComicDuration;
+    const alpha=Math.min(1,local/350,(finalComicDuration-local)/350);
+    finalComicArt.style.opacity=String(alpha);
+    finalComicCaption.style.opacity=String(alpha);
+    return true;
 }
 
 function showFinalPanel(heading, message, options=[]){
@@ -156,7 +237,9 @@ function fightFinalMonster(){
         startCombat({
             level:3,boss:true,origin:finalArenaOrigin,arena:true,
             onWin:()=>{
-                // Restore the lantern room while still black, then begin the existing fall.
+                // The creature no longer obscures the lens: restore light before
+                // revealing the lantern room and the consequences of the fight.
+                relightFinalBeacon();
                 moveInsideLighthouse({x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z});
                 aimGuardianTransition({x:-finalCombatOrigin.x,y:0,z:-finalCombatOrigin.z});
                 afterGuardianReveal(beginFinalFall);
@@ -182,21 +265,63 @@ function beginFinalFall(){
     finalBossState='fall';
     finalSequenceAt=millis();
     finalSequenceStep=0;
+    relightFinalBeacon();
     finalMonster.setAttribute('visible',false);
     finalGoo.setAttribute('visible',true);
-    const from=world.getUserPosition();
-    finalFallStart={x:from.x,y:from.y,z:from.z};
-    finalOverlay.style.opacity='0.28';
-    showFinalPanel('The sea rises','The monster collapses into sea goo. A sudden surge hurls you toward the broken window.');
+    finalFallStart={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
+    finalFallCameraPosition={...finalFallStart};
+    if(typeof installWalkingRenderEffect==='function')installWalkingRenderEffect();
+    finalPanel.hidden=true;
+    movementKeys.clear();
+    if(document.pointerLockElement)document.exitPointerLock();
+    finalOverlay.style.background='#172d28';
+    finalOverlay.style.opacity='.12';
+}
+
+function moveFinalFallCamera(position,direction){
+    finalFallCameraPosition=position;
+    // The authored trajectory owns gravity until the comic covers the scene.
+    world.setGravity({strength:.005,maxFallSpeed:.15,floorY:position.y-playerEyeHeight,stepHeight:.5});
+    world.setUserPosition(position.x,position.y,position.z);
+    syncTeleportCameraPosition(position);
+    faceTeleportDirection(direction);
+}
+
+function updateFinalFall(elapsed){
+    const spread=1+Math.min(5,elapsed/230);
+    finalGoo.setAttribute('scale',{x:spread,y:Math.min(4,1+elapsed/350),z:spread});
+    // The open east window leads out over the balcony. Push clear of the
+    // balcony before dropping, instead of fading while still in the room.
+    if(elapsed<1350){
+        const t=Math.max(0,Math.min(1,elapsed/1350)),e=t*t;
+        moveFinalFallCamera({
+            x:finalFallStart.x+(13.2-finalFallStart.x)*e,
+            y:finalFallStart.y+1.6*Math.sin(t*Math.PI*.65),
+            z:finalFallStart.z+(5.45-finalFallStart.z)*e
+        },{x:-1,y:-.12*t,z:-.36});
+    }else if(elapsed<2850){
+        const t=Math.min(1,(elapsed-1350)/1500);
+        moveFinalFallCamera({x:13.2+6*t,y:43.58-47*t*t,z:5.45+2.5*t},
+            {x:-.7,y:-.2-.95*t,z:-.25});
+        finalOverlay.style.background='#081924';
+        finalOverlay.style.opacity=String(Math.max(.12,Math.min(1,(t-.72)/.28)));
+    }else{
+        finalBossState='fallComic';
+        finalFallCameraPosition=null;
+        finalOverlay.style.opacity='1';
+        startFinalComic('revenge',finishGhostEnding);
+    }
 }
 
 function finishPeacefulEnding(){
-    finalBossState='peacefulEnding';
-    finalBeacon.setAttribute('visible',true);
-    finalBeacon.setAttribute('light','intensity',20);
+    finalBossState='peaceComic';
     finalMonster.setAttribute('position',{x:4.6,y:finalRoomY+2.1,z:-2.1});
-    showFinalPanel('The new keeper','With its eyes shielded and its body wrapped in the blanket, the creature sleeps, holding the teddy bear. You relight the lighthouse and take Orville’s place. The sea is calm at last.',
-        [['Play again',()=>window.location.reload()]]);
+    relightFinalBeacon();
+    startFinalComic('mercy',()=>{
+        finalBossState='peacefulEnding';
+        showFinalPanel('The new keeper','With its eyes shielded and its body wrapped in the blanket, the creature sleeps, holding the teddy bear. You relight the lighthouse and take Orville’s place. The sea is calm at last.',
+            [['Play again',()=>window.location.reload()]]);
+    });
 }
 
 function finishGhostEnding(){
@@ -205,10 +330,17 @@ function finishGhostEnding(){
     finalOverlay.style.background='#20445a';
     finalOrville.setAttribute('visible',true);
     finalGoo.setAttribute('visible',false);
-    // Return to the lantern room as a spirit, rather than resetting to the shore.
-    world.setUserPosition(2.8,finalRoomY+playerEyeHeight,5.1);
-    showFinalPanel('A keeper’s ghost','You fall through the darkness and drown as Orville did. When you open your eyes, your friend is waiting. The lighthouse has claimed another ghost, and you will remain here with the others forever.',
+    // Return as a spirit, facing Orville in the now illuminated lantern room.
+    const position={x:2.8,y:finalRoomY+playerEyeHeight,z:5.1};
+    moveInsideLighthouse(position);
+    syncTeleportCameraPosition(position);
+    faceTeleportDirection({x:0,y:0,z:-1});
+    showFinalPanel('A keeper’s ghost','You fall through the darkness and drown as Orville did. When you open your eyes, your friend is waiting. The lighthouse has claimed another ghost, and you will remain here with the others forever. The light shines again, but you will never leave.',
         [['Play again',()=>window.location.reload()]]);
+}
+
+function finalBossCinematicActive(){
+    return ['fall','fallComic','peaceComic'].includes(finalBossState);
 }
 
 function finalBossLocksMovement(){
@@ -221,6 +353,8 @@ function finalBossHasEnded(){
 function updateFinalBoss(position){
     if(!finalMonster)return;
     const now=millis();
+    if(finalBeaconLit && finalBeam)finalBeam.setAttribute('rotation',{x:0,y:now*.035,z:0});
+    if(updateFinalComic(now))return;
     if(finalOrville && finalOrvilleReveal){
         const visible=!['fight','fall'].includes(finalBossState) &&
             finalOrville.getAttribute('visible')!==false &&
@@ -252,30 +386,8 @@ function updateFinalBoss(position){
         }
         if(elapsed>=7300 && finalSequenceStep===2)finishPeacefulEnding();
     }else if(finalBossState==='fall'){
-        const elapsed=now-finalSequenceAt;
-        const spread=1+Math.min(3,elapsed/450);
-        finalGoo.setAttribute('scale',{x:spread,y:1,z:spread});
-        // The broken window is the eastern bay around azimuth 22.5 degrees.
-        // Animate out through it, then plunge as the screen fades.
-        if(elapsed<900){
-            const t=Math.min(1,elapsed/900),e=t*t;
-            world.setUserPosition(
-                finalFallStart.x+(8.7-finalFallStart.x)*e,
-                finalFallStart.y+(43.2-finalFallStart.y)*e,
-                finalFallStart.z+(3.6-finalFallStart.z)*e);
-        }else if(elapsed<2600){
-            const t=Math.min(1,(elapsed-900)/1700);
-            world.setUserPosition(8.7+10.4*t,43.2-46*t*t,3.6+4.2*t);
-        }
-        if(elapsed>=800 && finalSequenceStep===0){
-            finalSequenceStep=1;
-            finalOverlay.style.background='#081924';
-            finalOverlay.style.opacity='1';
-            showFinalPanel('Beyond the window','You plunge into the cold water beneath the rocks, just as Orville did.');
-        }
-        if(elapsed>=3100)finishGhostEnding();
+        updateFinalFall(now-finalSequenceAt);
     }
-    if(finalBossState==='peacefulEnding')finalBeam.setAttribute('rotation',{x:0,y:now*0.035,z:0});
     if(finalBossState==='choice'||finalBossState==='waiting'||finalBossState==='retry')
         finalOrville.setAttribute('position',{x:2.8,y:finalRoomY+1.25+Math.sin(now/950)*0.1,z:2.5});
 }

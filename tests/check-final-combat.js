@@ -79,6 +79,7 @@ assert.equal(ids.combatEnemyValue.textContent,'0 / 100');
 run(`
     combatBattle=null;finalBossState='choice';finalPanel={hidden:false};finalMonster=finalOrville={setAttribute(){}};
     let blackout,afterReveal,combatOptions,locations=[];
+    finalBeacon={setAttribute(){}};
     guardianTransitionActive=()=>false; startGuardianTransition=cb=>{blackout=cb;return true};
     moveInsideLighthouse=p=>locations.push(p);aimGuardianTransition=()=>{};
     afterGuardianReveal=cb=>{afterReveal=cb};
@@ -89,5 +90,5 @@ assert(run('finalPanel.hidden && finalBossState==="fight" && !combatOptions'));
 run('blackout()');
 assert(run('combatOptions.boss && combatOptions.arena && locations[0].y===1001.65'));
 run('combatOptions.onWin()');
-assert(run('locations[1].y===42.15 && afterReveal===beginFinalFall'));
+assert(run('locations[1].y===42.15 && afterReveal===beginFinalFall && finalBeaconLit'));
 console.log('PASS: real swept harpoon damage, 100 HP/20 hits, misses, cooldown, triple volley pacing, enlarged bounds and return before ending');

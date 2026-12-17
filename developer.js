@@ -6,6 +6,7 @@ const developerStages=[
     ['wood','Keeper / firewood'],['chop','Chopping block'],['fireplace','Light the fireplace'],['guard2','Three-ghost encounter'],
     ['blanket','Seal / blanket'],['guard3','Final guardian conversation'],
     ['upper','Upper floor'],['boss','Lantern room / final choice'],
+    ['endingMercy','Preview peaceful ending'],['endingRevenge','Preview revenge ending'],
     ['opening','Replay full opening']
 ];
 function selectedDeveloperStage(search=window.location.search){
@@ -52,7 +53,7 @@ function prepareDeveloperArrival(stage=selectedDeveloperStage()){
     document.getElementById('arrivalText').hidden=true;
 }
 function developerStagePlan(stage){
-    const floors={ground:0,teddy:1,wood:2,chop:2,fireplace:2,blanket:3,upper:4,boss:5};
+    const floors={ground:0,teddy:1,wood:2,chop:2,fireplace:2,blanket:3,upper:4,boss:5,endingMercy:5,endingRevenge:5};
     if(Object.hasOwn(floors,stage))return {level:floors[stage],guardian:false};
     if(/^guard[0-3]$/.test(stage))return {level:Number(stage.slice(-1)),guardian:true};
     return null;
@@ -69,8 +70,8 @@ function developerOpenEntrance(){
 // Do not resume the normal floor solver until the player's new position is
 // actually reported by the engine. A stale boat position can select the sea floor.
 let developerSpawnPending=null;
-function beginDeveloperSpawn(position,direction,inside){
-    developerSpawnPending={position:{...position},direction,stableFrames:0};
+function beginDeveloperSpawn(position,direction,inside,onReady){
+    developerSpawnPending={position:{...position},direction,stableFrames:0,onReady};
     document.getElementById('arrivalCover').hidden=false;
     movementKeys.clear();
     if(inside)moveInsideLighthouse(position);
@@ -98,6 +99,7 @@ function updateDeveloperSpawn(){
     if(pending.stableFrames>=3){
         developerSpawnPending=null;
         document.getElementById('arrivalCover').hidden=true;
+        if(pending.onReady)pending.onReady();
     }
     return true;
 }
@@ -135,7 +137,8 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     const ghost=friendlyGhosts.find(g=>g.level===plan.level);
     let position=plan.guardian?guardianApproachPosition(plan.level):
         ghost?friendlyCheckpoint(ghost):
-        {x:stage==='boss'?2.8:0,y:(stage==='boss'?finalRoomY:plan.level*8)+playerEyeHeight,z:4.8};
+        {x:plan.level===5?2.8:0,y:(plan.level===5?finalRoomY:plan.level*8)+playerEyeHeight,z:4.8};
+    if(stage==='endingRevenge')position={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
     if(stage==='chop'&&ghost?.choppingBlock){
         ghost.introduced=true;ghost.stage='chop';ghost.count=3;
         ghost.choppingBlock.target.enabled=true;
@@ -150,5 +153,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     }
     if(plan.level===0 && !plan.guardian)position.y=groundHeight(position.x,position.z)+playerEyeHeight;
     beginDeveloperSpawn(position,ghost && !plan.guardian && !['chop','fireplace'].includes(stage)?
-        {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:{x:0,y:0,z:-1},true);
+        {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:{x:0,y:0,z:-1},true,
+        stage==='endingMercy'?()=>{finalBossState='choice';reasonWithFinalMonster();}:
+        stage==='endingRevenge'?()=>{finalBossState='fight';beginFinalFall();}:null);
 }

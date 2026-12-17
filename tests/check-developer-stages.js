@@ -14,7 +14,7 @@ function setup(search=''){
         doorHinge=keeperKeyEntity=arrivalBoatEntity=entity;keeperKeyTarget={enabled:true};
         let inventoryAcquire=item=>granted.push(item);let inventoryMarkKeyUsed=()=>{};
         let refreshed=0,forcedCamera=0;refreshTeleportCamera=()=>refreshed++;syncTeleportCameraPosition=()=>forcedCamera++;
-        setupTowerMovement=()=>{};
+        setupTowerMovement=()=>{};updateLighting=()=>{};
         for(let level=0;level<5;level++){
             let base=level*8,half=level===4?4.25:4;
             stairFlights.push({x:stairLeft,z0:stairStart,z1:stairEnd,y0:base,y1:base+half});
@@ -38,7 +38,7 @@ assert(!t.run('openingCinematicComplete || boatArrival.docked'));
 for(const [stage,level,count,guard] of [
     ['ground',0,0,false],['guard0',0,0,true],['teddy',1,0,false],['guard1',1,1,true],
     ['wood',2,1,false],['chop',2,1,false],['fireplace',2,1,false],['guard2',2,2,true],['blanket',3,2,false],['guard3',3,3,true],
-    ['upper',4,3,false],['boss',4,3,false]
+    ['upper',4,3,false],['boss',4,3,false],['endingMercy',4,3,false],['endingRevenge',4,3,false]
 ]){
     t=setup('?stage='+stage);
     if(stage==='chop'||stage==='fireplace')t.run(`
@@ -84,3 +84,12 @@ for(const [stage,level] of [['shore',null],['body',null],['teddy',1],['guard2',2
     if(level!==null)assert.equal(t.run('guardianLevel'),level);
 }
 console.log('PASS: stage jumps bypass the boat, hold destination gravity during stale position updates, and release after stable spawn');
+
+for(const [stage,expected] of [['endingMercy','mercy'],['endingRevenge','revenge']]){
+    t=setup('?stage='+stage);
+    t.run(`let endingPreview;reasonWithFinalMonster=()=>endingPreview='mercy';beginFinalFall=()=>endingPreview='revenge';position={x:0,y:-.75,z:42};draw()`);
+    assert.equal(t.run('endingPreview'),undefined);
+    t.run('draw();draw();draw()');
+    assert.equal(t.run('endingPreview'),expected);
+}
+console.log('PASS: both ending previews launch only after their lantern-room spawn is stable');

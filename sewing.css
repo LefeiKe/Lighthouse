@@ -110,3 +110,11 @@ body.combat-playing #inventoryHUD {opacity:.45}
 .final-action:hover,.final-action:focus-visible {background:#353b31;border-color:#d0bb8e;outline:none}
 .final-action:last-child:not(:first-child) {color:#dfb7a8;background:#302020d9;border-color:#9d71668c}
 .final-action:last-child:not(:first-child):hover {background:#51342d;border-color:#cf9a88}
+
+
+/* Illustrated comic panels: the same lightweight atlas serves both endings. */
+#finalComic[hidden] {display:none}
+#finalComic {position:fixed;inset:0;z-index:1200;background:#050708;display:grid;place-items:center;overflow:hidden;color:#e8ddc5;font-family:Georgia,serif}
+.final-comic-page {width:min(1100px,92vw,145vh);display:flex;flex-direction:column;align-items:center;gap:clamp(16px,4vh,40px)}
+#finalComicArt {width:100%;aspect-ratio:9/4;background:#080c0e url('images/ending-comic.webp') no-repeat;background-size:200% 300%;border:1px solid #998165;box-shadow:0 0 50px #000;box-sizing:border-box}
+#finalComicCaption {margin:0;max-width:85%;text-align:center;font-size:clamp(16px,2.3vw,24px);line-height:1.45;text-shadow:0 2px 7px #000;min-height:2.9em}
