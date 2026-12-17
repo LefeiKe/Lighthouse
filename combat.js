@@ -168,6 +168,11 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
         enemyHitUntil:0,spriteTexture:null
     };
     combatBattle=battle;
+    // The final-choice button is hidden now. Put keyboard focus back on the game.
+    if(scene.canvas){
+        scene.canvas.setAttribute('tabindex','-1');
+        scene.canvas.focus({preventScroll:true});
+    }
     scene.object3D.add(battle.group);
     if(arena){
         enterDarkArena(battle);
@@ -224,13 +229,43 @@ function refreshCombatHud(battle) {
 }
 
 function combatArenaPlayerPosition(battle,position){
-    if(!battle.arena)return position;
-    // Until the library reports the teleported floor, use the confirmed arena spawn.
-    if(Math.abs(position.y-battle.eyeY)<.75 &&
-        !combatBlocksMove(position,position.x,position.z)){
-        battle.lastPlayerPosition={x:position.x,y:battle.eyeY,z:position.z};
-    }
-    return battle.lastPlayerPosition;
+    // The arena controller owns its position. The A-Frame P5 rig may report an
+    // earlier position (or the tower floor) while its camera catches up.
+    return battle.arena?battle.lastPlayerPosition:position;
+}
+
+function updateCombatMovement(battle){
+    const position=battle.lastPlayerPosition;
+    if(guardianTransitionActive())return position;
+    const forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-
+        Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
+    const right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-
+        Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
+    if(!forward && !right)return position;
+
+    const heading=new AFRAME.THREE.Vector3(battle.forward.x,0,battle.forward.z);
+    battle.scene?.camera?.getWorldDirection(heading);
+    const horizontal=Math.hypot(heading.x,heading.z);
+    const fx=horizontal>.001?heading.x/horizontal:battle.forward.x;
+    const fz=horizontal>.001?heading.z/horizontal:battle.forward.z;
+    const step=walkSpeed*Math.min(Math.max(0,deltaTime||0),100)/1000/Math.hypot(forward,right);
+    const dx=(fx*forward-fz*right)*step,dz=(fz*forward+fx*right)*step;
+    const x=position.x+dx-battle.origin.x,z=position.z+dz-battle.origin.z;
+
+    // Clip to the actual rectangular arena, including sliding along its edges.
+    const side=Math.max(-battle.halfWidth,Math.min(battle.halfWidth,x*battle.right.x+z*battle.right.z));
+    const depth=Math.max(battle.front,Math.min(battle.back,-(x*battle.forward.x+z*battle.forward.z)));
+    const next={
+        x:battle.origin.x+battle.right.x*side-battle.forward.x*depth,
+        y:battle.eyeY,
+        z:battle.origin.z+battle.right.z*side-battle.forward.z*depth
+    };
+    // Publish before touching the camera/rig, so render and projectile updates
+    // never snap back to an old position from getUserPosition().
+    battle.lastPlayerPosition=next;
+    world.setUserPosition(next.x,next.y,next.z);
+    syncTeleportCameraPosition(next,battle.scene);
+    return next;
 }
 function combatCanFire(battle){
     return battle.elapsed-battle.lastFire>=battle.fireCooldown;
@@ -254,7 +289,7 @@ function combatShoot(event) {
     const T=AFRAME.THREE;
     const rect=battle.scene.canvas.getBoundingClientRect();
     if(!rect.width || !rect.height) return;
-    if(battle.arena)syncTeleportCameraPosition(combatArenaPlayerPosition(battle,world.getUserPosition()),battle.scene);
+    if(battle.arena)syncTeleportCameraPosition(combatArenaPlayerPosition(battle),battle.scene);
     refreshTeleportCamera(battle.scene);
     battle.lastFire=battle.elapsed;
     const pointer=document.pointerLockElement ? new T.Vector2(0,0) :

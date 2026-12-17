@@ -166,6 +166,14 @@ function draw() {
     updateWoodWorkshop();
     if(woodWorkshopActive())return;
     if(updateGuardianTransition())return;
+    // Combat movement bypasses ordinary tower, boat, and dialogue constraints.
+    if(combatBattle?.arena){
+        world.setGravity({strength:.005,maxFallSpeed:.15,floorY:combatBattle.origin.y,stepHeight:.5});
+        position=updateCombatMovement(combatBattle);
+        updateCoastalAudio(position);
+        updateCombat(position);
+        return;
+    }
     position = world.getUserPosition();
     position = updateBoatArrival(position);
     if(updateOpeningCinematic()){
@@ -181,13 +189,6 @@ function draw() {
     }
     position = updateTowerMotion(position);
     updateCoastalAudio(position);
-    if(combatBattle && combatBattle.arena){
-        updateCombat(position);
-        if(combatBattle && combatBattle.arena){
-            world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:combatBattle.origin.y,stepHeight:0.5});
-        }
-        return;
-    }
     position = updateOpeningStory(position);
     if(boatArrival?.docked && boatDeck && onBoatDeck(position.x,position.z) &&
         Math.abs(position.y-playerEyeHeight-boatDeck.y)<0.7){

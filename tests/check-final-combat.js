@@ -26,10 +26,38 @@ run(`
         enemyHealth:bossMaxHealth,enemyMaxHealth:bossMaxHealth,fireCooldown:bossFireCooldown,lastFire:-10,enemyHitUntil:0};
     let b=combatBattle;
     let player={x:0,y:1001.65,z:0};
+    const movementKeys=new Set();
+    const walkSpeed=6.5;
+    // Simulate the library repeatedly returning the pre-arena position.
+    let written=[],cameraAt;
+    const world={setUserPosition(x,y,z){written.push({x,y,z})},getUserPosition(){return {x:3.1,y:42.15,z:4.4}}};
+    syncTeleportCameraPosition=p=>{cameraAt={...p}};
+    b.scene={camera:{getWorldDirection(v){v.x=0;v.y=0;v.z=-1}}};
     function testShot(x=0){b.shots.push({mesh:{position:new AFRAME.THREE.Vector3(x,1001.65,-6.9),traverse(){}},velocity:new AFRAME.THREE.Vector3(0,0,-23),age:0})}
 `);
 assert(run('!combatBlocksMove(player,5.9,5.4) && combatBlocksMove(player,6.1,0) && combatBlocksMove(player,0,-3.6)'));
 assert(run('combatArenaPlayerPosition(b,{x:30,y:41,z:5}).y===1001.65'));
+// Movement must update both the render camera and collision/projectile position,
+// even when the library's own position never changes.
+run("movementKeys.add('KeyD');updateCombatMovement(b);updateCombat(world.getUserPosition())");
+assert.equal(run('b.lastPlayerPosition.x'),.325);
+assert.equal(run('cameraAt.x'),.325);
+assert.equal(run('written.at(-1).x'),.325);
+assert.equal(run('b.lastPlayerPosition.y'),1001.65);
+run("for(let i=0;i<50;i++)updateCombatMovement(b)");
+assert.equal(run('b.lastPlayerPosition.x'),6);
+run("movementKeys.add('KeyW');updateCombatMovement(b)");
+assert.equal(run('b.lastPlayerPosition.x'),6);
+assert(run('b.lastPlayerPosition.z<0'));
+run("movementKeys.clear();movementKeys.add('KeyA');updateCombatMovement(b)");
+assert(run('b.lastPlayerPosition.x<6'));
+run("movementKeys.clear();movementKeys.add('KeyS');for(let i=0;i<50;i++)updateCombatMovement(b)");
+assert.equal(run('b.lastPlayerPosition.z'),5.5);
+run("movementKeys.clear();movementKeys.add('KeyW');for(let i=0;i<50;i++)updateCombatMovement(b)");
+assert.equal(run('b.lastPlayerPosition.z'),-3.5);
+run("movementKeys.clear();b.lastPlayerPosition={...player}");
+console.log('PASS: all four movement directions, arena edges, and persistent movement with stale library coordinates');
+
 run('testShot(4);updateCombat(player)');
 assert.equal(run('b.enemyHealth'),100);
 run('b.shots=[];testShot();updateCombat(player)');
