@@ -1,0 +1,65 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+class V{
+    constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z})}
+    clone(){return new V(this.x,this.y,this.z)}
+    copy(v){Object.assign(this,v);return this}
+    add(v){this.x+=v.x;this.y+=v.y;this.z+=v.z;return this}
+    sub(v){this.x-=v.x;this.y-=v.y;this.z-=v.z;return this}
+    addScaledVector(v,k){this.x+=v.x*k;this.y+=v.y*k;this.z+=v.z*k;return this}
+    dot(v){return this.x*v.x+this.y*v.y+this.z*v.z}
+    lengthSq(){return this.dot(this)}
+    distanceTo(v){return Math.hypot(this.x-v.x,this.y-v.y,this.z-v.z)}
+}
+const ids={},doc={getElementById:id=>ids[id]??={style:{},textContent:'',classList:{toggle(){}}}};
+const ctx=vm.createContext({Math,console,AFRAME:{THREE:{Vector3:V}},document:doc,deltaTime:50,playerEyeHeight:1.65,millis:()=>0});
+for(const f of ['progression.js','combat.js','finalBoss.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+run(`
+    let wins=[];
+    finishCombat=won=>wins.push(won);
+    syncTeleportCameraPosition=()=>{};
+    let enemy={position:new AFRAME.THREE.Vector3(0,1001.65,-7.6),rotation:{},scale:{setScalar(){}},userData:{}};
+    combatBattle={boss:true,arena:true,enemyCount:1,origin:{x:0,y:1000,z:0},eyeY:1001.65,
+        forward:{x:0,z:-1},right:{x:1,z:0},halfWidth:bossArenaHalfWidth,front:bossArenaFront,back:bossArenaBack,
+        lastPlayerPosition:{x:0,y:1001.65,z:0},enemy,enemies:[enemy],shots:[],goo:[],
+        group:{remove(){}},elapsed:0,nextWave:Infinity,launched:0,waveCount:Infinity,health:4,maxHealth:4,
+        enemyHealth:bossMaxHealth,enemyMaxHealth:bossMaxHealth,fireCooldown:bossFireCooldown,lastFire:-10,enemyHitUntil:0};
+    let b=combatBattle;
+    let player={x:0,y:1001.65,z:0};
+    function testShot(x=0){b.shots.push({mesh:{position:new AFRAME.THREE.Vector3(x,1001.65,-6.9),traverse(){}},velocity:new AFRAME.THREE.Vector3(0,0,-23),age:0})}
+`);
+assert(run('!combatBlocksMove(player,5.9,5.4) && combatBlocksMove(player,6.1,0) && combatBlocksMove(player,0,-3.6)'));
+assert(run('combatArenaPlayerPosition(b,{x:30,y:41,z:5}).y===1001.65'));
+run('testShot(4);updateCombat(player)');
+assert.equal(run('b.enemyHealth'),100);
+run('b.shots=[];testShot();updateCombat(player)');
+assert.equal(run('b.enemyHealth'),95);
+assert.equal(ids.combatEnemyValue.textContent,'95 / 100');
+assert.equal(ids.combatEnemyBar.style.width,'95%');
+assert.equal(run('b.shots.length'),0);
+run('b.lastFire=b.elapsed');
+assert(!run('combatCanFire(b)'));
+run('b.elapsed+=.59');assert(!run('combatCanFire(b)'));
+run('b.elapsed+=.02');assert(run('combatCanFire(b)'));
+assert.equal(run('b.launched=1;combatWaveDelay(b)'),.42);
+assert.equal(run('b.launched=2;combatWaveDelay(b)'),.42);
+assert.equal(run('b.launched=3;combatWaveDelay(b)'),2.05);
+run('for(let i=0;i<19;i++){testShot();updateCombat(player)}');
+assert.equal(run('b.enemyHealth'),0);
+assert(run('wins.length===1 && wins[0]===true'));
+assert.equal(ids.combatEnemyValue.textContent,'0 / 100');
+run(`
+    combatBattle=null;finalBossState='choice';finalPanel={hidden:false};finalMonster=finalOrville={setAttribute(){}};
+    let blackout,afterReveal,combatOptions,locations=[];
+    guardianTransitionActive=()=>false; startGuardianTransition=cb=>{blackout=cb;return true};
+    moveInsideLighthouse=p=>locations.push(p);aimGuardianTransition=()=>{};
+    afterGuardianReveal=cb=>{afterReveal=cb};
+    startCombat=opts=>{combatOptions=opts;return true};
+    fightFinalMonster();
+`);
+assert(run('finalPanel.hidden && finalBossState==="fight" && !combatOptions'));
+run('blackout()');
+assert(run('combatOptions.boss && combatOptions.arena && locations[0].y===1001.65'));
+run('combatOptions.onWin()');
+assert(run('locations[1].y===42.15 && afterReveal===beginFinalFall'));
+console.log('PASS: real swept harpoon damage, 100 HP/20 hits, misses, cooldown, triple volley pacing, enlarged bounds and return before ending');

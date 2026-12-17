@@ -438,6 +438,16 @@ function installWalkingRenderEffect(){
     if(!renderer || renderer===walkRenderer)return;
     let originalRender=renderer.render;
     renderer.render=function(renderScene,camera,...rest){
+        // Apply the remote-arena camera position at actual render time, too.
+        // This prevents an idle A-Frame P5 camera tick from undoing teleport synchronization.
+        if(camera===scene.camera && !(renderer.xr && renderer.xr.isPresenting)){
+            const target=guardianTransition?.cameraPosition || combatBattle?.lastPlayerPosition;
+            if(target){
+                syncTeleportCameraPosition(target,scene);
+                if(guardianTransition?.lookDirection)faceTeleportDirection(guardianTransition.lookDirection,scene);
+                return originalRender.call(this,renderScene,camera,...rest);
+            }
+        }
         // Do not alter the player transform, collision checks, or VR views.
         if(camera!==scene.camera || (renderer.xr && renderer.xr.isPresenting) || walkBlend<0.001){
             return originalRender.call(this,renderScene,camera,...rest);

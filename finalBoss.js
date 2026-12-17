@@ -7,6 +7,7 @@ let finalBeacon, finalBeam, finalGoo, finalFallStart;
 let finalPanel, finalHeading, finalText, finalActions, finalOverlay;
 let finalSequenceAt = 0, finalSequenceStep = 0;
 const finalCombatOrigin = {x:3.1, y:finalRoomY, z:4.4};
+const finalArenaOrigin = {x:0,y:1000,z:0};
 
 function finalShape(parent, type, attrs) {
     return storyPart(parent, type, attrs);
@@ -94,13 +95,13 @@ function setupFinalPanel(){
     finalPanel.setAttribute('role','region');
     finalPanel.setAttribute('aria-label','Final encounter');
     finalPanel.hidden=true;
-    finalPanel.style.cssText='position:fixed;z-index:50;bottom:4%;left:50%;transform:translateX(-50%);width:min(680px,86vw);box-sizing:border-box;padding:19px 24px;background:rgba(11,17,20,.94);border:1px solid #857758;color:#f0e0c5;font:17px/1.5 Georgia,serif;text-align:center;box-shadow:0 10px 40px #0009';
+    finalPanel.id='finalPanel';
     finalHeading=document.createElement('h2');
-    finalHeading.style.cssText='margin:0 0 9px;font-size:23px;font-weight:normal;color:#e5ce9a';
+    finalHeading.id='finalHeading';
     finalText=document.createElement('p');
-    finalText.style.cssText='margin:0';
+    finalText.id='finalText';
     finalActions=document.createElement('div');
-    finalActions.style.cssText='display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px';
+    finalActions.id='finalActions';
     finalPanel.append(finalHeading,finalText,finalActions);
     document.body.appendChild(finalPanel);
 }
@@ -115,7 +116,7 @@ function showFinalPanel(heading, message, options=[]){
         const btn=document.createElement('button');
         btn.type='button';
         btn.textContent=label;
-        btn.style.cssText='padding:9px 17px;border:1px solid #a58d62;background:#24322f;color:#f3deb0;font:16px Georgia,serif;cursor:pointer';
+        btn.className='final-action';
         btn.addEventListener('click',event=>{event.stopPropagation();action();});
         finalActions.appendChild(btn);
     }
@@ -127,9 +128,9 @@ function showFinalPanel(heading, message, options=[]){
 function showFinalChoice(){
     finalBossState='choice';
     finalMonster.setAttribute('visible',true);
-    showFinalPanel('The lantern room',
-        'Choose how to resolve the encounter. Offer the three gifts to comfort the creature, or fight it with your harpoon.',
-        [['Reason with the monster',reasonWithFinalMonster],['Fight the monster',fightFinalMonster]]);
+    showFinalPanel('What will you do?',
+        '',
+        [['Offer the gifts',reasonWithFinalMonster],['Avenge Orville',fightFinalMonster]]);
     finalText.style.whiteSpace='pre-line';
 }
 
@@ -144,17 +145,24 @@ function reasonWithFinalMonster(){
 }
 
 function fightFinalMonster(){
-    if(!['choice','retry'].includes(finalBossState))return;
+    if(!['choice','retry'].includes(finalBossState)||guardianTransitionActive()||combatActive())return;
     finalBossState='fight';
     finalPanel.hidden=true;
-    finalMonster.setAttribute('visible',false);
-    finalOrville.setAttribute('visible',false);
-    world.setUserPosition(finalCombatOrigin.x,finalCombatOrigin.y+playerEyeHeight,finalCombatOrigin.z);
-    if(typeof movementKeys!=='undefined')movementKeys.clear();
-    startCombat({
-        level:3,boss:true,origin:finalCombatOrigin,
-        onWin:beginFinalFall,
-        onLose:retryFinalFight
+    startGuardianTransition(()=>{
+        finalMonster.setAttribute('visible',false);
+        finalOrville.setAttribute('visible',false);
+        moveInsideLighthouse({x:finalArenaOrigin.x,y:finalArenaOrigin.y+playerEyeHeight,z:finalArenaOrigin.z});
+        aimGuardianTransition({x:0,y:0,z:-1});
+        startCombat({
+            level:3,boss:true,origin:finalArenaOrigin,arena:true,
+            onWin:()=>{
+                // Restore the lantern room while still black, then begin the existing fall.
+                moveInsideLighthouse({x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z});
+                aimGuardianTransition({x:-finalCombatOrigin.x,y:0,z:-finalCombatOrigin.z});
+                afterGuardianReveal(beginFinalFall);
+            },
+            onLose:retryFinalFight
+        });
     });
 }
 
@@ -163,7 +171,8 @@ function retryFinalFight(){
     finalBossState='retry';
     finalMonster.setAttribute('visible',true);
     finalOrville.setAttribute('visible',true);
-    world.setUserPosition(finalCombatOrigin.x,finalCombatOrigin.y+playerEyeHeight,finalCombatOrigin.z);
+    moveInsideLighthouse({x:finalCombatOrigin.x,y:finalCombatOrigin.y+playerEyeHeight,z:finalCombatOrigin.z});
+    aimGuardianTransition({x:-finalCombatOrigin.x,y:0,z:-finalCombatOrigin.z});
     showFinalPanel('The monster still stands','The sea creature overwhelms you. Catch your breath before trying again.',
         [['Fight again',fightFinalMonster],['Return to your choice',showFinalChoice]]);
 }

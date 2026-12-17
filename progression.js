@@ -39,6 +39,7 @@ function updateGuardianTransition(now=millis()){
         t.phase='in';t.started=now;
         overlay.style.opacity='1';
     }else if(t.phase==='in'){
+        if(t.cameraPosition)syncTeleportCameraPosition(t.cameraPosition);
         if(t.lookDirection)faceTeleportDirection(t.lookDirection);
         refreshTeleportCamera();
         overlay.style.opacity=String(1-ease(Math.min(1,age/guardianFadeMs)));
@@ -78,6 +79,25 @@ function refreshTeleportCamera(scene=document.getElementById('VRScene')){
     if(camera?.matrixWorldInverse && camera.matrixWorld){
         camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     }
+}
+
+// Some A-Frame P5 teleports update the logical player before the render camera.
+// Correct the actual optical camera in parent-local coordinates, even with no key input.
+function syncTeleportCameraPosition(position,scene=document.getElementById('VRScene')){
+    const camera=scene?.camera,entity=camera?.el,rig=entity?.object3D||camera;
+    if(!camera?.getWorldPosition || !rig?.getWorldPosition || !rig.position?.copy)return;
+    const T=AFRAME.THREE;
+    refreshTeleportCamera(scene);
+    const eye=camera.getWorldPosition(new T.Vector3());
+    const target=new T.Vector3(position.x,position.y,position.z);
+    if(eye.distanceTo(target)>.025){
+        const destination=rig.getWorldPosition(new T.Vector3()).add(target.sub(eye));
+        if(rig.parent?.worldToLocal)rig.parent.worldToLocal(destination);
+        rig.position.copy(destination);
+        entity?.setAttribute?.('position',{x:destination.x,y:destination.y,z:destination.z});
+    }
+    for(let node=camera;node&&node!==scene.object3D;node=node.parent)node.visible=true;
+    refreshTeleportCamera(scene);
 }
 
 // Synchronize both the camera entity and A-Frame look-controls. Otherwise
@@ -134,6 +154,8 @@ function moveInsideLighthouse(position) {
     world.setUserPosition(position.x, position.y, position.z);
     playerInside = true;
     walkBlend=0;walkDistance=0;
+    if(guardianTransition)guardianTransition.cameraPosition={...position};
+    syncTeleportCameraPosition(position);
     refreshTeleportCamera();
 }
 
