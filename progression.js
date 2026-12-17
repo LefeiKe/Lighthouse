@@ -144,7 +144,7 @@ function respawnAtCheckpoint(fallback) {
 
 // Only the guardian's physical landing gate restricts upward progress.
 function guardianFloorObjective(){
-    return 'There is more to explore here.';
+    return 'The vengeful ghost blocks your way. There is more to explore here.';
 }
 
 function guardianDialogueProximity(level){

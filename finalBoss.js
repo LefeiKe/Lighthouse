@@ -6,7 +6,6 @@ let finalMonster, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTe
 let finalBeacon, finalBeam, finalGoo, finalFallStart;
 let finalPanel, finalHeading, finalText, finalActions, finalOverlay;
 let finalSequenceAt = 0, finalSequenceStep = 0;
-let finalMissingHintAt = -5000;
 const finalCombatOrigin = {x:3.1, y:finalRoomY, z:4.4};
 
 function finalShape(parent, type, attrs) {
@@ -222,13 +221,7 @@ function updateFinalBoss(position){
     }
     if(finalBossState==='waiting'){
         if(position.y<finalRoomY+playerEyeHeight-0.2 || Math.hypot(position.x,position.z)>9)return;
-        if(!['teddy','scarf','blanket'].every(hasToken)){
-            if(now-finalMissingHintAt>6500){
-                storyMessage('There is more to explore.');
-                finalMissingHintAt=now;
-            }
-            return;
-        }
+        if(!['teddy','scarf','blanket'].every(hasToken))return;
         if(Math.hypot(position.x-2.8,position.z-2.5)>5.5 || npcDialogueActive())return;
         finalBossState='introduction';
         showNPCDialogue(finalIntroduction,showFinalChoice,{

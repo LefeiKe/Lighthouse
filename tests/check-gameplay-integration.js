@@ -45,7 +45,7 @@ assert.strictEqual(run('guardian.departure'),null);
 assert.strictEqual(run('guardianIntroduced.has(1)'),false);
 run('pendingDialogue()');
 assert.strictEqual(run('guardianIntroduced.has(1)'),true);
-assert.strictEqual(run('Array.from({length:4},(_,i)=>guardianFloorObjective(i)).every(h=>h==="There is more to explore here.")'),true);
+assert.strictEqual(run('Array.from({length:4},(_,i)=>guardianFloorObjective(i)).every(h=>h==="The vengeful ghost blocks your way. There is more to explore here.")'),true);
 run('guardianIntroduced.delete(1);guardianLevel=0;friendlyGhosts[0].stage="done";grantToken("teddy",{x:0,y:9.65,z:4.6})');
 assert.strictEqual(run('grantToken("teddy",{x:99,y:99,z:99})'),false);
 assert.strictEqual(run('lighthouseCheckpoint.y'),9.65);
@@ -108,3 +108,15 @@ assert.strictEqual(run('combatBattle!==null'),true);
 advanceFade();
 assert.strictEqual(run('cleanupResults.join()'),'true,false');
 console.log('PASS: noncombat gate, token gate, dark arena, checkpoint, one and three enemies, final peaceful guardian, rotated movement bounds');
+
+// The exploration message is only shown while a guardian is nearby and
+// the floor challenge is incomplete. Walking away clears the frame's prompt.
+run(`let guardianNearby=false;ghosts=[{update:()=>guardianNearby}];guardianLevel=1;friendlyGhosts[0].stage='idle';handleGuardianEncounter=()=>{};combatBattle=null;document.getElementById('storyPrompt').textContent='';updateGhosts({})`);
+assert.strictEqual(ids.storyPrompt.textContent,'');
+run('guardianNearby=true;updateGhosts({})');
+assert.strictEqual(ids.storyPrompt.textContent,'The vengeful ghost blocks your way. There is more to explore here.');
+run('friendlyGhosts[0].stage="done";updateGhosts({})');
+assert.strictEqual(ids.storyPrompt.textContent,'The vengeful ghost blocks your way.');
+run('guardianNearby=false;document.getElementById("storyPrompt").textContent="";updateGhosts({})');
+assert.strictEqual(ids.storyPrompt.textContent,'');
+console.log('PASS: exploration prompt is limited to nearby unfinished guardian gate');

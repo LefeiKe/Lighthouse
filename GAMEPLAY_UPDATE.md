@@ -33,7 +33,7 @@ existing models, textures, environment, movement, and furniture.
 
 The upper-left visual inventory keeps the key, teddy bear, scarf and blanket. The key remains displayed after use. The new sprite sheets are original generated artwork, optimized as WebP.
 
-NPC conversations appear separately above the 3D world. Lines type out at 30 characters per second and remain visible another 1–2 seconds before advancing automatically. Short, conversational lines appear as floating cinematic subtitles without a box or emotion labels. Vengeful spirits speak in fragments and leave with urgent parting words. Only NPCs speak; the player can move during conversations. Unfinished NPC introductions stop beyond conversational range and restart automatically on return; completed challenge farewells are unaffected. Exploration hints do not reveal quest details. Challenge panels contain only mechanics and objectives.
+NPC conversations appear separately above the 3D world. Lines type out at 30 characters per second and remain visible another 1–2 seconds before advancing automatically. Short, conversational lines appear as floating cinematic subtitles without a box or emotion labels. Vengeful spirits speak in fragments and leave with urgent parting words. Only NPCs speak; the player can move during conversations. Unfinished NPC introductions stop beyond conversational range and restart automatically on return; completed challenge farewells are unaffected. Exploration hints appear only near a guardian blocking an unfinished floor and do not reveal quest details. Challenge panels contain only mechanics and objectives.
 
 ## Controls
 WASD / arrow keys to move (or slide tiles when the sewing puzzle is open), mouse to look and click targets; during combat
