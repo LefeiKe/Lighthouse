@@ -83,3 +83,16 @@ t.ctx.now=6000;t.run('updateOpeningStory({x:3,z:13.3})');
 assert(!t.run('glassDiscovered'));
 assert(t.ids.storyMessage.hidden);
 console.log('PASS: one-time glass discovery only before body discovery');
+
+// The brass key cannot be seen or collected before the note has been opened.
+t=setup();
+t.run('keeperKeyEntity={visible:false,setAttribute(k,v){this[k]=v}};keeperKeyTarget={enabled:false};updateOpeningStory(corpseSite)');
+assert.equal(t.ids.storyPrompt.textContent,'Click to pick up the note');
+t.run('revealKeeperKey()');
+assert(!t.run('keeperKeyEntity.visible || keeperKeyTarget.enabled || keeperKeyRevealed'));
+t.run('keeperNotePickedUp=true;revealKeeperKey();updateOpeningStory(corpseSite)');
+assert(t.run('keeperKeyEntity.visible && keeperKeyTarget.enabled && keeperKeyRevealed'));
+assert.equal(t.ids.storyPrompt.textContent,'Click to pick up the brass key');
+t.run('hasKey=true;updateOpeningStory(corpseSite)');
+assert.equal(t.ids.storyPrompt.textContent,'Click to read the note again');
+console.log('PASS: note required before key reveal and pickup prompts');

@@ -1,5 +1,9 @@
 // Opening story: the keeper, his last note and the locked entrance.
 let hasKey = false;
+let keeperNotePickedUp = false;
+let keeperKeyRevealed = false;
+let keeperKeyEntity = null;
+let keeperKeyTarget = null;
 let doorUnlocked = false;
 let keyInserted = false;
 let insertedKey;
@@ -100,6 +104,7 @@ function setupOpeningStory() {
         event.stopPropagation();
         note.close();
     });
+    note.addEventListener('close', revealKeeperKey);
     // Prevent WASD from reaching the scene while reading the note.
     for (let eventName of ['keydown', 'keypress']) {
         window.addEventListener(eventName, function (event) {
@@ -109,6 +114,15 @@ function setupOpeningStory() {
             }
         }, true);
     }
+}
+
+// The note is mandatory: the key becomes visible and clickable only after
+// the player has opened the note and returned to the 3D scene.
+function revealKeeperKey(){
+    if(!keeperNotePickedUp || keeperKeyRevealed || hasKey || !keeperKeyEntity || !keeperKeyTarget)return;
+    keeperKeyRevealed=true;
+    keeperKeyEntity.setAttribute('visible',true);
+    keeperKeyTarget.enabled=true;
 }
 
 // Load the scanned key, keeping a simple fallback if the local asset is missing.
@@ -214,21 +228,26 @@ function buildKeeper(scene) {
     addStoryTarget(paper, function () {
         if (document.pointerLockElement) document.exitPointerLock();
         document.getElementById('keeperNote').showModal();
-    }, 'Click the note to read it');
+        keeperNotePickedUp=true;
+    }, 'Click to pick up the note');
 
     let key = createKeeperKey(body,0.46,true);
+    keeperKeyEntity=key;
+    key.setAttribute('visible',false);
     key.setAttribute('position','-0.70 0.105 0.42');
     key.setAttribute('rotation','0 25 0');
     storyPart(key,'a-box',{width:0.62,height:0.22,depth:0.36,material:'transparent: true; opacity: 0; depthWrite: false'});
     let target = addStoryTarget(key,function () {
-        if (hasKey) return;
+        if (hasKey || !keeperKeyRevealed) return;
         hasKey = true;
         target.enabled = false;
         const source=inventoryWorldSource(key);
         key.setAttribute('visible',false);
         inventoryAcquire('key',source);
         storyMessage("His beloved lighthouse key... I'll find out what happened, my love. I promise.");
-    },'Click the key to collect it');
+    },'Click to pick up the brass key');
+    keeperKeyTarget=target;
+    target.enabled=false;
 }
 
 // Raycast only against story objects, using the cursor or the center of a locked pointer.
@@ -276,7 +295,7 @@ function updateOpeningStory(position) {
         storyMessage("Broken glass...? There are more shards around the tower.", 5500);
     }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
-    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
+    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click to read the note again' : keeperKeyRevealed ? 'Click to pick up the brass key' : 'Click to pick up the note') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);
         let ease=t*t*(3-2*t);
