@@ -21,14 +21,16 @@ let storyTargets = [];
 let storyMessageUntil = 0;
 let openingStartedAt = null;
 const openingThoughts = [
-    {text:"It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.", duration:8000},
-    {text:"Even in this weather, I should have seen its light from the sea.", duration:4400},
-    {text:"I need to find him.", duration:2500}
+    {text:"It has been hours since the lighthouse went dark.", duration:3400},
+    {text:"Orville wouldn't just disappear without a trace.", duration:3400},
+    {text:"Even in this weather, I should have seen its light from the sea.", duration:3900},
+    {text:"I need to find him.", duration:2200}
 ];
 let openingThoughtIndex = -1;
 let openingFadeAt = null;
 let openingCinematicComplete = false;
 const openingFadeMs = 2000;
+const openingLineFadeMs = 400;
 const glassTrailPoints = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
 let glassDiscovered = false;
 
@@ -86,10 +88,13 @@ function updateOpeningCinematic(now=millis()){
             text.textContent=openingThoughts[index].text;
             text.hidden=false;
         }
+        const fade=Math.max(0,Math.min(1,elapsed/openingLineFadeMs,(openingThoughts[index].duration-elapsed)/openingLineFadeMs));
+        text.style.opacity=String(fade*fade*(3-2*fade));
         cover.style.opacity='1';
         return true;
     }
     // The final sentence disappears before the world is revealed.
+    text.style.opacity='0';
     text.hidden=true;
     if(!boatArrival?.docked)return true;
     if(openingFadeAt===null){

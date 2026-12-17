@@ -8,7 +8,7 @@ let arrivalBoatEntity;
 let arrivalBoatModel;
 let boatArrival=null;
 let boatWaitStarted=null;
-const boatArrivalDuration=14900;
+const boatArrivalDuration=12900;
 const boatApproachDistance=18;
 let corpseSite = {x: 8, z: -17}; // Keeper lies behind the tower, hidden from the arrival route.
 let ocean;

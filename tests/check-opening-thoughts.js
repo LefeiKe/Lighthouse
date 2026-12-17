@@ -12,21 +12,32 @@ const spawn='{x:0,z:37}';
 let t=setup();
 t.ids.arrivalCover={hidden:false,style:{}};
 assert(t.run('updateOpeningCinematic()'));
-assert.equal(t.ids.arrivalText.textContent,"It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.");
+assert.equal(t.ids.arrivalText.textContent,"It has been hours since the lighthouse went dark.");
 assert(!t.ids.arrivalText.hidden);
 assert.equal(t.ids.arrivalCover.style.opacity,'1');
-t.ctx.now=8000;t.run('updateOpeningCinematic()');
+assert.equal(t.ids.arrivalText.style.opacity,'0');
+t.ctx.now=200;t.run('updateOpeningCinematic()');
+assert.equal(t.ids.arrivalText.style.opacity,'0.5');
+t.ctx.now=400;t.run('updateOpeningCinematic()');
+assert.equal(t.ids.arrivalText.style.opacity,'1');
+t.ctx.now=3200;t.run('updateOpeningCinematic()');
+assert.equal(t.ids.arrivalText.style.opacity,'0.5');
+t.ctx.now=3400;t.run('updateOpeningCinematic()');
+assert.equal(t.ids.arrivalText.textContent,"Orville wouldn't just disappear without a trace.");
+assert.equal(t.ids.arrivalText.style.opacity,'0');
+t.ctx.now=6800;t.run('updateOpeningCinematic()');
 assert(t.ids.arrivalText.textContent.includes('from the sea'));
-t.ctx.now=12400;t.run('updateOpeningCinematic()');
+t.ctx.now=10700;t.run('updateOpeningCinematic()');
 assert.equal(t.ids.arrivalText.textContent,'I need to find him.');
-t.ctx.now=14900;t.run('updateOpeningCinematic()');
+assert.equal(t.run('openingThoughts.reduce((sum,line)=>sum+line.duration,0)'),t.run('boatArrivalDuration'));
+t.ctx.now=12900;t.run('updateOpeningCinematic()');
 assert(t.ids.arrivalText.hidden);
 assert.equal(t.ids.arrivalCover.style.opacity,'1');
 assert(t.run('!openingCinematicComplete'));
 t.run('boatArrival.docked=true;updateOpeningCinematic()');
-t.ctx.now=15900;t.run('updateOpeningCinematic()');
+t.ctx.now=13900;t.run('updateOpeningCinematic()');
 assert.equal(t.ids.arrivalCover.style.opacity,'0.5');
-t.ctx.now=16900;assert.equal(t.run('updateOpeningCinematic()'),false);
+t.ctx.now=14900;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalCover.hidden);
 assert(t.run('openingCinematicComplete'));
 t.ctx.now=30000;assert.equal(t.run('updateOpeningCinematic()'),false);
@@ -43,7 +54,7 @@ t.ctx.now=4000;t.run('updateOpeningStory('+spawn+')');
 assert.equal(t.ids.storyMessage.textContent,'The key fits.');
 t.ctx.now=9500;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
-console.log('PASS: three centered opening lines on black, wait until docked, smooth fade and independent gameplay thoughts.');
+console.log('PASS: four centered opening lines with individual fades, wait until docked, smooth fade and independent gameplay thoughts.');
 
 // The tower occludes the body from the initial player position.
 t=setup();
@@ -95,7 +106,8 @@ console.log('PASS: note required before key reveal and pickup prompts');
 // split from the locked-door thought so it is triggered by actual discovery.
 const opening=fs.readFileSync('opening.js','utf8'),index=fs.readFileSync('index.html','utf8');
 for(const line of [
-    "It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.",
+    "It has been hours since the lighthouse went dark.",
+    "Orville wouldn't just disappear without a trace.",
     "It's locked...",
     "Hold on, are those shards of glass around the side of the tower?",
     "His beloved lighthouse key... I'll find out what happened, my love. I promise.",
