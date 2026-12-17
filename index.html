@@ -14,8 +14,19 @@
     <script src="opening.js"></script>
     <script src="ghosts.js"></script>
     <script src="interior.js"></script>
+    <script src="npcDialogue.js"></script>
+    <script src="teddyWorkshop.js"></script>
+    <script src="woodWorkshop.js"></script>
+    <script src="progression.js"></script>
+    <script src="friendlyGhosts.js"></script>
+    <script src="combat.js"></script>
+    <script src="finalBoss.js"></script>
+    <script src="rain.js"></script>
+    <script src="atmosphere.js"></script>
+    <script src="coastalAudio.js"></script>
     <script src="sketch.js"></script>
 
+    <link rel="stylesheet" href="sewing.css">
     <style>
         body {
             padding: 0;
@@ -24,7 +35,6 @@
         #storyHUD { position: fixed; inset: 0; pointer-events: none; z-index: 20; font-family: Georgia, serif; color: #f0e0c5; }
         #storyMessage { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 75%; width: max-content; text-align: center; padding: 12px 20px; background: rgba(8,10,13,.82); border-radius: 4px; font-size: 19px; }
         #storyPrompt { position: absolute; bottom: 5%; width: 100%; text-align: center; color: #d9c7a7; text-shadow: 0 1px 5px black; }
-        #keyHUD { position: absolute; top: 18px; left: 18px; padding: 10px 15px; background: rgba(8,10,13,.8); }
         #keeperNote {
             background: transparent; border: none; outline: none;
             box-shadow: none; padding: 12px; margin: auto;
@@ -64,9 +74,10 @@
 
     <a-scene
     id="VRScene"
-    background="color: #080c12">
+    background="color: #05090e" vr-mode-ui="enabled: false">
 
         <a-assets id="VRAssets" timeout="30000">
+            <img id="boyGhostSheet" src="images/boy_ghost_spritesheet.png">
             <img id="vengefulGhostSheet" src="images/vengeful_ghosts_spritesheet.png">
             <img id="keeperPaperTexture" src="images/keeper-paper.svg">
             <img id="nightSky" src="images/sky2.jpg">
@@ -95,7 +106,7 @@
             <a-asset-item id="driftwood" src="models/TreeLog008_textured.glb"></a-asset-item>
             <a-asset-item id="treeTrunk" src="models/dead_tree_trunk_02_4k.gltf/dead_tree_trunk_02_4k.gltf"></a-asset-item>
             <a-asset-item id="deadTreeTrunk" src="models/dead_tree_trunk_4k.gltf/dead_tree_trunk_4k.gltf"></a-asset-item>
-            <a-asset-item id="rowboat" src="models/wooden-rowboat.glb"></a-asset-item>
+            <a-asset-item id="rowboat" src="models/boat.glb"></a-asset-item>
             <img id="doorWood" src="images/wood_shutter_diff_1k.jpg">
             <img id="doorNormal" src="images/wood_shutter_nor_gl_1k.jpg">
             <img id="doorRough" src="images/wood_shutter_rough_1k.jpg">
@@ -117,23 +128,61 @@
             <img id="glassNormal" src="images/DirtWindowStains005_NRM_1K.jpg">
         </a-assets>
         
-        <a-entity id="ambientLight" light="type: ambient; color: #849bb9; intensity: 0.13"></a-entity>
-        <a-entity id="moonLight" light="type: directional; color: #9bb5d4; intensity: 0.20" position="-30 45 20"></a-entity>
+        <a-entity id="ambientLight" light="type: ambient; color: #7289a4; intensity: 0.105"></a-entity>
+        <a-entity id="moonLight" light="type: directional; color: #8ca9c8; intensity: 0.17" position="-30 45 20"></a-entity>
 
-        <a-sky id="gameSky" radius="490" src="#nightSky" material="shader: flat; fog: false; color: #242c38"></a-sky>
+        <a-sky id="gameSky" radius="490" src="#nightSky" material="shader: flat; fog: false; color: #131c28"></a-sky>
 
     </a-scene>
     <div id="storyHUD">
         <div id="storyMessage" hidden></div>
         <div id="storyPrompt"></div>
-        <div id="keyHUD" hidden>Lighthouse key acquired</div>
+    </div>
+    <div id="inventoryHUD" hidden role="group" aria-label="Collected items">
+        <div id="inventory-key" class="inventory-slot" hidden data-item="key" aria-label="Empty key slot"><span class="item-sprite inventory-object"></span></div>
+        <div id="inventory-teddy" class="inventory-slot" hidden data-item="teddy" aria-label="Empty teddy bear slot"><span class="item-sprite teddy-sprite"></span></div>
+        <div id="inventory-scarf" class="inventory-slot" hidden data-item="scarf" aria-label="Empty scarf slot"><span class="item-sprite inventory-object"></span></div>
+        <div id="inventory-blanket" class="inventory-slot" hidden data-item="blanket" aria-label="Empty blanket slot"><span class="item-sprite inventory-object"></span></div>
+    </div>
+    <div id="arrivalCover"><p id="arrivalText" aria-live="polite" hidden></p><svg id="arrivalEyeMask" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" hidden><defs><filter id="arrivalEyeFeather" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter></defs><path id="arrivalEyePath" fill="#000" fill-rule="evenodd" filter="url(#arrivalEyeFeather)"/></svg></div>
+    <div id="guardianFade" hidden aria-hidden="true"></div>
+    <section id="npcDialogue" hidden role="region" aria-label="Conversation">
+        <div class="npc-dialogue-top"><strong id="npcSpeaker"></strong></div>
+        <p id="npcLineWrap"><span id="npcLine"></span></p>
+    </section>
+    <div id="sewingOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="sewingTitle">
+        <section class="sewing-panel">
+            <div class="sewing-top"><h2 id="sewingTitle">The child's sewing table</h2><button id="sewingClose" type="button" aria-label="Return to lighthouse">Close</button></div>
+            <p>Use WASD or arrow keys to slide the entire grid. Two matching stages merge into the next stage.</p>
+            <p><strong>Goal:</strong> Create a stage 6 teddy bear. Restart if the board has no moves left.</p>
+            <div id="sewingGrid" role="group" aria-label="Teddy bear pieces"></div>
+            <div class="sewing-controls">
+                <button type="button" data-sew-direction="left" aria-label="Move left">←</button>
+                <button type="button" data-sew-direction="up" aria-label="Move up">↑</button>
+                <button type="button" data-sew-direction="down" aria-label="Move down">↓</button>
+                <button type="button" data-sew-direction="right" aria-label="Move right">→</button>
+            </div>
+            <p id="sewingStatus" aria-live="polite"></p>
+            <div class="sewing-bottom"><span id="sewingMoves">Moves: 0</span><button id="sewingRestart" type="button">Restart</button></div>
+        </section>
+    </div>
+    <div id="woodOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="woodTitle">
+        <section class="sewing-panel wood-panel">
+            <div class="sewing-top"><h2 id="woodTitle">Split the firewood</h2><button id="woodClose" type="button">Close</button></div>
+            <p>Make 6 successful cuts. Press Space or click Chop while the marker is inside the green zone.</p>
+            <div class="woodProgress" id="woodProgress">0 / 6 cuts</div>
+            <canvas id="woodCanvas" width="600" height="260" aria-label="A log and axe on a chopping block"></canvas>
+            <div id="woodTimingBar"><div id="woodGreenZone"></div><div id="woodMarker"></div></div>
+            <p id="woodStatus" aria-live="polite"></p>
+            <button id="woodChop" type="button">Chop · Space</button>
+        </section>
     </div>
     <dialog id="keeperNote" aria-label="Keeper’s note" aria-describedby="noteCloseHint">
         <div class="note-paper">
-        <p>Something has been climbing the tower at night.</p>
-        <p>At first, I thought it was the wind. Then I heard something dragging itself up the stairs.</p>
-        <p>It comes whenever I light the lantern.</p>
-        <p>I do not think I am alone here anymore.</p>
+        <p>I have heard a clear murmuring in the night.</p>
+        <p>More than a wind storm shifting the ground.</p>
+        <p>The sound grows close when the lantern's alight,</p>
+        <p>and I sense something creeping around.</p>
         </div>
         <p id="noteCloseHint">Click anywhere to close the note</p>
     </dialog>
@@ -142,3 +191,4 @@
 </body>
 
 </html>
+

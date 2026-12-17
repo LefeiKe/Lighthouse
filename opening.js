@@ -1,5 +1,9 @@
 // Opening story: the keeper, his last note and the locked entrance.
 let hasKey = false;
+let keeperNotePickedUp = false;
+let keeperKeyRevealed = false;
+let keeperKeyEntity = null;
+let keeperKeyTarget = null;
 let doorUnlocked = false;
 let keyInserted = false;
 let insertedKey;
@@ -15,8 +19,20 @@ let doorHinge;
 let doorAngle = 0;
 let storyTargets = [];
 let storyMessageUntil = 0;
-let openingStarted = false;
-let previousStoryPosition = null;
+let openingStartedAt = null;
+const openingThoughts = [
+    {text:"It has been hours since the lighthouse went dark.", duration:3400},
+    {text:"Orville wouldn't just disappear without a trace.", duration:3400},
+    {text:"Even in this weather, I should have seen its light from the sea.", duration:3900},
+    {text:"...I need to find him.", duration:2200}
+];
+let openingThoughtIndex = -1;
+let openingFadeAt = null;
+let openingCinematicComplete = false;
+const openingFadeMs = 4650;
+const openingLineFadeMs = 400;
+const glassTrailPoints = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
+let glassDiscovered = false;
 
 function storyPart(parent, type, attrs) {
     let part = document.createElement(type);
@@ -54,6 +70,81 @@ function storyMessage(message, duration = 5000) {
     storyMessageUntil = millis() + duration;
 }
 
+// A hesitant opening and two deliberately uneven waking blinks.
+function openingEyeAmount(elapsed){
+    const phases=[[0,0],[850,.42],[1400,.78],[2000,.18],[2550,.89],[3050,.89],[3450,0],[3580,0],[3980,.72],[4650,1]];
+    for(let i=1;i<phases.length;i++){
+        if(elapsed<=phases[i][0]){
+            const [start,a]=phases[i-1], [end,b]=phases[i];
+            const t=Math.max(0,Math.min(1,(elapsed-start)/(end-start)));
+            return a+(b-a)*t*t*(3-2*t);
+        }
+    }
+    return 1;
+}
+
+// Weather fades in once the eyes begin to open, without dipping on each blink.
+function openingSoundAmount(now=millis()){
+    if(openingCinematicComplete)return 1;
+    if(openingFadeAt===null)return 0;
+    const t=Math.max(0,Math.min(1,(now-openingFadeAt)/openingFadeMs));
+    return t*t*(3-2*t);
+}
+
+// The dark overlay has an almond-shaped hole. Both eyelids curve toward
+// the corners; the upper one opens more than the lower one.
+function openingEyePath(amount){
+    const outside='M -120 -120 H 1120 V 1120 H -120 Z';
+    if(amount<=.005)return outside;
+    const rx=410+850*Math.pow(amount,1.7);
+    const ry=1600*Math.pow(amount,1.65);
+    const left=500-rx,right=500+rx;
+    return outside+' M '+left+' 500 C '+(left+rx*.56)+' '+(500-ry)+' '+(right-rx*.56)+' '+(500-ry)+' '+right+' 500 C '+(right-rx*.56)+' '+(500+ry*.76)+' '+(left+rx*.56)+' '+(500+ry*.76)+' '+left+' 500 Z';
+}
+
+// Narration owns the black opening screen, never the gameplay subtitle HUD.
+function updateOpeningCinematic(now=millis()){
+    if(openingCinematicComplete)return false;
+    if(openingStartedAt===null)openingStartedAt=now;
+    const cover=document.getElementById('arrivalCover');
+    const text=document.getElementById('arrivalText');
+    let elapsed=Math.max(0,now-openingStartedAt);
+    let index=0;
+    while(index<openingThoughts.length && elapsed>=openingThoughts[index].duration){
+        elapsed-=openingThoughts[index].duration;
+        index++;
+    }
+    if(index<openingThoughts.length){
+        if(index!==openingThoughtIndex){
+            openingThoughtIndex=index;
+            text.textContent=openingThoughts[index].text;
+            text.hidden=false;
+        }
+        const fade=Math.max(0,Math.min(1,elapsed/openingLineFadeMs,(openingThoughts[index].duration-elapsed)/openingLineFadeMs));
+        text.style.opacity=String(fade*fade*(3-2*fade));
+        cover.style.opacity='1';
+        return true;
+    }
+    // The final sentence disappears before the world is revealed.
+    text.style.opacity='0';
+    text.hidden=true;
+    if(openingFadeAt===null){
+        openingFadeAt=now;
+        if(boatArrival && !boatArrival.docked && boatArrival.started===null)boatArrival.started=now;
+        faceTeleportDirection({x:0,y:0,z:-1});
+    }
+    const elapsedReveal=now-openingFadeAt;
+    const eye=openingEyeAmount(elapsedReveal);
+    const mask=document.getElementById('arrivalEyeMask');
+    document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(eye));
+    mask.removeAttribute('hidden');
+    cover.style.background='transparent';
+    if(elapsedReveal<openingFadeMs)return true;
+    cover.hidden=true;
+    openingCinematicComplete=true;
+    return false;
+}
+
 function addStoryTarget(entity, action, label, range = 4) {
     storyTargets.push({entity, action, label, range, enabled: true});
     return storyTargets[storyTargets.length - 1];
@@ -70,6 +161,7 @@ function setupOpeningStory() {
         event.stopPropagation();
         note.close();
     });
+    note.addEventListener('close', revealKeeperKey);
     // Prevent WASD from reaching the scene while reading the note.
     for (let eventName of ['keydown', 'keypress']) {
         window.addEventListener(eventName, function (event) {
@@ -79,6 +171,15 @@ function setupOpeningStory() {
             }
         }, true);
     }
+}
+
+// The note is mandatory: the key becomes visible and clickable only after
+// the player has opened the note and returned to the 3D scene.
+function revealKeeperKey(){
+    if(!keeperNotePickedUp || keeperKeyRevealed || hasKey || !keeperKeyEntity || !keeperKeyTarget)return;
+    keeperKeyRevealed=true;
+    keeperKeyEntity.setAttribute('visible',true);
+    keeperKeyTarget.enabled=true;
 }
 
 // Load the scanned key, keeping a simple fallback if the local asset is missing.
@@ -142,17 +243,17 @@ function buildEntrance(scene) {
     insertedKey.setAttribute('position','0 0 0.45');
     addStoryTarget(doorHinge, function () {
         if (!hasKey) {
-            storyMessage("Locked... Wait, is that broken glass around the side of the tower?");
+            storyMessage("It's locked...");
         } else if (!keyInserted) {
             keyInserted=true;
             keyInsertionStarted=millis();
             keyTurnPivot.setAttribute('visible',true);
-            document.getElementById('keyHUD').hidden=true;
-            storyMessage("The key fits. Click again to open the door.");
+            inventoryMarkKeyUsed();
+            storyMessage("The key fits.");
         } else if (keyInsertionComplete && keyTurnStarted===null && !doorUnlocked) {
             keyTurnStarted=millis();
         }
-    }, 'Click the door', 5);
+    }, 'Click to push the door', 5);
 }
 
 function buildKeeper(scene) {
@@ -184,27 +285,33 @@ function buildKeeper(scene) {
     addStoryTarget(paper, function () {
         if (document.pointerLockElement) document.exitPointerLock();
         document.getElementById('keeperNote').showModal();
-    }, 'Click the note to read it');
+        keeperNotePickedUp=true;
+    }, 'Click to pick up the note');
 
     let key = createKeeperKey(body,0.46,true);
+    keeperKeyEntity=key;
+    key.setAttribute('visible',false);
     key.setAttribute('position','-0.70 0.105 0.42');
     key.setAttribute('rotation','0 25 0');
     storyPart(key,'a-box',{width:0.62,height:0.22,depth:0.36,material:'transparent: true; opacity: 0; depthWrite: false'});
     let target = addStoryTarget(key,function () {
-        if (hasKey) return;
+        if (hasKey || !keeperKeyRevealed) return;
         hasKey = true;
         target.enabled = false;
+        const source=inventoryWorldSource(key);
         key.setAttribute('visible',false);
-        document.getElementById('keyHUD').hidden = false;
-        storyMessage("His lighthouse key... I'll find out what happened. I promise.");
-    },'Click the key to collect it');
+        inventoryAcquire('key',source);
+        storyMessage("His beloved lighthouse key... I'll find out what happened, my love. I promise.");
+    },'Click to pick up the brass key');
+    keeperKeyTarget=target;
+    target.enabled=false;
 }
 
 // Raycast only against story objects, using the cursor or the center of a locked pointer.
 function storyClick(event) {
     let scene = document.getElementById('VRScene');
     let note = document.getElementById('keeperNote');
-    if (note.open || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
+    if (!openingCinematicComplete || guardianTransitionActive() || note.open || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive() || combatActive() || finalBossLocksMovement() || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
     let rect = scene.canvas.getBoundingClientRect();
     let T = AFRAME.THREE;
     let pointer = document.pointerLockElement ? new T.Vector2(0,0) :
@@ -213,7 +320,7 @@ function storyClick(event) {
     ray.setFromCamera(pointer,scene.camera);
     let nearest = null, distance = Infinity;
     for (let target of storyTargets) {
-        if (!target.enabled) continue;
+        if (!target.enabled || target.entity.getAttribute("visible") === false || !target.entity.object3D.visible) continue;
         let hit = ray.intersectObject(target.entity.object3D,true)[0];
         if (hit && hit.distance <= target.range && hit.distance < distance) {
             nearest = target;
@@ -224,18 +331,19 @@ function storyClick(event) {
 }
 
 function updateOpeningStory(position) {
-    if (!openingStarted) {
-        openingStarted = true;
-        storyMessage("The light should have been visible from miles away. Why has he stopped answering my letters?",8000);
-    }
-    if (!bodyDiscovered && Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4) {
-        bodyDiscovered = true;
-        storyMessage("No... It can't be him. What happened to you?");
-    }
-    if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
     let nearBody = Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4;
     let nearDoor = Math.hypot(position.x,position.z-12)<5;
-    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click the note to read it' : 'Click the note or the brass key') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to turn the key' : 'Inserting the key…') : '';
+    if (!bodyDiscovered && nearBody) {
+        bodyDiscovered = true;
+        storyMessage("No! Orville...it can't be. What happened to you?");
+    }
+    if (!bodyDiscovered && !glassDiscovered && !hasKey && !doorUnlocked &&
+        glassTrailPoints.some(([x,z])=>Math.hypot(position.x-x,position.z-z)<1.05)) {
+        glassDiscovered = true;
+        storyMessage("Hold on, are those shards of glass around the side of the tower?", 5500);
+    }
+    if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
+    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click to read the note again' : keeperKeyRevealed ? 'Click to pick up the brass key' : 'Click to pick up the note') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);
         let ease=t*t*(3-2*t);
@@ -263,14 +371,13 @@ function updateOpeningStory(position) {
 
  // A trail of broken glass leads from the entrance toward the keeper.
 function buildDiscoveryClues(scene) {
-    let points = [[3,13.3],[5.5,13.8],[8,13],[10.5,11.8],[13,10],[14.4,8.5]];
-    for (let i = 0; i < points.length; i++) {
-        let [x,z] = points[i];
+    for (let i = 0; i < glassTrailPoints.length; i++) {
+        let [x,z] = glassTrailPoints[i];
         for (let j = 0; j < 3; j++) {
             let piece = storyPart(scene,'a-triangle',{
                 position:{x:x+(j-1)*0.26,y:groundHeight(x,z)+0.06,z:z+j*0.12},
                 rotation:{x:-90,y:0,z:i*37+j*83},
-                scale:'0.24 0.24 0.24',
+                scale:'0.34 0.34 0.34',
                 material:'color: #a0b9bc; metalness: 0.35; roughness: 0.18; emissive: #627c82; emissiveIntensity: 0.25; side: double'
             });
         }
@@ -283,3 +390,4 @@ function buildDiscoveryClues(scene) {
     for (let side of [-1,1]) storyBox(lamp,side*0.10,0,0,0.025,0.25,0.025,'#44382e');
     storyPart(lamp,'a-entity',{light:'type: point; color: #e9a66a; intensity: 3; distance: 5; decay: 2'});
 }
+

@@ -338,12 +338,13 @@ function testTowerMove(from,x,z,inside){
             if(next<0.22 && (old>=0.22 || next<old-1e-6))return null;
         }
     }
+    if(!side && boatBlocksMove(from,x,z))return null;
     if(side && furnitureBlocksMove(from,x,z))return null;
     return {x,z,inside:side};
 }
 
 function updateTowerMotion(position){
-    if(document.getElementById('keeperNote').open)return position;
+    if(guardianTransitionActive() || document.getElementById('keeperNote').open || teddyWorkshopActive() || woodWorkshopActive() || finalBossLocksMovement())return position;
     let forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
     let right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
     if(!forward && !right)return position;
@@ -357,6 +358,17 @@ function updateTowerMotion(position){
     let onStairs=stairFlights.some(f=>Math.abs(position.x-f.x)<stairWidth/2+0.1 && position.z>=Math.min(f.z0,f.z1)-0.1 && position.z<=Math.max(f.z0,f.z1)+0.1 && position.y-playerEyeHeight>=f.y0-0.5 && position.y-playerEyeHeight<=f.y1+0.5);
     let scale=(onStairs?stairSpeed:walkSpeed)*Math.min(deltaTime,100)/1000/Math.hypot(forward,right);
     let dx=(fx*forward-fz*right)*scale,dz=(fz*forward+fx*right)*scale;
+    // The dark arena has its own flat ground and bounds, independent of all tower colliders.
+    if(combatBattle && combatBattle.arena){
+        let x=position.x,z=position.z;
+        if(!combatBlocksMove(position,x+dx,z+dz)){x+=dx;z+=dz;}
+        else{
+            if(!combatBlocksMove(position,x+dx,z))x+=dx;
+            if(!combatBlocksMove(position,x,z+dz))z+=dz;
+        }
+        world.setUserPosition(x,combatBattle.origin.y+playerEyeHeight,z);
+        return world.getUserPosition();
+    }
     let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.08));
     let current={x:position.x,y:position.y,z:position.z};
     let side=playerInside;
@@ -386,6 +398,7 @@ function updateTowerMotion(position){
             if(side && oldSupport>0.5 && oldSupport-support>0.55)continue;
             if(support>feet+0.5)continue;
             if(guardianBlocksMove(current,next.x,next.z,support,side))continue;
+            if(combatActive() && combatBlocksMove(current,next.x,next.z))continue;
             // Follow a descending step immediately when grounded, instead of hovering above it.
             let grounded=Math.abs(feet-oldSupport)<0.22;
             let targetY=grounded && Math.abs(support-oldSupport)<=0.5 ? support+playerEyeHeight : Math.max(current.y,support+playerEyeHeight);
@@ -458,3 +471,4 @@ function updateWalkingEffect(){
     if(moving)walkPhase=(walkPhase+walkDistance*2*Math.PI/2.6)%(4*Math.PI);
     walkDistance=0;
 }
+

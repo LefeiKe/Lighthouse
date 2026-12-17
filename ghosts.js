@@ -12,7 +12,8 @@ function setDeveloperMode(enabled){
 }
 let guardianLevel=0;
 let guardian=null;
-const guardianFloorCount=5;
+let guardianDepartureDialogue=null;
+const guardianFloorCount=4;
 const guardianGateZ=stairEnd+0.65;
 const guardianLandingZ=stairEnd-landingDepth/2;
 function guardianLandingHeight(level){return level*8+(level===4?4.25:4);}
@@ -37,8 +38,78 @@ function completeFloorMinigame(level){
     if(!guardian || level!==guardianLevel || guardian.departure!==null || guardianLevel>=guardianFloorCount)return false;
     guardian.departure=millis()/1000;
     guardian.departureOpacity=guardian.material.opacity;
-    storyMessage('The spirit releases its hold on the stairs.',3000);
+    // The spirit's last words are heard as it retreats, not as a player thought.
+    if(level<guardianDepartureLines.length)guardianDepartureDialogue=guardianDepartureLines[level];
     return true;
+}
+
+// Shared by hostile sprites and friendly ghost models. Use exactly the same
+// lantern distance falloff and viewing cone, with temporal smoothing.
+function ghostLanternExposure(scene,root,state,centerHeight=0){
+    const camera=scene.camera;
+    if(!camera || !lanternGlow || !lanternGlow.object3D)return 0;
+    root.object3D.getWorldPosition(state.ghostPosition);
+    state.ghostPosition.y+=centerHeight;
+    camera.getWorldPosition(state.cameraPosition);
+    camera.getWorldDirection(state.forward);
+    lanternGlow.object3D.getWorldPosition(state.lightPosition);
+    const facing=state.toGhost.copy(state.ghostPosition).sub(state.cameraPosition).normalize().dot(state.forward);
+    const distance=state.ghostPosition.distanceTo(state.lightPosition);
+    const light=lanternGlow.getAttribute('light');
+    const range=light.distance || lanternRange;
+    const falloff=Math.max(0,1-Math.pow(distance/range,2));
+    const edge=Math.max(0,Math.min(1,(facing-.25)/.65));
+    return falloff*edge*edge*(3-2*edge)*Math.min(1,light.intensity/lanternIntensity);
+}
+
+function createGhostReveal(){
+    const T=AFRAME.THREE;
+    return {
+        reveal:0,lastTime:null,arrival:null,materials:new WeakMap(),
+        ghostPosition:new T.Vector3(),cameraPosition:new T.Vector3(),forward:new T.Vector3(),
+        lightPosition:new T.Vector3(),toGhost:new T.Vector3(),
+        darkColor:new T.Color(0x283b36),lightColor:new T.Color(0xd9e4cf),tint:new T.Color()
+    };
+}
+
+// Mesh materials retain their original colors and relative opacity while
+// their visibility is modulated by the lantern, including multi-part ghosts.
+function updateGhostReveal(root,state,scene,time,visible,centerHeight=0){
+    root.object3D.visible=visible;
+    if(!visible){
+        state.reveal=0;state.lastTime=null;state.arrival=null;
+        return 0;
+    }
+    if(state.arrival===null)state.arrival=time;
+    const illumination=ghostLanternExposure(scene,root,state,centerHeight);
+    const dt=state.lastTime===null?.016:Math.min(.1,Math.max(0,time-state.lastTime));
+    state.lastTime=time;
+    state.reveal+=(illumination-state.reveal)*(1-Math.exp(-dt*(illumination>state.reveal?5:2.8)));
+    const fade=Math.min(1,(time-state.arrival)/1.2);
+    const opacity=fade*(.035+state.reveal*.80);
+    state.tint.copy(state.darkColor).lerp(state.lightColor,state.reveal);
+    root.object3D.traverse(mesh=>{
+        if(!mesh.isMesh || !mesh.material)return;
+        let record=state.materials.get(mesh);
+        if(!record || record.material!==mesh.material){
+            // Isolate the NPC material from identical materials on other scene props.
+            const material=Array.isArray(mesh.material)?mesh.material.map(m=>m.clone()):mesh.material.clone();
+            mesh.material=material;
+            const layers=(Array.isArray(material)?material:[material]).map(m=>({
+                material:m,color:m.color?.clone(),opacity:m.opacity
+            }));
+            record={material,layers};
+            state.materials.set(mesh,record);
+        }
+        for(const layer of record.layers){
+            const m=layer.material;
+            if(!m.transparent){m.transparent=true;m.needsUpdate=true;}
+            m.depthWrite=false;
+            m.opacity=layer.opacity*opacity;
+            if(layer.color && m.color)m.color.copy(layer.color).multiply(state.tint);
+        }
+    });
+    return opacity;
 }
 
 class VengefulGhost {
@@ -123,24 +194,7 @@ class VengefulGhost {
             this.texture.offset.set(frame*0.25,0.75-this.row*0.25);
             this.frame=frame;
         }
-        const camera=this.scene.camera;
-        let illumination=0;
-        this.root.object3D.getWorldPosition(this.ghostPosition);
-        if(camera && lanternGlow && lanternGlow.object3D){
-            camera.getWorldPosition(this.cameraPosition);
-            camera.getWorldDirection(this.forward);
-            lanternGlow.object3D.getWorldPosition(this.lightPosition);
-            this.toGhost.copy(this.ghostPosition).sub(this.cameraPosition);
-            const facing=this.toGhost.normalize().dot(this.forward);
-            const lightDistance=this.ghostPosition.distanceTo(this.lightPosition);
-            const light=lanternGlow.getAttribute('light');
-            const range=light.distance || lanternRange;
-            // Soft distance falloff and a broad viewing cone, not a hard spotlight.
-            const falloff=Math.max(0,1-Math.pow(lightDistance/range,2));
-            const edge=Math.max(0,Math.min(1,(facing-0.25)/0.65));
-            const beam=edge*edge*(3-2*edge);
-            illumination=falloff*beam*Math.min(1,light.intensity/lanternIntensity);
-        }
+        const illumination=ghostLanternExposure(this.scene,this.root,this);
         const dt=this.lastTime===null?0.016:Math.min(0.1,Math.max(0,time-this.lastTime));
         this.lastTime=time;
         this.reveal+=(illumination-this.reveal)*(1-Math.exp(-dt*(illumination>this.reveal?5:2.8)));
@@ -175,10 +229,25 @@ function setupGhosts(){
 }
 
 function updateGhosts(position){
+    if(combatActive()){
+        if(guardian)guardian.root.object3D.visible=false;
+        return;
+    }
+    if(guardianDepartureDialogue && !npcDialogueActive() && !guardianTransitionActive()){
+        const line=guardianDepartureDialogue;
+        if(showNPCDialogue([line]))guardianDepartureDialogue=null;
+    }
     let near=false;
     const time=millis()/1000;
     for(let ghost of ghosts){
         if(ghost.update(position,time))near=true;
     }
-    if(near && !developerMode)document.getElementById('storyPrompt').textContent='A vengeful ghost blocks your way.';
+    if(near && !developerMode && !combatActive()){
+        const unfinished=guardianLevel>0 && !friendlyGhostsReady(guardianLevel);
+        document.getElementById('storyPrompt').textContent=unfinished?
+            guardianFloorObjective(guardianLevel):
+            'The vengeful ghost blocks your way.';
+        handleGuardianEncounter(position);
+    }
 }
+
