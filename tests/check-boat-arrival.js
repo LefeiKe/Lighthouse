@@ -66,3 +66,11 @@ assert(run('boatBlocksMove(player,boatDeck.x-boatDeck.width,boatDeck.z+1)'));
 run('world.setUserPosition(boatDeck.bridge.right-.05,boatDeck.bridge.y+playerEyeHeight,boatDeck.bridge.z)');
 assert(!run('boatBlocksMove(player,dock.x,boatDeck.bridge.z)'));
 console.log('PASS: hull-specific taper, level overlapping plank and unobstructed dock-side exit');
+
+// The uploaded model shares a BLEND material across its hull and seats.
+// Test alpha-cutout depth settings without replacing original texture maps.
+run("let sharedWood={transparent:true,depthWrite:false,opacity:1,map:{wood:true},normalMap:{detail:true}};let otherWood={transparent:true,depthWrite:false};let originalTexture=sharedWood.map;let originalNormal=sharedWood.normalMap;fixBoatDepthRendering({traverse(cb){cb({isMesh:true,material:sharedWood});cb({isMesh:true,material:[sharedWood,otherWood]});}})");
+assert(run('!sharedWood.transparent && sharedWood.depthTest && sharedWood.depthWrite && sharedWood.alphaTest===.5 && sharedWood.needsUpdate'));
+assert(run('!otherWood.transparent && otherWood.depthWrite'));
+assert(run('sharedWood.map===originalTexture && sharedWood.normalMap===originalNormal'));
+console.log('PASS: opaque boat depth ordering with alpha cutouts and original texture maps');

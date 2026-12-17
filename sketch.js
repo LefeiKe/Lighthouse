@@ -588,6 +588,26 @@ function setupFallbackArrivalBoat(){
     }
 }
 
+// Imported wood is authored as alpha-blended even though nearly all pixels
+// are opaque. In WebGL this can sort the hull over its seats and floor.
+// An alpha cutoff keeps intentional cutouts while restoring normal depth.
+function fixBoatDepthRendering(mesh){
+    const handled=new Set();
+    mesh.traverse(child=>{
+        if(!child.isMesh || !child.material)return;
+        for(const material of (Array.isArray(child.material)?child.material:[child.material])){
+            if(handled.has(material))continue;
+            handled.add(material);
+            material.transparent=false;
+            material.opacity=1;
+            material.alphaTest=.5;
+            material.depthTest=true;
+            material.depthWrite=true;
+            material.needsUpdate=true;
+        }
+    });
+}
+
 function addArrivalBoat() {
     const boat=document.createElement('a-entity');
     const model=document.createElement('a-entity');
@@ -624,7 +644,8 @@ function addArrivalBoat() {
         let offset = new THREE.Vector3(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), model.object3D.rotation.y);
         model.object3D.position.copy(offset);
-        // Keep the uploaded boat's original baked materials and textures.
+        // Keep the original texture maps, but use alpha cutouts and proper depth.
+        fixBoatDepthRendering(mesh);
     }, {once: true});
     model.addEventListener('model-error',setupFallbackArrivalBoat,{once:true});
     boat.appendChild(model);
