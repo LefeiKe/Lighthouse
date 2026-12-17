@@ -327,22 +327,61 @@ function terrainBand(inner, outer, innerY, outerY, texture, normal, tile, color)
     document.querySelector('#VRScene').appendChild(entity);
 }
 
+// Wrap the horizontal wave crests around the irregular coastline.
+// U follows the shore; V measures the distance out to sea, in texture tiles.
+function oceanMeshData() {
+    const segments=192, tile=8;
+    const repeats=Math.round(2*Math.PI*islandRadius/tile);
+    const distances=[-4,0,8,18,32,50,80,120,180,280,420];
+    const stride=distances.length;
+    const vertices=[],uv=[],indices=[];
+    for(let i=0;i<=segments;i++){
+        const angle=2*Math.PI*(i%segments)/segments;
+        const shore=islandRadius*coastScale(angle);
+        for(let j=0;j<stride;j++){
+            const distance=j===stride-1?460-shore:distances[j];
+            const radius=shore+distance;
+            vertices.push(Math.cos(angle)*radius,oceanY+.01,Math.sin(angle)*radius);
+            uv.push(i/segments*repeats,distance/tile);
+            if(i<segments && j<stride-1){
+                const a=i*stride+j,b=a+stride;
+                indices.push(a,b,a+1,a+1,b,b+1);
+            }
+        }
+    }
+    return {vertices,uv,indices,segments,stride,repeats};
+}
+
+function addOcean(scene) {
+    const T=AFRAME.THREE;
+    const data=oceanMeshData();
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(data.vertices,3));
+    geometry.setAttribute('uv',new T.Float32BufferAttribute(data.uv,2));
+    geometry.setIndex(data.indices);
+    geometry.computeVertexNormals();
+    const material=new T.MeshStandardMaterial({
+        color:'#8296aa',roughness:.48,metalness:.08,side:T.DoubleSide,
+        transparent:true,opacity:.94,depthWrite:false
+    });
+    const loader=new T.TextureLoader();
+    for(const [id,key] of [['water','map'],['waterNormal','normalMap']]){
+        const image=document.getElementById(id);
+        loader.load(image.src,texture=>{
+            texture.wrapS=texture.wrapT=T.RepeatWrapping;
+            if(key==='map')texture.colorSpace=T.SRGBColorSpace;
+            material[key]=texture;
+            material.needsUpdate=true;
+        });
+    }
+    ocean=document.createElement('a-entity');
+    ocean.setObject3D('mesh',new T.Mesh(geometry,material));
+    scene.appendChild(ocean);
+}
+
 function addIslandTerrain() {
     let scene = document.querySelector('#VRScene');
-    ocean = document.createElement('a-circle');
-    ocean.setAttribute('radius', 460);
-    ocean.setAttribute('segments', 128);
-    ocean.setAttribute('position', {x: 0, y: oceanY + 0.01, z: 0});
-    ocean.setAttribute('rotation', {x: -90, y: 0, z: 90});
-    ocean.setAttribute('material', {
-        src: '#water', color: '#8296aa',
-        repeat: {x: 115, y: 115},
-        normalMap: '#waterNormal',
-        normalTextureRepeat: {x: 115, y: 115},
-        roughness: 0.48, metalness: 0.08, side: 'double',
-        transparent: true, opacity: 0.94, depthWrite: false
-    });
-    scene.appendChild(ocean);
+    addOcean(scene);
     terrainBand(0, rockRadius, groundY, groundY, 'rockGround', null, 2.6, '#b5b5b5');
     terrainBand(rockRadius, islandRadius, groundY, oceanY, 'beach', 'beachNormal', 3, '#9e9a90');
     terrainBand(islandRadius, islandRadius + 18, oceanY, oceanY - 8, 'beach', null, 4, '#596268');
@@ -359,8 +398,9 @@ function updateOcean() {
     let mesh = ocean.getObject3D('mesh');
     if (!mesh || !mesh.material) return;
     let t = millis() / 1000;
-    if (mesh.material.map) mesh.material.map.offset.set(t * 0.012, t * 0.007);
-    if (mesh.material.normalMap) mesh.material.normalMap.offset.set(-t * 0.018, t * 0.011);
+    // Positive V offsets carry the ripples inward toward the shoreline.
+    if (mesh.material.map) mesh.material.map.offset.set(t * 0.004, t * 0.012);
+    if (mesh.material.normalMap) mesh.material.normalMap.offset.set(-t * 0.006, t * 0.018);
 }
 
 function addCoastalDetails() {
