@@ -450,9 +450,8 @@ function walkingSurface(x, z) {
         floor = Math.max(floor, boatDeck.y);
     }
     if (boatDeck && boatDeck.bridge) {
-        let bridge = boatDeck.bridge;
         if (onBoatBridge(x,z)) {
-            floor = Math.max(floor, bridge.y ?? boatDeck.y);
+            floor = Math.max(floor, boatBridgeHeight(x));
         }
     }
     return floor;
@@ -512,11 +511,25 @@ function onBoatBridge(x,z){
     const bridge=boatDeck?.bridge;
     return Boolean(bridge && x>=bridge.left && x<=bridge.right && Math.abs(z-bridge.z)<=(bridge.halfDepth??.65));
 }
+// Interpolate the top of the gangway so walking follows the visible boards.
+function boatBridgeHeight(x){
+    const bridge=boatDeck.bridge;
+    if(!bridge.profile)return bridge.y;
+    const points=bridge.profile;
+    for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i];
+        if(x<=b.x)return lerp(a.y,b.y,constrain((x-a.x)/(b.x-a.x),0,1));
+    }
+    return points[points.length-1].y;
+}
 function onDockDeck(x,z){
     return Boolean(dock && Math.abs(x-dock.x)<=dock.width/2 && z>=dock.start && z<=dock.end);
 }
 function boatBlocksMove(from,x,z){
-    if(!boatDeck || Math.abs(from.y-playerEyeHeight-boatDeck.y)>.7)return false;
+    if(!boatDeck)return false;
+    const feet=from.y-playerEyeHeight;
+    const high=Math.max(boatDeck.y+.7,(boatDeck.bridge?.peakY??boatDeck.y)+.25);
+    if(feet<boatDeck.y-.7 || feet>high)return false;
     const fromBoat=onBoatDeck(from.x,from.z);
     const fromBridge=onBoatBridge(from.x,from.z);
     if(!fromBoat && !fromBridge)return false;
@@ -534,9 +547,10 @@ function configureArrivalBoat(width,length,height,options={}){
     const z=finalZ+boatApproachDistance;
     const hullY=deckY-height*(options.tapered?.42:.38);
     arrivalBoatEntity.setAttribute('position',{x,y:hullY,z});
-    boatDeck={x,z,width:width*.84,length:length*.72,y:deckY,bridge:null,
+    boatDeck={x,z,width:width*.84,hullWidth:width,length:length*.72,y:deckY,bridge:null,
         tapered:Boolean(options.tapered),spawnOffsetZ:options.spawnOffsetZ||0,
         bridgeOffset:options.bridgeOffset||0,bridgeRise:options.bridgeRise||0,
+        bridgeRamp:Boolean(options.bridgeRamp),
         bridgeHalfDepth:options.bridgeHalfDepth||.65,bridgeOverlap:options.bridgeOverlap||.15};
     boatArrival={started:null,docked:false,startZ:z,finalZ,hullY};
 }
@@ -551,6 +565,35 @@ function dockArrivalBoat(){
     // Only the visible boarding plank requires a new scene object.
     const bridgeZ=z+boatDeck.bridgeOffset;
     const bridgeY=deckY+boatDeck.bridgeRise;
+    if(boatDeck.bridgeRamp){
+        // Rise over the hull's gunwale, then descend onto the dock.
+        // Don't cut the level plank through the side of the rowboat.
+        const dockEdge=dock.x-dock.width/2;
+        const profile=[
+            {x:x-.30,y:deckY},
+            {x:x+boatDeck.hullWidth*.35,y:bridgeY},
+            {x:dockEdge+.10,y:bridgeY},
+            {x:dockEdge+1.15,y:dockHeight(bridgeZ)}
+        ];
+        const thickness=.10;
+        for(let i=1;i<profile.length;i++){
+            const a=profile[i-1],b=profile[i];
+            const angle=Math.atan2(b.y-a.y,b.x-a.x);
+            const plank=new AFrameP5.Box({
+                x:(a.x+b.x)/2+Math.sin(angle)*thickness/2,
+                y:(a.y+b.y)/2-Math.cos(angle)*thickness/2,z:bridgeZ,
+                width:Math.hypot(b.x-a.x,b.y-a.y)+.02,
+                depth:boatDeck.bridgeHalfDepth*2,height:thickness,
+                rotationZ:angle*180/Math.PI,red:102,green:76,blue:51,
+                solid:false
+            });
+            world.add(plank);
+            applyArchitectureMaterial(plank.tag,'siding',1,1);
+        }
+        boatDeck.bridge={left:profile[0].x,right:profile[3].x,z:bridgeZ,
+            y:bridgeY,peakY:bridgeY,halfDepth:boatDeck.bridgeHalfDepth,profile};
+        return;
+    }
     const left=x+boatDeckHalfWidth(bridgeZ)-boatDeck.bridgeOverlap,right=dock.x-dock.width/2+.30;
     const bridgePlank=new AFrameP5.Box({x:(left+right)/2,y:bridgeY-.07,z:bridgeZ,
         width:right-left,depth:boatDeck.bridgeHalfDepth*2,height:.14,red:102,green:76,blue:51,solid:true});
@@ -639,7 +682,7 @@ function addArrivalBoat() {
         let width = Math.min(size.x, size.z) * scale;
         let length = Math.max(size.x, size.z) * scale;
         configureArrivalBoat(width,length,size.y*scale,{tapered:true,deckDrop:-.04,
-            spawnOffsetZ:1,bridgeOffset:1,bridgeRise:0,bridgeOverlap:.48,bridgeHalfDepth:.8});
+            spawnOffsetZ:1,bridgeOffset:-1.2,bridgeRise:.62,bridgeRamp:true,bridgeHalfDepth:.60});
         model.object3D.scale.setScalar(scale);
         model.object3D.rotation.y = alongX ? Math.PI / 2 : 0;
         let offset = new THREE.Vector3(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
