@@ -145,9 +145,6 @@ function draw() {
         boatArrival.started=millis();
         setupTowerMovement();
         spawnInitialized = true;
-        const cover=document.getElementById('arrivalCover');
-        cover.classList.add('arrived');
-        setTimeout(()=>cover.hidden=true,850);
     }
     updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
     updateWoodWorkshop();
@@ -155,6 +152,17 @@ function draw() {
     if(updateGuardianTransition())return;
     position = world.getUserPosition();
     position = updateBoatArrival(position);
+    if(updateOpeningCinematic()){
+        // The crossing happens behind the black screen while the narration plays.
+        // Keep weather and audio alive, but hold the player safely on the boat.
+        movementKeys.clear();
+        updateCoastalAudio(position);
+        updateLighting(position);
+        updateOcean();
+        updateRain(position);
+        world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:boatDeck.y,stepHeight:0.5});
+        return;
+    }
     position = updateTowerMotion(position);
     updateCoastalAudio(position);
     if(combatBattle && combatBattle.arena){

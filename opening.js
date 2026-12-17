@@ -19,15 +19,16 @@ let doorHinge;
 let doorAngle = 0;
 let storyTargets = [];
 let storyMessageUntil = 0;
-let openingStarted = false;
+let openingStartedAt = null;
 const openingThoughts = [
     {text:"It has been hours since the lighthouse went dark. Orville wouldn't just disappear without a trace.", duration:8000},
     {text:"Even in this weather, I should have seen its light from the sea.", duration:4400},
     {text:"I need to find him.", duration:2500}
 ];
-let openingThoughtIndex = 0;
-let openingThoughtsFinished = false;
-let openingThoughtOwnsMessage = false;
+let openingThoughtIndex = -1;
+let openingFadeAt = null;
+let openingCinematicComplete = false;
+const openingFadeMs = 2000;
 const glassTrailPoints = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
 let glassDiscovered = false;
 
@@ -60,32 +61,47 @@ function storyLimb(parent, a, b, radius, color) {
     return limb;
 }
 
-function storyMessage(message, duration = 5000, isOpeningThought = false) {
-    // A discovery or interaction always takes priority over the opening narration.
-    if (!isOpeningThought) openingThoughtsFinished = true;
-    openingThoughtOwnsMessage = isOpeningThought;
+function storyMessage(message, duration = 5000) {
     let box = document.getElementById('storyMessage');
     box.textContent = message;
     box.hidden = false;
     storyMessageUntil = millis() + duration;
 }
 
-function cancelOpeningThoughts() {
-    openingThoughtsFinished = true;
-    if (openingThoughtOwnsMessage) document.getElementById('storyMessage').hidden = true;
-    openingThoughtOwnsMessage = false;
-}
-
-function updateOpeningThoughts() {
-    if (openingThoughtsFinished) return;
-    if (openingStarted && millis() < storyMessageUntil) return;
-    openingStarted = true;
-    if (openingThoughtIndex >= openingThoughts.length) {
-        cancelOpeningThoughts();
-        return;
+// Narration owns the black opening screen, never the gameplay subtitle HUD.
+function updateOpeningCinematic(now=millis()){
+    if(openingCinematicComplete)return false;
+    if(openingStartedAt===null)openingStartedAt=now;
+    const cover=document.getElementById('arrivalCover');
+    const text=document.getElementById('arrivalText');
+    let elapsed=Math.max(0,now-openingStartedAt);
+    let index=0;
+    while(index<openingThoughts.length && elapsed>=openingThoughts[index].duration){
+        elapsed-=openingThoughts[index].duration;
+        index++;
     }
-    let thought = openingThoughts[openingThoughtIndex++];
-    storyMessage(thought.text, thought.duration, true);
+    if(index<openingThoughts.length){
+        if(index!==openingThoughtIndex){
+            openingThoughtIndex=index;
+            text.textContent=openingThoughts[index].text;
+            text.hidden=false;
+        }
+        cover.style.opacity='1';
+        return true;
+    }
+    // The final sentence disappears before the world is revealed.
+    text.hidden=true;
+    if(!boatArrival?.docked)return true;
+    if(openingFadeAt===null){
+        openingFadeAt=now;
+        faceTeleportDirection({x:0,y:0,z:-1});
+    }
+    const t=Math.max(0,Math.min(1,(now-openingFadeAt)/openingFadeMs));
+    cover.style.opacity=String(1-t*t*(3-2*t));
+    if(t<1)return true;
+    cover.hidden=true;
+    openingCinematicComplete=true;
+    return false;
 }
 
 function addStoryTarget(entity, action, label, range = 4) {
@@ -254,7 +270,7 @@ function buildKeeper(scene) {
 function storyClick(event) {
     let scene = document.getElementById('VRScene');
     let note = document.getElementById('keeperNote');
-    if (guardianTransitionActive() || note.open || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive() || combatActive() || finalBossLocksMovement() || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
+    if (!openingCinematicComplete || guardianTransitionActive() || note.open || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive() || combatActive() || finalBossLocksMovement() || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
     let rect = scene.canvas.getBoundingClientRect();
     let T = AFRAME.THREE;
     let pointer = document.pointerLockElement ? new T.Vector2(0,0) :
@@ -270,21 +286,12 @@ function storyClick(event) {
             distance = hit.distance;
         }
     }
-    if (nearest) {
-        cancelOpeningThoughts();
-        nearest.action();
-    }
+    if (nearest) nearest.action();
 }
 
 function updateOpeningStory(position) {
     let nearBody = Math.hypot(position.x-corpseSite.x,position.z-corpseSite.z)<4;
     let nearDoor = Math.hypot(position.x,position.z-12)<5;
-    // Never let timed thoughts reappear once the player has reached a story event.
-    if (nearBody || nearDoor || bodyDiscovered || hasKey || doorUnlocked || document.getElementById('keeperNote').open) {
-        cancelOpeningThoughts();
-    } else {
-        updateOpeningThoughts();
-    }
     if (!bodyDiscovered && nearBody) {
         bodyDiscovered = true;
         storyMessage("No! Orville...it can't be. What happened to you?");
