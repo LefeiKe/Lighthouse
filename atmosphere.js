@@ -1,5 +1,5 @@
 // Coastal weather: one scene fog, a few soft ground-level wisps, and distant sheet lightning.
-const coastalFogColor=0x141e29;
+const coastalFogColor=0x0c141e;
 let coastalAtmosphere=null;
 
 function stormLightning(time,flashAt){
@@ -50,7 +50,7 @@ function setupCoastalAtmosphere(){
     root.add(group);
     coastalAtmosphere={root,fog,group,wisps,strength:1,last:null,flashAt:null,lightning:0};
     if(T.Color){
-        coastalAtmosphere.skyBase=new T.Color(0x1c2736);
+        coastalAtmosphere.skyBase=new T.Color(0x131c28);
         coastalAtmosphere.skyFlash=new T.Color(0x4b6177);
     }
 }

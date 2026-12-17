@@ -10,7 +10,7 @@ const run=code=>vm.runInContext(code,ctx);
 run('setupCoastalAtmosphere();setupCoastalAtmosphere()');
 assert.strictEqual(root.children.length,1);
 assert.strictEqual(root.children[0].children.length,8);
-assert.strictEqual(root.fog.color,0x141e29);
+assert.strictEqual(root.fog.color,0x0c141e);
 assert.strictEqual(run('stormLightning(0,5)'),0);
 assert(Math.abs(run('stormLightning(5.9,5)')-1)<1e-9);
 assert.strictEqual(run('stormLightning(7,5)'),0);
