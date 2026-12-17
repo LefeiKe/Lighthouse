@@ -126,6 +126,7 @@ function setup() {
     setupRain();
     setupCoastalAtmosphere();
     setupCoastalAudio();
+    setupDeveloperStages();
 
 }
 
@@ -141,6 +142,7 @@ function draw() {
             setupFallbackArrivalBoat();
         }
         if(!boatDeck)return;
+        prepareDeveloperArrival();
         world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:boatDeck.y,stepHeight:0.5});
         world.setUserPosition(boatDeck.x,boatDeck.y+playerEyeHeight,boatDeck.z+(boatDeck.spawnOffsetZ||0));
         position = world.getUserPosition();
@@ -148,6 +150,8 @@ function draw() {
         faceTeleportDirection({x:0,y:0,z:-1});
         setupTowerMovement();
         spawnInitialized = true;
+        applyDeveloperStage();
+        position=world.getUserPosition();
     }
     updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
     updateWoodWorkshop();
