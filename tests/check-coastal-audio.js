@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-let targets=[],resumes=0,sources=[],events={},disconnections=0;
+let targets=[],resumes=0,sources=[],events={},disconnections=0,autoplayAllowed=false;
 function param(){return {
     value:0,cancelScheduledValues(){},
     setTargetAtTime(value,time,constant){targets.push([value,time,constant])},
@@ -10,11 +10,11 @@ function node(){return {
     start(...args){this.started=args},stop(time){this.stopped=time}
 }}
 class Audio {
-    constructor(){this.state='suspended';this.currentTime=2;this.sampleRate=100;this.destination={}}
+    constructor(){this.state=autoplayAllowed?'running':'suspended';this.currentTime=2;this.sampleRate=100;this.destination={}}
     createGain(){return node()} createBiquadFilter(){return node()} createOscillator(){return node()}
     createBuffer(channels,length){return {numberOfChannels:channels,getChannelData:()=>new Float32Array(length)}}
     createBufferSource(){const n=node();sources.push(n);return n}
-    resume(){resumes++;this.state='running';return Promise.resolve()}
+    resume(){resumes++;if(autoplayAllowed)this.state='running';return Promise.resolve()}
 }
 const ctx=vm.createContext({
     window:{AudioContext:Audio,addEventListener:(name,cb)=>events[name]=cb},
@@ -24,11 +24,16 @@ const ctx=vm.createContext({
 vm.runInContext(fs.readFileSync('coastalAudio.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 run('setupCoastalAudio();updateCoastalAudio({x:-3,y:1.65,z:45})');
-assert.strictEqual(run('coastalAudio'),null);
+// Initialization attempts autoplay even without any user input.
+assert(run('coastalAudio'));
+assert.equal(run('coastalAudio.context.state'),'suspended');
+assert.equal(sources.length,3);
+assert.equal(resumes,1);
+autoplayAllowed=true;
 events.keydown();
 assert.strictEqual(sources.length,3);
 assert.ok(sources.every(source=>source.loop));
-assert.strictEqual(resumes,1);
+assert.strictEqual(resumes,2);
 assert.strictEqual(targets.at(-1)[0],.72);
 assert.strictEqual(targets.at(-1)[2],.65);
 events.pointerdown();
@@ -73,4 +78,10 @@ assert.equal(run('coastalAudio.target'),.36);
 assert.equal(run('coastalAudio.nextCreak'),null);
 run('updateCoastalAudio({x:-3,y:1.65,z:45},1)');
 assert.equal(run('coastalAudio.target'),.72);
-console.log('PASS: gesture unlock, reusable rain/surf/wind loops, rare attenuated dock creaks, cleanup, smooth indoor fade, outdoor return, no repeated scheduling, hidden-tab quiet');
+// An autoplay-permitted browser starts without any key or mouse event.
+run('coastalAudio=null;coastalAudioReady=false;coastalAudioTarget=0;setupCoastalAudio()');
+assert.equal(run('coastalAudio.context.state'),'running');
+assert.equal(run('coastalAudio.target'),0);
+run('updateCoastalAudio({x:-3,y:1.65,z:45},.5)');
+assert.equal(run('coastalAudio.target'),.36);
+console.log('PASS: automatic startup, gesture fallback, reusable rain/surf/wind loops, rare attenuated dock creaks, cleanup, smooth indoor fade, outdoor return, no repeated scheduling, hidden-tab quiet');

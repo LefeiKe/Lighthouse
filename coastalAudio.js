@@ -10,7 +10,8 @@ function coastalVolume(inside,position,hidden=false){
 function setupCoastalAudio(){
     if(coastalAudioReady)return;
     coastalAudioReady=true;
-    // Browsers generally require a click or key press before playing sound.
+    // Try autoplay first, retaining an ordinary gameplay input as a fallback
+    // for browsers that suspend Web Audio until an interaction.
     function unlock(){
         try{
             if(!coastalAudio)startCoastalAudio();
@@ -19,6 +20,7 @@ function setupCoastalAudio(){
             }
         }catch(_){ /* Sound is optional; the game remains playable. */ }
     }
+    unlock();
     window.addEventListener('pointerdown',unlock,true);
     window.addEventListener('keydown',unlock,true);
     document.addEventListener('visibilitychange',()=>{
