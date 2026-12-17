@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 function setup(){
     const ids={};
-    const element=id=>ids[id]??={hidden:true,textContent:'',open:false,style:{}};
+    const element=id=>ids[id]??={hidden:true,textContent:'',open:false,style:{},attrs:{},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k];if(k==='hidden')this.hidden=false}};
     const ctx=vm.createContext({document:{getElementById:element},now:0,millis:()=>ctx.now});
     vm.runInContext(fs.readFileSync('sketch.js','utf8'),ctx);
     vm.runInContext(fs.readFileSync('opening.js','utf8'),ctx);
@@ -35,19 +35,21 @@ assert(t.ids.arrivalText.hidden);
 assert.equal(t.ids.arrivalCover.style.opacity,'1');
 assert(t.run('!openingCinematicComplete'));
 t.run('boatArrival.docked=true;updateOpeningCinematic()');
-assert.equal(t.ids.arrivalLidTop.style.height,'50%');
-assert.equal(t.ids.arrivalLidBottom.style.height,'50%');
+assert(!t.ids.arrivalEyeMask.hidden);
+assert(!t.ids.arrivalEyePath.attrs.d.includes(' C '));
 assert.equal(t.ids.arrivalCover.style.background,'transparent');
-t.ctx.now=13550;t.run('updateOpeningCinematic()');
-assert(parseFloat(t.ids.arrivalLidTop.style.height)<10);
-t.ctx.now=14150;t.run('updateOpeningCinematic()');
-assert(parseFloat(t.ids.arrivalLidTop.style.height)>45);
-t.ctx.now=14700;t.run('updateOpeningCinematic()');
-assert(parseFloat(t.ids.arrivalLidTop.style.height)<5);
-t.ctx.now=15000;t.run('updateOpeningCinematic()');
-assert(parseFloat(t.ids.arrivalLidTop.style.height)>45);
-t.ctx.now=15500;assert.equal(t.run('updateOpeningCinematic()'),false);
-assert.equal(t.ids.arrivalLidTop.style.height,'0%');
+t.ctx.now=13750;t.run('updateOpeningCinematic()'); // tentative opening
+assert(t.ids.arrivalEyePath.attrs.d.includes(' C '));
+assert(Math.abs(t.run('openingEyeAmount(850)')-.42)<1e-9);
+t.ctx.now=14900;t.run('updateOpeningCinematic()'); // first partial blink
+assert(Math.abs(t.run('openingEyeAmount(2000)')-.18)<1e-9);
+t.ctx.now=15950;t.run('updateOpeningCinematic()');
+assert(Math.abs(t.run('openingEyeAmount(3050)')-.89)<1e-9);
+t.ctx.now=16350;t.run('updateOpeningCinematic()'); // full second blink
+assert(!t.ids.arrivalEyePath.attrs.d.includes(' C '));
+t.ctx.now=16880;t.run('updateOpeningCinematic()');
+assert(t.ids.arrivalEyePath.attrs.d.includes(' C '));
+t.ctx.now=17550;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalCover.hidden);
 assert(t.run('openingCinematicComplete'));
 t.ctx.now=30000;assert.equal(t.run('updateOpeningCinematic()'),false);
@@ -64,7 +66,7 @@ t.ctx.now=4000;t.run('updateOpeningStory('+spawn+')');
 assert.equal(t.ids.storyMessage.textContent,'The key fits.');
 t.ctx.now=9500;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
-console.log('PASS: four centered opening lines with individual fades, wait until docked, two soft blinks and independent gameplay thoughts.');
+console.log('PASS: four centered opening lines with individual fades, wait until docked, curved and irregular waking blinks and independent gameplay thoughts.');
 
 // The tower occludes the body from the initial player position.
 t=setup();

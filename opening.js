@@ -29,7 +29,7 @@ const openingThoughts = [
 let openingThoughtIndex = -1;
 let openingFadeAt = null;
 let openingCinematicComplete = false;
-const openingFadeMs = 2600;
+const openingFadeMs = 4650;
 const openingLineFadeMs = 400;
 const glassTrailPoints = [[3,13.3],[6,13.8],[10,11.5],[13.5,7],[15,2],[14,-4],[13.5,-8],[11,-12],[8.9,-15.7]];
 let glassDiscovered = false;
@@ -70,9 +70,9 @@ function storyMessage(message, duration = 5000) {
     storyMessageUntil = millis() + duration;
 }
 
-// An initial slow opening, followed by two soft blinks (no flashing light).
+// A hesitant opening and two deliberately uneven waking blinks.
 function openingEyeAmount(elapsed){
-    const phases=[[0,0],[650,.86],[900,.96],[1250,.04],[1550,.90],[1800,.98],[2100,.04],[2600,1]];
+    const phases=[[0,0],[850,.42],[1400,.78],[2000,.18],[2550,.89],[3050,.89],[3450,0],[3580,0],[3980,.72],[4650,1]];
     for(let i=1;i<phases.length;i++){
         if(elapsed<=phases[i][0]){
             const [start,a]=phases[i-1], [end,b]=phases[i];
@@ -81,6 +81,17 @@ function openingEyeAmount(elapsed){
         }
     }
     return 1;
+}
+
+// The dark overlay has an almond-shaped hole. Both eyelids curve toward
+// the corners; the upper one opens more than the lower one.
+function openingEyePath(amount){
+    const outside='M -120 -120 H 1120 V 1120 H -120 Z';
+    if(amount<=.005)return outside;
+    const rx=410+850*Math.pow(amount,1.7);
+    const ry=1600*Math.pow(amount,1.65);
+    const left=500-rx,right=500+rx;
+    return outside+' M '+left+' 500 C '+(left+rx*.56)+' '+(500-ry)+' '+(right-rx*.56)+' '+(500-ry)+' '+right+' 500 C '+(right-rx*.56)+' '+(500+ry*.76)+' '+(left+rx*.56)+' '+(500+ry*.76)+' '+left+' 500 Z';
 }
 
 // Narration owns the black opening screen, never the gameplay subtitle HUD.
@@ -116,11 +127,10 @@ function updateOpeningCinematic(now=millis()){
     }
     const elapsedReveal=now-openingFadeAt;
     const eye=openingEyeAmount(elapsedReveal);
-    const top=document.getElementById('arrivalLidTop');
-    const bottom=document.getElementById('arrivalLidBottom');
+    const mask=document.getElementById('arrivalEyeMask');
+    document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(eye));
+    mask.removeAttribute('hidden');
     cover.style.background='transparent';
-    top.hidden=bottom.hidden=false;
-    top.style.height=bottom.style.height=String((1-eye)*50)+'%';
     if(elapsedReveal<openingFadeMs)return true;
     cover.hidden=true;
     openingCinematicComplete=true;
