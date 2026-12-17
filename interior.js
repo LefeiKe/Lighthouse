@@ -92,11 +92,115 @@ function buildInterior(){
     put('wine_barrel_01_2k',3.0,24,-7.1,1.0,15);
     put('wine_barrel_01_2k',4.5,24,-6.7,0.95,60);
     put('treasure_chest_2k',6.2,24,2.2,0.75,12);
-    // Fourth floor: machinery and fuel storage.
-    put('steel_frame_shelves_03_1k',5.9,32,-3.5,2.0,-60);
-    put('metal_jerrycan_1k',5.1,32,-5.3,0.53,0);
-    put('metal_jerrycan_1k',4.4,32,-5.4,0.48,45);
-    put('metal_stool_02_1k',6,32,2.5,0.54,10);
-    put('wine_barrel_01_2k',7.1,32,0.7,1.1,90);
+    // Fifth storey (level 4): Orville's watchroom, between the seal and beacon.
+    buildWatchroom();
     // Leave the lantern room open for the final encounter.
+}
+
+
+// Reuse existing furniture and a few low-poly nautical props. The watchroom
+// is atmospheric only: no additional token, puzzle, or gate.
+const watchroomDesk={x:2.4,z:-6.2};
+const watchroomSpyglass={x:1.7,z:6.1};
+const watchroomLantern={x:7.1,z:.7};
+const watchroomMemorySeen=new Set();
+const watchroomMemories=[
+    {id:'arrival',text:"This must be Orville's watchroom."},
+    {id:'desk',anchor:watchroomDesk,range:3.2,text:"He used to write to me at this desk. I'd tease him about his terrible handwriting."},
+    {id:'spyglass',anchor:watchroomSpyglass,range:2.75,text:"We used to watch the ships from here. He knew every captain by the lanterns they carried."},
+    {id:'lantern',anchor:watchroomLantern,range:2.6,text:"I made that lantern for him. He wouldn't let me replace it, no matter how old it got."},
+    {id:'window',window:true,text:"The sea looks so different from up here. I wish you were still here, Orville."}
+];
+
+function showWatchroomJournal(){
+    const journal=document.getElementById('watchroomJournal');
+    if(journal.open)return;
+    movementKeys.clear();
+    if(document.pointerLockElement)document.exitPointerLock();
+    journal.showModal();
+}
+
+function buildWatchroom(){
+    const put=furnitureProp,scene=document.getElementById('VRScene'),floor=watchroomFloor;
+    put('steel_frame_shelves_03_1k',6.6,floor,-3.2,2,-60);
+    put('metal_jerrycan_1k',6.0,floor,-5.2,.53,0);
+    put('metal_jerrycan_1k',5.4,floor,-5.3,.48,45);
+    put('wine_barrel_01_2k',watchroomLantern.x,floor,watchroomLantern.z,1.1,90);
+    put('dining_table_2k',watchroomDesk.x,floor,watchroomDesk.z,.86,0);
+    put('folding_wooden_stool_2k',2.4,floor,-4.65,.53,15);
+    put('binder_notebook_1k',3.0,floor+.87,-6.3,.065,18,false);
+
+    // Open logbook: aged pages, a dark cover, central spine and ink marks.
+    const book=storyPart(scene,'a-entity',{position:{x:watchroomDesk.x-.22,y:floor+.89,z:watchroomDesk.z},rotation:'0 -12 0'});
+    storyBox(book,0,0,0,.64,.042,.44,'#463329');
+    for(const side of [-1,1]){
+        const page=storyBox(book,side*.15,.028,0,.285,.025,.40,'#ddc69c');
+        page.setAttribute('material',{src:'#keeperPaperTexture',roughness:1,color:'#ffffff'});
+        for(let i=0;i<6;i++)storyBox(book,side*.15-.018,.044,-.14+i*.053,.20-(i%3)*.025,.002,.007,'#6c5946');
+    }
+    storyBox(book,0,.035,0,.035,.018,.41,'#a38b69');
+    storyPart(book,'a-box',{width:.8,height:.27,depth:.65,material:'transparent: true; opacity: 0; depthWrite: false'});
+    addStoryTarget(book,showWatchroomJournal,'Read the logbook',3.1);
+
+    // Loose chart and compass on the desk.
+    const chart=storyPart(scene,'a-entity',{position:{x:1.92,y:floor+.875,z:-5.83},rotation:'0 19 0'});
+    const sheet=storyBox(chart,0,0,0,.38,.012,.48,'#d4c49a');
+    sheet.setAttribute('material',{src:'#keeperPaperTexture',roughness:1,color:'#e6d6b0'});
+    for(let i=0;i<5;i++)storyBox(chart,-.01,.009,-.17+i*.07,.29,.005,.005,'#86775c');
+    storyPart(chart,'a-cylinder',{position:'0.11 0.025 0.11',radius:.075,height:.035,color:'#9a7546'});
+    storyPart(chart,'a-cylinder',{position:'0.11 0.045 0.11',radius:.06,height:.01,color:'#e2cca2'});
+    storyBox(chart,.11,.052,.11,.01,.005,.095,'#50433b');
+
+    // Brass spyglass on a wooden tripod, pointed out of the southern window.
+    const spy=storyPart(scene,'a-entity',{position:{x:watchroomSpyglass.x,y:floor,z:watchroomSpyglass.z},rotation:'0 15 0'});
+    for(let i=0;i<3;i++){
+        const a=i*Math.PI*2/3;
+        architectureBar(spy,[Math.sin(a)*.46,.04,Math.cos(a)*.46],[0,1.22,0],.036,'siding');
+    }
+    const tube=storyPart(spy,'a-entity',{position:'0 1.33 0',rotation:'80 0 0'});
+    storyPart(tube,'a-cylinder',{radius:.10,height:.82,color:'#8b703e',material:{color:'#8b703e',metalness:.65,roughness:.55}});
+    storyPart(tube,'a-cylinder',{position:'0 0.42 0',radius:.145,height:.13,color:'#8c7146'});
+    storyPart(tube,'a-cylinder',{position:'0 0.49 0',radius:.12,height:.025,material:{color:'#526666',metalness:.3,roughness:.2}});
+    storyPart(tube,'a-cylinder',{position:'0 -0.46 0',radius:.065,height:.17,color:'#41362c'});
+    furnitureColliders.push({x:watchroomSpyglass.x,y:floor,z:watchroomSpyglass.z,angle:0,w:.45,d:.45,h:1.6});
+
+    // Orville's old, extinguished brass lantern on a barrel.
+    const lamp=storyPart(scene,'a-entity',{position:{x:watchroomLantern.x,y:floor+1.1,z:watchroomLantern.z}});
+    storyPart(lamp,'a-cylinder',{position:'0 0.045 0',radius:.15,height:.09,material:{color:'#665337',metalness:.55,roughness:.75}});
+    storyPart(lamp,'a-cylinder',{position:'0 0.235 0',radius:.105,height:.28,material:{color:'#a69266',transparent:true,opacity:.28,roughness:.35,depthWrite:false}});
+    storyPart(lamp,'a-cone',{position:'0 0.43 0','radius-bottom':.16,'radius-top':.055,height:.14,material:{color:'#665337',metalness:.6,roughness:.8}});
+    for(let i=0;i<4;i++){
+        const angle=i*Math.PI/2;
+        storyPart(lamp,'a-cylinder',{position:{x:Math.sin(angle)*.115,y:.23,z:Math.cos(angle)*.115},radius:.012,height:.32,color:'#56462e'});
+    }
+    storyPart(lamp,'a-torus',{position:'0 0.55 0',radius:.075,'radius-tubular':.012,color:'#665337'});
+    // Scattered traces near the upper stairs, no new obstruction.
+    for(let i=0;i<7;i++){
+        const smear=storyEllipsoid(scene,-.9-i*.37,floor+.012,2.8-i*.48,.22+(i%3)*.11,.012,.35,'#304940');
+        smear.setAttribute('material',{color:'#304940',roughness:.25,metalness:.12});
+    }
+    const journal=document.getElementById('watchroomJournal');
+    journal.addEventListener('close',()=>movementKeys.clear());
+    document.getElementById('watchroomJournalClose').addEventListener('click',()=>journal.close());
+}
+
+function updateWatchroomThoughts(position,now=millis()){
+    const onFloor=playerInside && Math.abs(position.y-playerEyeHeight-watchroomFloor)<.7 &&
+        !(Math.abs(position.x-stairOffset)<stairwellHalfWidth && position.z>stairwellBack && position.z<stairStart);
+    if(!onFloor || npcDialogueActive() || combatActive() || guardianTransitionActive() ||
+        finalBossLocksMovement() || document.getElementById('watchroomJournal')?.open)return;
+    const deskDistance=Math.hypot(position.x-watchroomDesk.x,position.z-watchroomDesk.z);
+    const prompt=document.getElementById('storyPrompt');
+    if(deskDistance<2.6 && !prompt.textContent)prompt.textContent='Click to read the logbook';
+    // Existing player-thought presentation, one memory at a time. Nothing
+    // repeats or interrupts other story lines when the player walks away.
+    if(now<storyMessageUntil)return;
+    for(const memory of watchroomMemories){
+        if(watchroomMemorySeen.has(memory.id))continue;
+        if(memory.anchor && Math.hypot(position.x-memory.anchor.x,position.z-memory.anchor.z)>memory.range)continue;
+        if(memory.window && watchroomWindowProximity(position)<.25)continue;
+        watchroomMemorySeen.add(memory.id);
+        storyMessage(memory.text,Math.max(3800,Math.min(5800,memory.text.length*52)));
+        break;
+    }
 }

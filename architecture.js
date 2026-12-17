@@ -55,6 +55,91 @@ function stoneBand(scene,y,r,height) {
     });
 }
 
+// Actual openings in the fifth-storey wall. Three's cylinder azimuth is
+// measured from +Z, so the windows face the dock, east and the northern rocks.
+const watchroomFloor=32;
+const watchroomWindowBottom=33.0,watchroomWindowTop=35.65;
+const watchroomWindowHalfAngle=.115;
+const watchroomWindowAngles=[.26,Math.PI/2,Math.PI];
+function towerWallRadius(y){return 12-3*y/40;}
+function watchroomWindowLocation(theta,y=(watchroomWindowBottom+watchroomWindowTop)/2){
+    const r=towerWallRadius(y);
+    return {x:r*Math.sin(theta),y,z:r*Math.cos(theta)};
+}
+function towerWallSections(){
+    const full=2*Math.PI;
+    const sections=[{bottom:4,top:watchroomWindowBottom,start:0,span:full}];
+    let start=0;
+    for(const theta of watchroomWindowAngles){
+        const left=theta-watchroomWindowHalfAngle,right=theta+watchroomWindowHalfAngle;
+        sections.push({bottom:watchroomWindowBottom,top:watchroomWindowTop,start,span:left-start});
+        start=right;
+    }
+    sections.push({bottom:watchroomWindowBottom,top:watchroomWindowTop,start,span:full-start});
+    sections.push({bottom:watchroomWindowTop,top:40,start:0,span:full});
+    return sections;
+}
+function buildTowerWall(){
+    const T=AFRAME.THREE,scene=document.getElementById('VRScene');
+    const group=new T.Group();
+    const material=new T.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:T.DoubleSide,
+        normalScale:new T.Vector2(2,2)});
+    const loader=new T.TextureLoader();
+    for(const [id,key] of [['stoneWall','map'],['stoneNormal','normalMap'],['stoneRoughness','roughnessMap']]){
+        loader.load(document.getElementById(id).src,texture=>{
+            texture.wrapS=texture.wrapT=T.RepeatWrapping;
+            texture.repeat.set(40,18);
+            if(key==='map')texture.colorSpace=T.SRGBColorSpace;
+            material[key]=texture;material.needsUpdate=true;
+        });
+    }
+    for(const section of towerWallSections()){
+        const {bottom,top,start,span}=section;
+        const geometry=new T.CylinderGeometry(towerWallRadius(top),towerWallRadius(bottom),
+            top-bottom,Math.max(3,Math.ceil(128*span/(2*Math.PI))),1,true,start,span);
+        geometry.translate(0,(bottom+top)/2,0);
+        // Keep the original 40x18 stone tiling continuous across the bands.
+        const uv=geometry.attributes.uv;
+        for(let i=0;i<uv.count;i++){
+            uv.setXY(i,(start+uv.getX(i)*span)/(2*Math.PI),
+                (bottom-4+uv.getY(i)*(top-bottom))/36);
+        }
+        uv.needsUpdate=true;
+        group.add(new T.Mesh(geometry,material));
+    }
+    scene.object3D.add(group);
+}
+function buildWatchroomWindows(scene){
+    const height=watchroomWindowTop-watchroomWindowBottom;
+    for(const theta of watchroomWindowAngles){
+        const position=watchroomWindowLocation(theta);
+        const width=2*towerWallRadius(position.y)*Math.sin(watchroomWindowHalfAngle);
+        const frame=storyPart(scene,'a-entity',{position,rotation:{x:0,y:theta*180/Math.PI,z:0}});
+        // Deep stone jambs close the edges of the tapered stone surface, but
+        // no glass or solid back covers the opening.
+        for(const side of [-1,1]){
+            const jamb=storyBox(frame,side*(width/2+.015),0,0,.25,height+.26,.62,'#88837a');
+            jamb.setAttribute('material',{src:'#stoneWall',color:'#b2aaa0',roughness:1});
+        }
+        for(const side of [-1,1]){
+            const lintel=storyBox(frame,0,side*(height/2),0,width+.32,.24,.66,'#88837a');
+            lintel.setAttribute('material',{src:'#stoneWall',color:'#b2aaa0',roughness:1});
+        }
+        // A narrow iron mullion and sill keep the opening readable as a window.
+        architecturePart(frame,'a-box',{position:'0 0 -0.13',width:.085,height:height-.22,depth:.1},'steel',1,3);
+        architecturePart(frame,'a-box',{position:'0 -0.42 -0.13',width:width-.18,height:.07,depth:.1},'steel',3,1);
+    }
+}
+function watchroomWindowProximity(position){
+    if(Math.abs(position.y-playerEyeHeight-watchroomFloor)>1.25)return 0;
+    let distance=Infinity;
+    for(const theta of watchroomWindowAngles){
+        const window=watchroomWindowLocation(theta);
+        distance=Math.min(distance,Math.hypot(position.x-window.x,position.z-window.z));
+    }
+    return Math.max(0,Math.min(1,(3.5-distance)/2));
+}
+
 function buildArchitecture() {
     let scene=document.getElementById('VRScene');
     // Masonry courses break up the tower silhouette.
@@ -64,7 +149,7 @@ function buildArchitecture() {
     stoneBand(scene,40.4,12.15,0.24);
 
     // Recessed-looking shuttered niches on the exterior (not wall openings).
-    for(let i=0;i<5;i++){
+    for(let i=0;i<4;i++){
         let y=7+i*6.4, a=(i*1.45+0.9);
         let r=12-3*y/40;
         let window=storyPart(scene,'a-entity',{
@@ -83,6 +168,8 @@ function buildArchitecture() {
         }
         architecturePart(window,'a-box',{position:'0 0.55 0.20',width:0.88,height:0.07,depth:0.05},'rust');
     }
+
+    buildWatchroomWindows(scene);
 
     // Balcony railing, with a continuous pair of horizontal iron rings.
     let railR=11.65, base=40.5;
@@ -344,7 +431,7 @@ function testTowerMove(from,x,z,inside){
 }
 
 function updateTowerMotion(position){
-    if(guardianTransitionActive() || document.getElementById('keeperNote').open || teddyWorkshopActive() || woodWorkshopActive() || finalBossLocksMovement())return position;
+    if(guardianTransitionActive() || document.getElementById('keeperNote').open || document.getElementById('watchroomJournal')?.open || teddyWorkshopActive() || woodWorkshopActive() || finalBossLocksMovement())return position;
     let forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
     let right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
     if(!forward && !right)return position;

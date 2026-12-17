@@ -65,20 +65,8 @@ function setup() {
     applyStoneMaterial(towerBase, 40, 2, true);
     setupOpeningStory();
     
-    let tower = new AFrameP5.Cone({
-        radiusBottom: 11.7,
-        radiusTop: 9,
-        height: 36,
-        x: 0, y: 22, z: 0,
-        asset: 'stoneWall',
-        repeatX: 40, repeatY: 18,
-        red: 255, green: 255, blue: 255,
-        openEnded: true,
-        side: 'double',
-        segmentsRadial: 128
-    });
-    world.add(tower);
-    applyStoneMaterial(tower, 40, 18, true);
+    // Tapered tower wall with real watchroom window openings.
+    buildTowerWall();
 
     // Balcony and its stair opening are built with the other floors.
 
@@ -171,7 +159,7 @@ function draw() {
         return;
     }
     updateStoveAudio(position,guardianTransitionActive() || combatActive() || !openingCinematicComplete);
-    updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
+    updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open && !document.getElementById("watchroomJournal")?.open);
     updateWoodWorkshop();
     if(woodWorkshopActive())return;
     if(updateGuardianTransition())return;
@@ -209,6 +197,7 @@ function draw() {
     if(!combatActive())updateFriendlyGhostVisuals(position);
     if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
     if(guardianPrompt.startsWith('The vengeful ghost blocks your way.'))document.getElementById('storyPrompt').textContent=guardianPrompt;
+    updateWatchroomThoughts(position);
     renderStoryInstruction();
     updateFinalBoss(position);
     updateCombat(position);
@@ -290,8 +279,11 @@ function updateLighting(position) {
     const lightning=updateCoastalAtmosphere(position,t);
     lanternGlow.setAttribute('light','intensity',lanternIntensity*coastalLanternFlicker(t,1-coastalAtmosphere.strength,noise));
     lanternGlow.setAttribute('light', 'distance', lerp(outdoorLanternRange, lanternRange, interiorLight));
-    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.105, 0.005, interiorLight));
-    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.17, 0, interiorLight)+lightning*.34);
+    // A little exterior moonlight becomes visible when standing at a watchroom
+    // window, without brightening the rest of the tower.
+    const windowLight=watchroomWindowProximity(position);
+    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.105, 0.005, interiorLight)+windowLight*.035);
+    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.17, 0, interiorLight)+windowLight*.12+lightning*.34);
 }
 
 // Shared coastline profile for the visible terrain and player gravity.

@@ -118,3 +118,12 @@ body.combat-playing #inventoryHUD {opacity:.45}
 .final-comic-page {width:min(1100px,92vw,145vh);display:flex;flex-direction:column;align-items:center;gap:clamp(16px,4vh,40px)}
 #finalComicArt {width:100%;aspect-ratio:9/4;background:#080c0e url('images/ending-comic.webp') no-repeat;background-size:200% 300%;border:1px solid #998165;box-shadow:0 0 50px #000;box-sizing:border-box}
 #finalComicCaption {margin:0;max-width:85%;text-align:center;font-size:clamp(16px,2.3vw,24px);line-height:1.45;text-shadow:0 2px 7px #000;min-height:2.9em}
+
+
+/* Orville's optional, in-world watch log. */
+#watchroomJournal {width:min(510px,88vw);padding:0;border:0;max-height:90dvh;background:transparent;color:#392b20;overflow:auto;box-sizing:border-box}
+#watchroomJournal::backdrop {background:rgba(0,0,0,.84)}
+.watchroom-paper {padding:clamp(23px,5vw,46px);background:#d9c19a url('images/keeper-paper.svg') center / 100% 100% no-repeat;font:18px/1.6 Georgia,serif;box-shadow:inset 0 0 35px #5d432d40}
+.watchroom-paper h2 {font-size:24px;font-weight:normal;text-align:center;margin:0 0 24px}
+.watchroom-paper p {margin:0 0 15px}
+#watchroomJournalClose {display:block;margin:24px auto 0;border:1px solid #98795a;background:transparent;color:#483226;padding:8px 13px;font:15px Georgia,serif;cursor:pointer}
