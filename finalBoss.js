@@ -6,6 +6,8 @@ let finalMonster, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTe
 let finalBeacon, finalBeam, finalGoo, finalFallStart;
 let finalBeaconLit=false,finalFallCameraPosition=null;
 let finalComic,finalComicArt,finalComicCaption,finalComicSequence=null;
+let finalFallWatchdog=null,finalComicTimer=null;
+const finalPushDuration=800,finalFallDuration=1550;
 const finalComicDuration=3800;
 const finalComicFrames={
     revenge:[
@@ -159,6 +161,11 @@ function startFinalComic(route,onFinish){
     finalPanel.hidden=true;
     finalComic.hidden=false;
     finalComicSequence={frames:finalComicFrames[route],started:millis(),index:-1,onFinish};
+    // The storyboard has its own clock as a fallback if a 3D frame stalls.
+    if(typeof setInterval==='function'){
+        if(finalComicTimer!==null)clearInterval(finalComicTimer);
+        finalComicTimer=setInterval(()=>updateFinalComic(),50);
+    }
     updateFinalComic();
 }
 
@@ -169,6 +176,7 @@ function updateFinalComic(now=millis()){
     const index=Math.floor(elapsed/finalComicDuration);
     if(index>=sequence.frames.length){
         finalComicSequence=null;
+        if(finalComicTimer!==null){clearInterval(finalComicTimer);finalComicTimer=null;}
         sequence.onFinish();
         finalComic.hidden=true;
         return true;
@@ -265,6 +273,11 @@ function beginFinalFall(){
     finalBossState='fall';
     finalSequenceAt=millis();
     finalSequenceStep=0;
+    // Do not let a stalled 3D controller hold the player suspended in midair.
+    if(typeof setTimeout==='function'){
+        if(finalFallWatchdog!==null)clearTimeout(finalFallWatchdog);
+        finalFallWatchdog=setTimeout(enterRevengeComic,finalFallDuration+120);
+    }
     relightFinalBeacon();
     finalMonster.setAttribute('visible',false);
     finalGoo.setAttribute('visible',true);
@@ -287,29 +300,35 @@ function moveFinalFallCamera(position,direction){
     faceTeleportDirection(direction);
 }
 
+function enterRevengeComic(){
+    if(finalBossState!=='fall')return;
+    if(finalFallWatchdog!==null){clearTimeout(finalFallWatchdog);finalFallWatchdog=null;}
+    finalBossState='fallComic';
+    finalFallCameraPosition=null;
+    finalOverlay.style.opacity='1';
+    startFinalComic('revenge',finishGhostEnding);
+}
+
 function updateFinalFall(elapsed){
-    const spread=1+Math.min(5,elapsed/230);
-    finalGoo.setAttribute('scale',{x:spread,y:Math.min(4,1+elapsed/350),z:spread});
-    // The open east window leads out over the balcony. Push clear of the
-    // balcony before dropping, instead of fading while still in the room.
-    if(elapsed<1350){
-        const t=Math.max(0,Math.min(1,elapsed/1350)),e=t*t;
+    if(elapsed>=finalFallDuration){enterRevengeComic();return;}
+    const spread=1+Math.min(5,elapsed/170);
+    finalGoo.setAttribute('scale',{x:spread,y:Math.min(4,1+elapsed/250),z:spread});
+    // Rapid push through the open bay, then immediate downward acceleration.
+    // There is no slow floating segment between the window and the comic.
+    if(elapsed<finalPushDuration){
+        const t=Math.max(0,Math.min(1,elapsed/finalPushDuration)),e=t*t;
         moveFinalFallCamera({
             x:finalFallStart.x+(13.2-finalFallStart.x)*e,
-            y:finalFallStart.y+1.6*Math.sin(t*Math.PI*.65),
+            y:finalFallStart.y+.5*Math.sin(t*Math.PI),
             z:finalFallStart.z+(5.45-finalFallStart.z)*e
-        },{x:-1,y:-.12*t,z:-.36});
-    }else if(elapsed<2850){
-        const t=Math.min(1,(elapsed-1350)/1500);
-        moveFinalFallCamera({x:13.2+6*t,y:43.58-47*t*t,z:5.45+2.5*t},
-            {x:-.7,y:-.2-.95*t,z:-.25});
-        finalOverlay.style.background='#081924';
-        finalOverlay.style.opacity=String(Math.max(.12,Math.min(1,(t-.72)/.28)));
+        },{x:-1,y:-.2*t,z:-.36});
     }else{
-        finalBossState='fallComic';
-        finalFallCameraPosition=null;
-        finalOverlay.style.opacity='1';
-        startFinalComic('revenge',finishGhostEnding);
+        const t=Math.min(1,(elapsed-finalPushDuration)/(finalFallDuration-finalPushDuration));
+        moveFinalFallCamera({
+            x:13.2+6*t,y:finalFallStart.y-10*t-36*t*t,z:5.45+2.5*t
+        },{x:-.55,y:-.55-1.25*t,z:-.22});
+        finalOverlay.style.background='#081924';
+        finalOverlay.style.opacity=String(Math.max(.12,Math.min(1,(t-.68)/.32)));
     }
 }
 
@@ -355,6 +374,10 @@ function updateFinalBoss(position){
     const now=millis();
     if(finalBeaconLit && finalBeam)finalBeam.setAttribute('rotation',{x:0,y:now*.035,z:0});
     if(updateFinalComic(now))return;
+    if(finalBossState==='fall'){
+        updateFinalFall(now-finalSequenceAt);
+        return;
+    }
     if(finalOrville && finalOrvilleReveal){
         const visible=!['fight','fall'].includes(finalBossState) &&
             finalOrville.getAttribute('visible')!==false &&
@@ -385,8 +408,6 @@ function updateFinalBoss(position){
             showFinalPanel('The teddy bear','You give the creature the teddy bear. Its tentacles relax and the lantern is uncovered.');
         }
         if(elapsed>=7300 && finalSequenceStep===2)finishPeacefulEnding();
-    }else if(finalBossState==='fall'){
-        updateFinalFall(now-finalSequenceAt);
     }
     if(finalBossState==='choice'||finalBossState==='waiting'||finalBossState==='retry')
         finalOrville.setAttribute('position',{x:2.8,y:finalRoomY+1.25+Math.sin(now/950)*0.1,z:2.5});

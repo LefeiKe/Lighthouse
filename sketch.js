@@ -164,17 +164,17 @@ function draw() {
         updateLighting(developerSpawnPending.position);
         if(updateDeveloperSpawn())return;
     }
-    updateStoveAudio(position,guardianTransitionActive() || combatActive() || !openingCinematicComplete);
-    updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
-    updateWoodWorkshop();
-    if(woodWorkshopActive())return;
-    if(updateGuardianTransition())return;
     // The ending's authored camera trajectory must not be pulled back onto
     // a tower surface by ordinary walking or gravity updates.
     if(finalBossCinematicActive()){
         updateFinalBoss(world.getUserPosition());
         return;
     }
+    updateStoveAudio(position,guardianTransitionActive() || combatActive() || !openingCinematicComplete);
+    updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
+    updateWoodWorkshop();
+    if(woodWorkshopActive())return;
+    if(updateGuardianTransition())return;
     // Combat movement bypasses ordinary tower, boat, and dialogue constraints.
     if(combatBattle?.arena){
         world.setGravity({strength:.005,maxFallSpeed:.15,floorY:combatBattle.origin.y,stepHeight:.5});

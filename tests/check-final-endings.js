@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-let clock=0;
-const ctx=vm.createContext({Math,playerEyeHeight:1.65,millis:()=>clock,document:{pointerLockElement:null}});
+let clock=0,watchdog=null,comicTick=null;
+const ctx=vm.createContext({Math,setTimeout:fn=>{watchdog=fn;return 1},clearTimeout:()=>{watchdog=null},setInterval:fn=>{comicTick=fn;return 2},clearInterval:()=>{comicTick=null},playerEyeHeight:1.65,millis:()=>clock,document:{pointerLockElement:null}});
 vm.runInContext(fs.readFileSync('finalBoss.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 run(`
@@ -20,21 +20,22 @@ run(`
     beginFinalFall();
 `);
 assert(run('finalBeaconLit && finalBeacon.attrs.visible[0] && finalBossCinematicActive()'));
-clock=1349;run('updateFinalBoss({})');
-assert(run('camera.x>13 && camera.y>43 && Math.hypot(camera.x,camera.z)>12'));
+clock=799;run('updateFinalBoss({})');
+assert(run('camera.x>13 && camera.y>42 && Math.hypot(camera.x,camera.z)>12'));
 assert(run('Math.abs(gravity.floorY-(camera.y-playerEyeHeight))<1e-8'));
-clock=2400;run('updateFinalBoss({})');
+clock=1400;run('updateFinalBoss({})');
 assert(run('camera.y<23 && camera.x>17'));
-clock=2850;run('updateFinalBoss({})');
+clock=1550;run('updateFinalBoss({})');
 assert(run('finalBossState==="fallComic" && !finalComic.hidden && finalComicSequence.index===0'));
 assert.equal(run('finalComicArt.style.backgroundPosition'),'0% 0%');
 for(const [i,position] of [[1,'100% 0%'],[2,'0% 50%'],[3,'100% 50%']]){
-    clock=2850+i*3800+400;run('updateFinalBoss({})');
+    clock=1550+i*3800+400;run('updateFinalBoss({})');
     assert.equal(run('finalComicSequence.index'),i);
     assert.equal(run('finalComicArt.style.backgroundPosition'),position);
 }
-clock=2850+4*3800;run('updateFinalBoss({})');
+clock=1550+4*3800;run('updateFinalBoss({})');
 assert(run('finalBossState==="ghostEnding" && finalComic.hidden && finalBeaconLit'));
+assert.equal(watchdog,null);assert.equal(comicTick,null);
 assert(run('shown.at(-1)[0]==="A keeper’s ghost" && coordinates.at(-1).y===42.15'));
 assert(run('finalOrville.attrs.visible[0] && !finalGoo.attrs.visible[0]'));
 run('finalBossState="choice";finalBeaconLit=false;reasonWithFinalMonster()');
@@ -51,3 +52,14 @@ clock=start+7400+7600;run('updateFinalBoss({})');
 assert(run('finalBossState==="peacefulEnding" && finalComic.hidden && finalBeaconLit'));
 assert.equal(run('shown.at(-1)[0]'),'The new keeper');
 console.log('PASS: restored beacon in both paths, scripted push beyond balcony and fall, four revenge panels, two mercy panels, ghost return and peaceful epilogue');
+
+// The fallback still opens and progresses the comic if the 3D draw loop stops.
+run('finalBossState="fight";beginFinalFall()');
+assert.equal(typeof watchdog,'function');
+clock+=1670;watchdog();
+assert(run('finalBossState==="fallComic" && !finalComic.hidden'));
+assert.equal(watchdog,null);
+clock+=4*3800;comicTick();
+assert(run('finalBossState==="ghostEnding" && finalComic.hidden'));
+assert.equal(comicTick,null);
+console.log('PASS: fall watchdog opens the storyboard even without a 3D frame');
