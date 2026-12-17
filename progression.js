@@ -139,7 +139,7 @@ function moveInsideLighthouse(position) {
 
 function respawnAtCheckpoint(fallback) {
     moveInsideLighthouse(lighthouseCheckpoint || fallback || {x:0,y:playerEyeHeight,z:5});
-    storyMessage('The last friendly spirit draws you back to safety.', 4500);
+    storyInstruction('The last friendly spirit draws you back to safety.', 4500);
 }
 
 // Only the guardian's physical landing gate restricts upward progress.

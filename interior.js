@@ -1,5 +1,7 @@
 // Interior props. Keep the central walking area and the western stairwell clear.
 const furnitureModels={
+    "keeper_coffee_table":"models/keeper-coffee-table.glb",
+    "keeper_armchair":"models/keeper-armchair.glb",
     "binder_notebook_1k": "models/binder_notebook_1k/binder_notebook_1k.gltf",
     "dining_table_2k": "models/dining_table_2k/dining_table_2k.gltf",
     "folding_wooden_stool_2k": "models/folding_wooden_stool_2k/folding_wooden_stool_2k.gltf",
@@ -77,7 +79,9 @@ function buildInterior(){
     put('treasure_chest_2k',6.4,8,2.5,0.72,-20);
     put('dining_table_2k',2.1,8,-7.8,0.82,0);
     put('folding_wooden_stool_2k',2.2,8,-6.3,0.48,30);
-    // Second floor: keeper's study.
+    // Second floor: keeper's study and a small hearth seating area.
+    put('keeper_coffee_table',2.0,16,-8.45,.65,0);
+    put('keeper_armchair',3.35,16,-8.25,1.15,-90);
     put('dining_table_2k',4.8,16,-5.8,0.86,0);
     put('binder_notebook_1k',4.8,16.87,-5.8,0.065,18,false);
     put('folding_wooden_stool_2k',4.8,16,-4.1,0.48,-12);

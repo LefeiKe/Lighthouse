@@ -87,6 +87,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
             ghost.stage='done';ghost.introduced=true;
             grantToken(ghost.token,friendlyCheckpoint(ghost));
             if(ghost.hearth)lightKeeperHearth(ghost.hearth);
+            if(ghost.token==='scarf' && ghost.scarfModel)removeKeeperScarf(ghost);
         }
     }
     guardianLevel=Math.min(plan.level,guardianFloorCount);

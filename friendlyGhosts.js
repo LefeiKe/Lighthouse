@@ -69,7 +69,7 @@ function friendlyCharacter(scene, level, floor, name, token, x, z) {
                 {radius: 0.31, height: 0.13}, '#526b73', 0.82);
             friendlyShape(body, 'a-box', 0, headY + 0.23, 0.23,
                 {width: 0.43, height: 0.06, depth: 0.27}, '#526b73', 0.82);
-            friendlyShape(body, 'a-torus', 0, headY - 0.35, 0,
+            ghost.scarfModel=friendlyShape(body, 'a-torus', 0, headY - 0.35, 0,
                 {radius: 0.21, radiusTubular: 0.08, rotation: '90 0 0'}, '#ba9473', 0.85);
         } else {
             // Use Margot's child sprite if the original sheet is available in the scene.
@@ -118,12 +118,12 @@ function friendlyFirewood(scene, ghost) {
             if (ghost.stage !== 'collect' || millis() >= ghost.deadline) return;
             friendlySetTarget(item, false);
             ghost.count++;
-            storyMessage('Logs collected: ' + ghost.count + '/3', 1500);
+            storyInstruction('Logs collected: ' + ghost.count + '/3', 1500);
             if (ghost.count === 3) {
                 ghost.stage = 'chop';
                 ghost.choppingBlock.target.enabled = true;
                 ghost.choppingBlock.workLog.setAttribute('visible',true);
-                storyMessage('All 3 logs collected. Click the chopping block to split them.', 5500);
+                storyInstruction('All 3 logs collected. Split them at the chopping block.', 5500);
             }
         }, 'Collect log', 3.2)};
         friendlySetTarget(item, false);
@@ -139,7 +139,7 @@ function friendlyFirewood(scene, ghost) {
             chopping.workLog.setAttribute('visible',false);
             setKeeperHearthLogs(ghost.hearth);
             ghost.hearth.target.enabled=true;
-            storyMessage('The firewood is ready. Click the fireplace to light it.',5500);
+            storyInstruction('The firewood is ready. Kindle the stove.',5500);
         });
     },'Split the logs',3.6)};
     const hearth=buildKeeperHearth(scene,ghost.floor);
@@ -148,7 +148,7 @@ function friendlyFirewood(scene, ghost) {
         ghost.stage='return';
         ghost.hearth.target.enabled=false;
         lightKeeperHearth(ghost.hearth);
-        storyMessage('The fire is burning. Return to the old lighthouse keeper.',4500);
+        storyInstruction('The fire is burning. Return to the old lighthouse keeper.',4500);
     },'Light the fire',3.8)};
 }
 
@@ -230,7 +230,7 @@ function friendlyStartBellRound(ghost, reuse = false) {
         bell.target.enabled = false;
         friendlyBellGlow(bell, false);
     }
-    storyMessage(reuse ? 'Not quite. Watch the same sequence again.' :
+    storyInstruction(reuse ? 'Not quite. Watch the same sequence again.' :
         'Round ' + (ghost.round+1) + '/3. Watch and listen to the bells.', 1500);
 }
 
@@ -255,22 +255,43 @@ function friendlyBellAnswer(ghost, i) {
             bell.target.enabled = false;
             friendlyBellGlow(bell, false);
         }
-        storyMessage('All 3 rounds complete. Return to the seal to collect your blanket.', 5000);
+        storyInstruction('All 3 rounds complete. Return to the seal to collect your blanket.', 5000);
     } else {
         friendlyStartBellRound(ghost);
     }
 }
 
+function removeKeeperScarf(ghost){
+    if(ghost.scarfModel)ghost.scarfModel.setAttribute('visible',false);
+}
+
 function friendlyTalk(ghost) {
     if(npcDialogueActive())return;
     if (ghost.stage === 'done') {
-        showNPCDialogue([friendlyFarewells[ghost.token].at(-1)]);
+        showNPCDialogue(ghost.token==='scarf'?
+            [['Old keeper','','Keep it close. The air grows colder upstairs.']]:
+            [friendlyFarewells[ghost.token].at(-1)]);
         return;
     }
     if (ghost.stage === 'return') {
-        ghost.stage = 'done';
-        grantToken(ghost.token, friendlyCheckpoint(ghost),inventoryWorldSource(ghost.root,ghost.token==='blanket'?.55:1));
-        showNPCDialogue(friendlyFarewells[ghost.token]);
+        if(ghost.token==='scarf'){
+            // The gift happens after the keeper has actually finished offering it.
+            showNPCDialogue(friendlyFarewells.scarf,()=>{
+                if(ghost.stage!=='return')return;
+                const source=ghost.scarfModel?inventoryWorldSource(ghost.scarfModel):inventoryWorldSource(ghost.root,1);
+                ghost.stage='done';
+                removeKeeperScarf(ghost);
+                grantToken('scarf',friendlyCheckpoint(ghost),source);
+            },{
+                id:'keeper-scarf-gift',
+                anchor:{x:ghost.x,y:ghost.floor+friendlyEyeHeight,z:ghost.z},
+                range:5.25,resumeRange:4.25,valid:()=>ghost.stage==='return'
+            });
+        }else{
+            ghost.stage='done';
+            grantToken(ghost.token,friendlyCheckpoint(ghost),inventoryWorldSource(ghost.root,.55));
+            showNPCDialogue(friendlyFarewells[ghost.token]);
+        }
         return;
     }
     if(!ghost.introduced){
@@ -298,18 +319,18 @@ function friendlyTalk(ghost) {
             ghost.count = 0;
             ghost.deadline = millis() + 45000;
             for (const item of ghost.wood) friendlySetTarget(item, true);
-            storyMessage("Collect 3 logs within 45 seconds. Walk near each log and click it, then use the chopping block.", 7000);
+            storyInstruction("Gather 3 logs within 45 seconds, then split them at the chopping block.", 7000);
         } else if (ghost.stage === 'chop') {
-            storyMessage('Click the chopping block to split the collected logs.', 5000);
+            storyInstruction('Split the collected logs at the chopping block.', 5000);
         } else if (ghost.stage === 'light') {
-            storyMessage('Click the fireplace. Give this room some warmth.', 4000);
+            storyInstruction('Kindle the stove.', 4000);
         } else {
-            storyMessage('Click 3 logs before the timer runs out. Look around the room.', 4000);
+            storyInstruction('Gather 3 logs before the timer runs out.', 4000);
         }
     } else if (ghost.stage === 'idle') {
         friendlyPrepareAudio();
         ghost.stage = 'ready';
-        storyMessage("Find the 4 numbered bells. Click any bell to begin. Watch the flashing order, then repeat it by clicking the bells. Complete 3 rounds.", 7500);
+        storyInstruction("Find the four bells. Ring one to begin; watch the sequence, then repeat it. Complete 3 rounds.", 7500);
         // The player can start the sequence at the bells instead of missing it while walking.
         for (const bell of ghost.bells) {
             bell.target.enabled = true;
@@ -321,9 +342,9 @@ function friendlyTalk(ghost) {
             };
         }
     } else if (ghost.stage === 'ready') {
-        storyMessage('Walk over to the four bells and click any bell to begin.', 3500);
+        storyInstruction('Ring any of the four bells to begin.', 3500);
     } else {
-        storyMessage('Watch the bells, then repeat their call.', 3000);
+        storyInstruction('Watch the bells, then repeat their call.', 3000);
     }
 }
 
@@ -378,7 +399,7 @@ function updateFriendlyGhosts(position) {
         const near = ghost.target.enabled && Math.hypot(position.x - ghost.x, position.z - ghost.z) < 4;
         if (ghost.token === 'scarf' && ghost.stage === 'collect' && time >= ghost.deadline) {
             resetFriendlyGhostChallenge();
-            if (onFloor) storyMessage('The chill returns. Speak to the keeper to try again.', 4500);
+            if (onFloor) storyInstruction('Return to the keeper to try again.', 4500);
         }
         if (ghost.token === 'blanket' && ghost.stage === 'watch') {
             const elapsed = time - ghost.sequenceStart;
@@ -390,7 +411,7 @@ function updateFriendlyGhosts(position) {
                     friendlyBellGlow(bell, false);
                     bell.target.enabled = true;
                 }
-                if (onFloor) storyMessage('Repeat the sequence by clicking the bells.', 3500);
+                if (onFloor) storyInstruction('Ring the bells in the same order.', 3500);
             } else if (elapsed >= 0) {
                 if (step !== ghost.watchStep) {
                     ghost.watchStep = step;
@@ -406,7 +427,7 @@ function updateFriendlyGhosts(position) {
         }
         if (!onFloor) continue;
         if (ghost.stage === 'collect') {
-            prompt.textContent = 'Logs ' + ghost.count + '/3 · ' +
+            prompt.textContent = 'Gather logs · ' + ghost.count + '/3 · ' +
                 Math.max(0, Math.ceil((ghost.deadline - time) / 1000)) + ' seconds remaining';
         } else if (ghost.stage === 'watch') {
             prompt.textContent = 'Bell round ' + (ghost.round + 1) + '/3 · Watch the sequence';
@@ -414,17 +435,17 @@ function updateFriendlyGhosts(position) {
             prompt.textContent = 'Bell round ' + (ghost.round + 1) + '/3 · Repeat ' +
                 (ghost.answerIndex + 1) + '/' + ghost.sequence.length;
         } else if (ghost.stage === 'ready') {
-            prompt.textContent = 'Click any bell to begin the seal’s challenge.';
+            prompt.textContent = 'Ring any bell to begin.';
         } else if (ghost.stage === 'chop') {
-            prompt.textContent = 'Click the chopping block to split the logs.';
+            prompt.textContent = 'Split the logs at the chopping block.';
         } else if (ghost.stage === 'light') {
-            prompt.textContent = 'Click the fireplace to light the fire.';
+            prompt.textContent = 'Kindle the stove.';
         } else if (ghost.stage === 'return') {
-            prompt.textContent = 'Return to ' + ghost.name + ' and click to speak.';
+            prompt.textContent = 'Return to ' + ghost.name + ' to speak.';
         } else if (ghost.stage === 'sewing' && near && !teddyWorkshopActive()) {
-            prompt.textContent = 'Click the child to continue sewing the teddy bear.';
+            prompt.textContent = 'Return to the child to continue sewing.';
         } else if (near && ghost.stage === 'idle') {
-            prompt.textContent = 'Click to speak.';
+            prompt.textContent = 'Speak.';
         }
     }
 }

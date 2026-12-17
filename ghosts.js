@@ -8,7 +8,7 @@ let developerMode=new URLSearchParams(window.location.search).get('dev')==='1';
 function setDeveloperMode(enabled){
     developerMode=Boolean(enabled);
     document.getElementById('developerModeHUD').hidden=!developerMode;
-    storyMessage(developerMode?'Developer mode: staircase barriers disabled.':'Developer mode off: staircase barriers restored.',2200);
+    storyInstruction(developerMode?'Developer mode: staircase barriers disabled.':'Developer mode off: staircase barriers restored.',2200);
 }
 let guardianLevel=0;
 let guardian=null;

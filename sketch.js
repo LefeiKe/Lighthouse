@@ -185,9 +185,12 @@ function draw() {
         document.getElementById('storyPrompt').textContent='Walk across the plank to the dock.';
     }
     updateGhosts(position);
+    const guardianPrompt=document.getElementById('storyPrompt').textContent;
     if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
     if(!combatActive())updateFriendlyGhostVisuals(position);
     if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
+    if(guardianPrompt.startsWith('The vengeful ghost blocks your way.'))document.getElementById('storyPrompt').textContent=guardianPrompt;
+    renderStoryInstruction();
     updateFinalBoss(position);
     updateCombat(position);
     // An encounter may relocate the player during this frame.

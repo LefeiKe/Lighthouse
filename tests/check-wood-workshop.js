@@ -37,7 +37,7 @@ run(`
 let keeper={floor:16,token:"scarf",stage:"collect",deadline:millis()+45000};
 let makeRoot=()=>({setAttribute(){},object3D:{}});
 friendlyRoot=()=>makeRoot();friendlyShape=()=>makeRoot();
-let storyPart=()=>makeRoot();let storyMessage=()=>{};
+let storyPart=()=>makeRoot();let storyInstruction=()=>{};
 let makeFirewoodProp=()=>makeRoot();
 let setKeeperHearthLogs=()=>{};
 let buildChoppingStation=()=>({root:makeRoot(),workLog:makeRoot()});

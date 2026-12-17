@@ -36,7 +36,7 @@
         }
         #storyHUD { position: fixed; inset: 0; pointer-events: none; z-index: 20; font-family: Georgia, serif; color: #f0e0c5; }
         #storyMessage { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 75%; width: max-content; text-align: center; padding: 12px 20px; background: rgba(8,10,13,.82); border-radius: 4px; font-size: 19px; }
-        #storyPrompt { position: absolute; bottom: 5%; width: 100%; text-align: center; color: #d9c7a7; text-shadow: 0 1px 5px black; }
+        #storyPrompt { position: absolute; bottom: 5%; width: 100%; text-align: center; color: #d9c7a7; font-size: 14px; box-sizing: border-box; padding: 0 8%; text-shadow: 0 1px 5px black; }
         #keeperNote {
             background: transparent; border: none; outline: none;
             box-shadow: none; padding: 12px; margin: auto;
@@ -176,7 +176,7 @@
     <div id="woodOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="woodTitle">
         <section class="sewing-panel wood-panel">
             <div class="sewing-top"><h2 id="woodTitle">Split the firewood</h2><button id="woodClose" type="button">Close</button></div>
-            <p>Make 6 successful cuts. Press Space or click Chop while the marker is inside the green zone.</p>
+            <p>Make 6 successful cuts. Use Space or Chop when the marker enters the green zone.</p>
             <div class="woodProgress" id="woodProgress">0 / 6 cuts</div>
             <canvas id="woodCanvas" width="600" height="260" aria-label="A log and axe on a chopping block"></canvas>
             <div id="woodTimingBar"><div id="woodGreenZone"></div><div id="woodMarker"></div></div>
@@ -191,7 +191,7 @@
         <p>The sound grows close when the lantern's alight,</p>
         <p>and I sense something creeping around.</p>
         </div>
-        <p id="noteCloseHint">Click anywhere to close the note</p>
+        <p id="noteCloseHint">Press anywhere to close the note</p>
     </dialog>
 
     <details id="developerStages">

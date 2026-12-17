@@ -19,6 +19,7 @@ let doorHinge;
 let doorAngle = 0;
 let storyTargets = [];
 let storyMessageUntil = 0;
+let storyInstructionUntil=0, storyInstructionText="";
 let openingStartedAt = null;
 const openingThoughts = [
     {text:"It has been hours since the lighthouse went dark.", duration:3400},
@@ -68,6 +69,19 @@ function storyMessage(message, duration = 5000) {
     box.textContent = message;
     box.hidden = false;
     storyMessageUntil = millis() + duration;
+}
+
+// Objectives and feedback belong to the small bottom prompt, never the thought box.
+function storyInstruction(message,duration=5000){
+    storyInstructionText=message;
+    storyInstructionUntil=millis()+duration;
+    document.getElementById('storyPrompt').textContent=message;
+}
+function renderStoryInstruction(){
+    const prompt=document.getElementById('storyPrompt');
+    if(millis()<storyInstructionUntil && !prompt.textContent.startsWith('The vengeful ghost blocks your way.')){
+        prompt.textContent=storyInstructionText;
+    }
 }
 
 // A hesitant opening and two deliberately uneven waking blinks.
@@ -253,7 +267,7 @@ function buildEntrance(scene) {
         } else if (keyInsertionComplete && keyTurnStarted===null && !doorUnlocked) {
             keyTurnStarted=millis();
         }
-    }, 'Click to push the door', 5);
+    }, 'Push the door', 5);
 }
 
 function buildKeeper(scene) {
@@ -286,7 +300,7 @@ function buildKeeper(scene) {
         if (document.pointerLockElement) document.exitPointerLock();
         document.getElementById('keeperNote').showModal();
         keeperNotePickedUp=true;
-    }, 'Click to pick up the note');
+    }, 'Pick up the note');
 
     let key = createKeeperKey(body,0.46,true);
     keeperKeyEntity=key;
@@ -302,7 +316,7 @@ function buildKeeper(scene) {
         key.setAttribute('visible',false);
         inventoryAcquire('key',source);
         storyMessage("His beloved lighthouse key... I'll find out what happened, my love. I promise.");
-    },'Click to pick up the brass key');
+    },'Pick up the brass key');
     keeperKeyTarget=target;
     target.enabled=false;
 }
@@ -343,7 +357,7 @@ function updateOpeningStory(position) {
         storyMessage("Hold on, are those shards of glass around the side of the tower?", 5500);
     }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
-    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click to read the note again' : keeperKeyRevealed ? 'Click to pick up the brass key' : 'Click to pick up the note') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
+    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Read the note again' : keeperKeyRevealed ? 'Pick up the brass key' : 'Pick up the note') : nearDoor && !doorUnlocked ? (!hasKey ? 'Push the door' : !keyInserted ? 'Insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Push the door' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);
         let ease=t*t*(3-2*t);

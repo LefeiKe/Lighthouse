@@ -29,3 +29,5 @@ Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from emb
 ## Keeper’s firewood and stove
 - [Firewood](https://sketchfab.com/3d-models/firewood-b1b610c7c588439d822e4af729c2f5bd) by [aaron_nerlich](https://sketchfab.com/xXAaronNXx), CC BY 4.0. Five separate logs, compressed textures, and rendered chopping-game artwork.
 - [Cast Iron Wood Stove](https://vinish.dev/free-3d-models/fireplaces) by vinish.dev, CC BY 4.0. Original geometry and textures preserved; flame, ember and wood meshes separated and animated in game.
+
+- [Fireplace scene](https://sketchfab.com/3d-models/fireplace-scene-b0d2faa768474d0eb9f223d4ed0bc6ab) by [inboundingbox](https://sketchfab.com/inboundingbox), CC BY 4.0. Coffee table and armchair isolated, centered, simplified and texture-compressed for the keeper’s study.

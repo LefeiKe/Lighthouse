@@ -189,9 +189,9 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     document.getElementById('storyMessage').hidden=true;
     combatHUD.style.display='block';
     document.getElementById('combatInstructions').textContent=boss?
-        'Goal: land 7 harpoon hits. Aim with the mouse and left-click to shoot. WASD to dodge green sea goo. You have 4 health.':
+        'Goal: land 7 harpoon hits. Aim with the mouse; use the left mouse button to shoot. WASD to dodge green sea goo. You have 4 health.':
         (enemyCount>1?'Three spirits are attacking. ': '')+
-        'Survive all incoming shots. WASD to dodge, aim and left-click to shoot the green goo. You have 4 health.';
+        'Survive all incoming shots. WASD to dodge, aim and use the left mouse button to shoot the green goo. You have 4 health.';
     if(arena)refreshTeleportCamera(scene);
     refreshCombatHud(battle);
     return true;

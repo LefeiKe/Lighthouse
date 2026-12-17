@@ -68,7 +68,7 @@ t.ctx.now=36000;t.run('updateOpeningStory('+spawn+')');
 assert(t.ids.storyMessage.hidden);
 t=setup();
 t.run('updateOpeningStory({x:0,z:12})');
-assert.equal(t.ids.storyPrompt.textContent,'Click to push the door');
+assert.equal(t.ids.storyPrompt.textContent,'Push the door');
 t.run('storyMessage("The key fits.",8000)');
 t.ctx.now=4000;t.run('updateOpeningStory('+spawn+')');
 assert.equal(t.ids.storyMessage.textContent,'The key fits.');
@@ -87,9 +87,9 @@ t.run('updateOpeningStory(corpseSite)');
 assert(t.run('bodyDiscovered'));
 t=setup();
 t.run('hasKey=true;updateOpeningStory({x:0,z:12})');
-assert.equal(t.ids.storyPrompt.textContent,'Click to insert the key');
+assert.equal(t.ids.storyPrompt.textContent,'Insert the key');
 t.run('keyInserted=true;keyInsertionComplete=true;updateOpeningStory({x:0,z:12})');
-assert.equal(t.ids.storyPrompt.textContent,'Click to push the door');
+assert.equal(t.ids.storyPrompt.textContent,'Push the door');
 console.log('PASS: hidden body location and updated push-door prompt');
 
 // Glass is a one-time discovery before the body, not a persistent hint.
@@ -112,14 +112,14 @@ console.log('PASS: one-time glass discovery only before body discovery');
 // The brass key cannot be seen or collected before the note has been opened.
 t=setup();
 t.run('keeperKeyEntity={visible:false,setAttribute(k,v){this[k]=v}};keeperKeyTarget={enabled:false};updateOpeningStory(corpseSite)');
-assert.equal(t.ids.storyPrompt.textContent,'Click to pick up the note');
+assert.equal(t.ids.storyPrompt.textContent,'Pick up the note');
 t.run('revealKeeperKey()');
 assert(!t.run('keeperKeyEntity.visible || keeperKeyTarget.enabled || keeperKeyRevealed'));
 t.run('keeperNotePickedUp=true;revealKeeperKey();updateOpeningStory(corpseSite)');
 assert(t.run('keeperKeyEntity.visible && keeperKeyTarget.enabled && keeperKeyRevealed'));
-assert.equal(t.ids.storyPrompt.textContent,'Click to pick up the brass key');
+assert.equal(t.ids.storyPrompt.textContent,'Pick up the brass key');
 t.run('hasKey=true;updateOpeningStory(corpseSite)');
-assert.equal(t.ids.storyPrompt.textContent,'Click to read the note again');
+assert.equal(t.ids.storyPrompt.textContent,'Read the note again');
 console.log('PASS: note required before key reveal and pickup prompts');
 
 // Margot's original text remains part of the game, with her glass thought
@@ -140,3 +140,12 @@ for(const line of [
     "and I sense something creeping around."
 ])assert(index.includes(line));
 console.log("PASS: Margot's original words remain in opening and note");
+
+// A timed instruction never occupies the self-thought panel and expires independently.
+t=setup();t.run('storyInstruction("Gather logs.",3000);updateOpeningStory({x:0,z:37});renderStoryInstruction()');
+assert.equal(t.ids.storyPrompt.textContent,'Gather logs.');
+assert.notEqual(t.ids.storyMessage?.textContent,'Gather logs.');
+t.ctx.now=4000;t.run('updateOpeningStory({x:0,z:37});renderStoryInstruction()');assert.equal(t.ids.storyPrompt.textContent,'');
+t.run('storyInstruction("Gather logs.",3000);document.getElementById("storyPrompt").textContent="The vengeful ghost blocks your way. There is more to explore here.";renderStoryInstruction()');
+assert(t.ids.storyPrompt.textContent.startsWith('The vengeful ghost'));
+console.log('PASS: bottom-only timed instructions and guardian prompt priority');
