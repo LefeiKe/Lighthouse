@@ -3,7 +3,7 @@ const developerStages=[
     ['boat','Boat (already docked)'],['shore','Island / dock'],['body','Keeper’s body'],
     ['ground','Ground floor'],['guard0','First staircase ghost'],
     ['teddy','Child / teddy bear'],['guard1','First harpoon encounter'],
-    ['wood','Keeper / firewood'],['guard2','Three-ghost encounter'],
+    ['wood','Keeper / firewood'],['chop','Chopping block'],['fireplace','Light the fireplace'],['guard2','Three-ghost encounter'],
     ['blanket','Seal / blanket'],['guard3','Final guardian conversation'],
     ['upper','Upper floor'],['boss','Lantern room / final choice'],
     ['opening','Replay full opening']
@@ -52,7 +52,7 @@ function prepareDeveloperArrival(stage=selectedDeveloperStage()){
     document.getElementById('arrivalText').hidden=true;
 }
 function developerStagePlan(stage){
-    const floors={ground:0,teddy:1,wood:2,blanket:3,upper:4,boss:5};
+    const floors={ground:0,teddy:1,wood:2,chop:2,fireplace:2,blanket:3,upper:4,boss:5};
     if(Object.hasOwn(floors,stage))return {level:floors[stage],guardian:false};
     if(/^guard[0-3]$/.test(stage))return {level:Number(stage.slice(-1)),guardian:true};
     return null;
@@ -86,6 +86,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
         if(ghost.level<plan.level || (plan.guardian && ghost.level===plan.level)){
             ghost.stage='done';ghost.introduced=true;
             grantToken(ghost.token,friendlyCheckpoint(ghost));
+            if(ghost.hearth)lightKeeperHearth(ghost.hearth);
         }
     }
     guardianLevel=Math.min(plan.level,guardianFloorCount);
@@ -101,8 +102,20 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     let position=plan.guardian?guardianApproachPosition(plan.level):
         ghost?friendlyCheckpoint(ghost):
         {x:stage==='boss'?2.8:0,y:(stage==='boss'?finalRoomY:plan.level*8)+playerEyeHeight,z:4.8};
+    if(stage==='chop'&&ghost?.choppingBlock){
+        ghost.introduced=true;ghost.stage='chop';ghost.count=3;
+        ghost.choppingBlock.target.enabled=true;
+        ghost.choppingBlock.workLog.setAttribute('visible',true);
+        position={x:1.05,y:ghost.floor+playerEyeHeight,z:-2.8};
+    }else if(stage==='fireplace'&&ghost?.hearth){
+        ghost.introduced=true;ghost.stage='light';ghost.count=3;
+        woodChops=woodChopGoal;
+        ghost.hearth.target.enabled=true;
+        ghost.hearth.logs.setAttribute('visible',true);
+        position={x:.2,y:ghost.floor+playerEyeHeight,z:-7.55};
+    }
     if(plan.level===0 && !plan.guardian)position.y=groundHeight(position.x,position.z)+playerEyeHeight;
     moveInsideLighthouse(position);
-    faceTeleportDirection(ghost && !plan.guardian?
+    faceTeleportDirection(ghost && !plan.guardian && !['chop','fireplace'].includes(stage)?
         {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:{x:0,y:0,z:-1});
 }

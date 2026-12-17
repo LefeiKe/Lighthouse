@@ -126,18 +126,20 @@ function drawWoodChoppingScene(game){
     light.addColorStop(0,'#553b25');light.addColorStop(1,'#191817');
     ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
     const baseX=w/2,baseY=h-35;
-    // Chopping block with engraved bark and a worn top.
-    let block=ctx.createLinearGradient(baseX-110,0,baseX+110,0);
-    block.addColorStop(0,'#34271e');block.addColorStop(.4,'#71503a');block.addColorStop(1,'#36271e');
-    ctx.fillStyle=block;ctx.fillRect(baseX-110,baseY-18,220,49);
-    ctx.fillStyle='#876744';ctx.beginPath();ctx.ellipse(baseX,baseY-18,110,23,0,0,Math.PI*2);ctx.fill();
-    for(let i=-90;i<95;i+=13){
-        ctx.strokeStyle='#30231b77';ctx.lineWidth=2;ctx.beginPath();
-        ctx.moveTo(baseX+i,baseY-5);ctx.lineTo(baseX+i+Math.sin(i)*4,h);ctx.stroke();
+    const stump=document.getElementById('woodStumpArt');
+    // A rendered view of the same scanned model used in the 3D room.
+    const blockTop=baseY-63;
+    if(stump?.complete && stump.naturalWidth){
+        ctx.drawImage(stump,baseX-80,blockTop-35,160,160);
+    }else{
+        let block=ctx.createLinearGradient(baseX-55,0,baseX+55,0);
+        block.addColorStop(0,'#34271e');block.addColorStop(.4,'#71503a');block.addColorStop(1,'#36271e');
+        ctx.fillStyle=block;ctx.fillRect(baseX-55,blockTop,110,100);
+        ctx.fillStyle='#876744';ctx.beginPath();ctx.ellipse(baseX,blockTop,55,13,0,0,Math.PI*2);ctx.fill();
     }
     const size=woodLogSizes[Math.min(woodChops,woodChopGoal-1)];
     const cut=game.result==='hit';
-    const logWidth=140*size,logHeight=105*size,top=baseY-18-logHeight;
+    const logWidth=92*size,logHeight=82*size,top=blockTop-logHeight;
     function logPiece(x,width){
         let bark=ctx.createLinearGradient(x-width/2,0,x+width/2,0);
         bark.addColorStop(0,'#503424');bark.addColorStop(.35,'#a47547');bark.addColorStop(1,'#4c3220');

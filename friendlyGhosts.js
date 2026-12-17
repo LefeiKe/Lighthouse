@@ -113,10 +113,8 @@ function friendlyFirewood(scene, ghost) {
     const positions = [[0.5, -5.7], [4.4, 2.5], [-0.25, 7.1]];
     for (const [x, z] of positions) {
         const root = friendlyRoot(scene, x, ghost.floor + 0.18, z);
-        for (let i = 0; i < 2; i++) {
-            friendlyShape(root, 'a-cylinder', i * 0.20 - 0.10, 0.06, 0,
-                {radius: 0.105, height: 0.56, rotation: '0 0 90'}, '#87603f');
-        }
+        hearthLog(root,0,.025,-.12,.115,.58,'0 8 90');
+        hearthLog(root,.06,.035,.12,.10,.54,'0 -12 90');
         const item = {root, target: friendlyTarget(root, () => {
             if (ghost.stage !== 'collect' || millis() >= ghost.deadline) return;
             friendlySetTarget(item, false);
@@ -125,55 +123,34 @@ function friendlyFirewood(scene, ghost) {
             if (ghost.count === 3) {
                 ghost.stage = 'chop';
                 ghost.choppingBlock.target.enabled = true;
+                ghost.choppingBlock.workLog.setAttribute('visible',true);
                 storyMessage('All 3 logs collected. Click the chopping block to split them.', 5500);
             }
         }, 'Collect log', 3.2)};
         friendlySetTarget(item, false);
         ghost.wood.push(item);
     }
-    // A chopping block in the open area near the fireplace, away from the staircase.
-    const choppingRoot=friendlyRoot(scene,.60,ghost.floor,-.65);
-    friendlyShape(choppingRoot,'a-cylinder',0,.30,0,
-        {radius:.48,height:.60},'#5b3c29');
-    friendlyShape(choppingRoot,'a-cylinder',0,.61,0,
-        {radius:.49,height:.04},'#a68151');
-    friendlyShape(choppingRoot,'a-cylinder',0,.78,0,
-        {radius:.22,height:.30},'#7f5534');
-    ghost.choppingBlock={root:choppingRoot,target:friendlyTarget(choppingRoot,()=>{
+    // The scan and real wood textures sit between the keeper and wall-mounted hearth.
+    const chopping=buildChoppingStation(scene,ghost.floor);
+    ghost.choppingBlock={...chopping,target:friendlyTarget(chopping.root,()=>{
         if(ghost.stage!=='chop')return;
         openWoodWorkshop(()=>{
             ghost.stage='light';
             ghost.choppingBlock.target.enabled=false;
+            chopping.workLog.setAttribute('visible',false);
+            ghost.hearth.logs.setAttribute('visible',true);
             ghost.hearth.target.enabled=true;
             storyMessage('The firewood is ready. Click the fireplace to light it.',5500);
         });
     },'Split the logs',3.6)};
-    let root = friendlyRoot(scene, 0.95, ghost.floor, -3.9);
-    friendlyShape(root, 'a-box', 0, 0.12, 0,
-        {width: 1.75, height: 0.23, depth: 1.0}, '#55514c');
-    for (const x of [-0.72, 0.72])
-        friendlyShape(root, 'a-box', x, 0.65, -0.25,
-            {width: 0.37, height: 1.3, depth: 0.65}, '#6a6358');
-    friendlyShape(root, 'a-box', 0, 1.35, -0.25,
-        {width: 1.82, height: 0.26, depth: 0.72}, '#686159');
-    friendlyShape(root, 'a-box', 0, 0.68, -0.64,
-        {width: 1.10, height: 1.0, depth: 0.16}, '#333335');
-    friendlyShape(root,'a-cylinder',0,0.36,-0.08,
-        {radius:0.12,height:0.65,rotation:'0 0 90'},'#6b4b37');
-    const flame = friendlyRoot(root, 0, 0.39, -0.05);
-    for (let i = 0; i < 3; i++) friendlyShape(flame, 'a-cone', (i - 1) * 0.19, 0.30, 0,
-        {height: 0.65 - Math.abs(i - 1) * 0.13, 'radius-bottom': 0.20,
-            'radius-top': 0.025, rotation: '0 0 ' + (i - 1) * 12}, i === 1 ? '#fff0a0' : '#f6a150');
-    storyPart(flame, 'a-light', {type:'point', color:'#f7ac67', intensity:3.3, distance:5});
-    flame.setAttribute('visible', false);
-    // Three automatically collected bundles feed the safe hearth with one click.
-    ghost.hearth = {root, flame, target: friendlyTarget(root, () => {
-        if (ghost.stage !== 'light') return;
-        ghost.stage = 'return';
-        ghost.hearth.target.enabled = false;
-        flame.setAttribute('visible', true);
-        storyMessage('The fire is burning. Return to the old lighthouse keeper.', 4500);
-    }, 'Light the fire', 3.8)};
+    const hearth=buildKeeperHearth(scene,ghost.floor);
+    ghost.hearth={...hearth,target:friendlyTarget(hearth.root,()=>{
+        if(ghost.stage!=='light')return;
+        ghost.stage='return';
+        ghost.hearth.target.enabled=false;
+        lightKeeperHearth(ghost.hearth);
+        storyMessage('The fire is burning. Return to the old lighthouse keeper.',4500);
+    },'Light the fire',3.8)};
 }
 
 function friendlyPrepareAudio() {
@@ -384,6 +361,7 @@ function updateFriendlyGhostVisuals(position){
     for(const ghost of friendlyGhosts){
         const onFloor=Math.abs(position.y-friendlyEyeHeight-ghost.floor)<1.25;
         const distance=Math.hypot(position.x-ghost.x,position.z-ghost.z);
+        if(onFloor && ghost.hearth?.lit)updateKeeperHearth(ghost.hearth,time);
         ghost.root.object3D.rotation.y=Math.atan2(position.x-ghost.x,position.z-ghost.z);
         ghost.root.object3D.position.y=ghost.floor+.14+Math.sin(time*.002+ghost.level)*.07;
         if(ghost.sprite)ghost.sprite.offset.x=Math.floor(time/200)%4*.25;
