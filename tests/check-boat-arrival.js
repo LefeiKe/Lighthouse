@@ -34,7 +34,8 @@ assert.equal(run('boatDeck.bridge'),null);
 run('updateBoatArrival(player,boatArrivalDuration)');
 assert.equal(run('boatArrival.docked'),true);
 assert.equal(run('boatDeck.z'),47.3);
-assert.equal(boxes.length,2);
+assert.equal(boxes.length,1);
+assert.equal(boxes[0].opts.opacity,undefined);
 assert(run('onBoatBridge(boatDeck.bridge.left,boatDeck.z)'));
 assert(!run('boatBlocksMove(player,boatDeck.bridge.left,boatDeck.z)'));
 assert(run('boatBlocksMove(player,boatDeck.bridge.left,boatDeck.z+1.1) === !onBoatDeck(boatDeck.bridge.left,boatDeck.z+1.1)'));
@@ -44,7 +45,7 @@ assert(!run('boatBlocksMove(player,dock.x,boatDeck.z)'));
 assert(run('boatBlocksMove(player,boatDeck.bridge.left-.5,boatDeck.z+3)'));
 assert.equal(run('walkingSurface(boatDeck.x,boatDeck.z)'),-2.4);
 run('updateBoatArrival(player,boatArrivalDuration+1000)');
-assert.equal(boxes.length,2);
+assert.equal(boxes.length,1);
 console.log('PASS: moving boat carries player, four safe hull boundaries, plank only after arrival and dock exit');
 
 // The uploaded boat has a narrower bow and stern, and a level side plank.

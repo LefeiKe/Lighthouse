@@ -545,9 +545,10 @@ function dockArrivalBoat(){
     if(boatArrival.docked)return;
     boatArrival.docked=true;
     const {x,z,y:deckY}=boatDeck;
-    // The static collision surfaces are created only once the moving boat stops.
-    world.add(new AFrameP5.Box({x,y:deckY-.08,z,width:boatDeck.width,
-        depth:boatDeck.length,height:.16,opacity:0,transparent:true,solid:true}));
+    // The deck remains a logical walking surface (walkingSurface and
+    // boatBlocksMove). Do not render an invisible box over its floorboards:
+    // transparent geometry can still write depth and obscure the boat model.
+    // Only the visible boarding plank requires a new scene object.
     const bridgeZ=z+boatDeck.bridgeOffset;
     const bridgeY=deckY+boatDeck.bridgeRise;
     const left=x+boatDeckHalfWidth(bridgeZ)-boatDeck.bridgeOverlap,right=dock.x-dock.width/2+.30;
