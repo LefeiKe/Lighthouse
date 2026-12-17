@@ -111,10 +111,9 @@ function friendlyFirewood(scene, ghost) {
     ghost.wood = [];
     ghost.count = 0;
     const positions = [[0.5, -5.7], [4.4, 2.5], [-0.25, 7.1]];
-    for (const [x, z] of positions) {
-        const root = friendlyRoot(scene, x, ghost.floor + 0.18, z);
-        hearthLog(root,0,.025,-.12,.115,.58,'0 8 90');
-        hearthLog(root,.06,.035,.12,.10,.54,'0 -12 90');
+    for (const [index,[x,z]] of positions.entries()) {
+        const root = friendlyRoot(scene,x,ghost.floor,z);
+        makeFirewoodProp(scene,root,0,0,0,['Log_01','Log_02','Log_05'][index],.68,false,35+index*51);
         const item = {root, target: friendlyTarget(root, () => {
             if (ghost.stage !== 'collect' || millis() >= ghost.deadline) return;
             friendlySetTarget(item, false);
@@ -130,7 +129,7 @@ function friendlyFirewood(scene, ghost) {
         friendlySetTarget(item, false);
         ghost.wood.push(item);
     }
-    // The scan and real wood textures sit between the keeper and wall-mounted hearth.
+    // The scanned chopping block and cast iron stove sit between the keeper and the wall.
     const chopping=buildChoppingStation(scene,ghost.floor);
     ghost.choppingBlock={...chopping,target:friendlyTarget(chopping.root,()=>{
         if(ghost.stage!=='chop')return;
@@ -138,7 +137,7 @@ function friendlyFirewood(scene, ghost) {
             ghost.stage='light';
             ghost.choppingBlock.target.enabled=false;
             chopping.workLog.setAttribute('visible',false);
-            ghost.hearth.logs.setAttribute('visible',true);
+            setKeeperHearthLogs(ghost.hearth);
             ghost.hearth.target.enabled=true;
             storyMessage('The firewood is ready. Click the fireplace to light it.',5500);
         });

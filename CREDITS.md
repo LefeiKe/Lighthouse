@@ -25,3 +25,7 @@ Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from emb
 
 ## Sewing and inventory UI
 - `images/teddy-stages.webp` and `images/inventory-items.webp`: original generated artwork for this project, optimized for the game UI.
+
+## Keeper’s firewood and stove
+- [Firewood](https://sketchfab.com/3d-models/firewood-b1b610c7c588439d822e4af729c2f5bd) by [aaron_nerlich](https://sketchfab.com/xXAaronNXx), CC BY 4.0. Five separate logs, compressed textures, and rendered chopping-game artwork.
+- [Cast Iron Wood Stove](https://vinish.dev/free-3d-models/fireplaces) by vinish.dev, CC BY 4.0. Original geometry and textures preserved; flame, ember and wood meshes separated and animated in game.

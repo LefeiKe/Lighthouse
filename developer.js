@@ -111,7 +111,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
         ghost.introduced=true;ghost.stage='light';ghost.count=3;
         woodChops=woodChopGoal;
         ghost.hearth.target.enabled=true;
-        ghost.hearth.logs.setAttribute('visible',true);
+        setKeeperHearthLogs(ghost.hearth);
         position={x:.2,y:ghost.floor+playerEyeHeight,z:-7.55};
     }
     if(plan.level===0 && !plan.guardian)position.y=groundHeight(position.x,position.z)+playerEyeHeight;

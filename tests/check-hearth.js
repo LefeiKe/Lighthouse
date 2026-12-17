@@ -1,33 +1,37 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const parts=[],colliders=[],painted=[];
+const parts=[],colliders=[];
+const pieces=Object.fromEntries(['StoveLogs','StoveGlass','StoveEmbers','StoveFlameOuter','StoveFlameInner'].map(name=>[name,{visible:true,scale:{y:1},position:{y:0},traverse(){}}]));
 function root(type,attrs){
     return {type,attrs,children:[],light:{intensity:0},addEventListener(name,fn){this[name]=fn},
-        setObject3D(){},getObject3D(){return this.light},setAttribute(k,v,x){this.attrs[k]=x===undefined?v:x}};
+        setObject3D(){},getObject3D(name){return name==='light'?this.light:{getObjectByName:n=>pieces[n]}},
+        setAttribute(k,v,x){this.attrs[k]=x===undefined?v:x}};
 }
-const grad={addColorStop(){}};
-const canvasContext={createRadialGradient:()=>grad,createLinearGradient:()=>grad,clearRect(){painted.push(1)},fillRect(){},
-    beginPath(){},moveTo(){},bezierCurveTo(){},closePath(){},fill(){},arc(){}};
-const ctx=vm.createContext({Math,millis:()=>100,furnitureColliders:colliders,
-    AFRAME:{THREE:{CanvasTexture:class{},Group:class{add(){}},SpriteMaterial:class{},Sprite:class{
-        constructor(){this.position={set(){}};this.scale={set(){}}}
-    },AdditiveBlending:2,SRGBColorSpace:'srgb'}},
-    document:{createElement:()=>({getContext:()=>canvasContext})},
+const ctx=vm.createContext({Math,console,millis:()=>100,furnitureColliders:colliders,
     storyPart:(parent,type,attrs)=>{const p=root(type,attrs);parts.push(p);return p},
-    friendlyRoot:(parent,x,y,z)=>root('root',{position:{x,y,z}}),applyArchitectureMaterial(){},
-    parts,painted});
+    friendlyRoot:(parent,x,y,z)=>root('root',{position:{x,y,z}}),applyArchitectureMaterial(){},parts,pieces});
 vm.runInContext(fs.readFileSync('hearth.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 run('let chopping=buildChoppingStation({},16),hearth=buildKeeperHearth({},16)');
 assert(parts.some(p=>p.attrs['gltf-model']==='url(models/TreeStump024_lite.glb)'));
-assert(parts.some(p=>p.attrs.material?.src==='#stoneWall'));
-assert(!parts.some(p=>p.type==='a-cone'));
+assert(parts.some(p=>p.attrs['gltf-model']==='url(models/firewood_individual.glb)'));
+assert(parts.some(p=>p.attrs['gltf-model']==='url(models/cast-iron-wood-stove-separated.glb)'));
 assert.equal(colliders.length,2);
-assert.equal(run('hearth.flame.light.attrs.light'),0);
-assert.equal(run('hearth.lit'),false);
+run('hearth.model["model-loaded"]()');
+assert(!pieces.StoveLogs.visible&&!pieces.StoveEmbers.visible&&!pieces.StoveFlameOuter.visible&&!pieces.StoveFlameInner.visible);
+assert(pieces.StoveGlass.visible);
+assert.equal(run('hearth.flame.light.attrs.intensity'),0);
+run('setKeeperHearthLogs(hearth)');
+assert(pieces.StoveLogs.visible&&!pieces.StoveEmbers.visible&&!pieces.StoveFlameOuter.visible);
 run('lightKeeperHearth(hearth)');
-assert(run('hearth.lit && hearth.logs.attrs.visible && hearth.flame.holder.attrs.visible'));
-assert.equal(painted.length,1);
-run('updateKeeperHearth(hearth,1000);updateKeeperHearth(hearth,1020)');
-assert.equal(painted.length,2);
-assert(run('hearth.flame.light.light.intensity>3'));
-console.log('PASS: scanned stump, stone firebox, collision footprints, dormant light, animated embers and rate-limited flicker');
+assert(run('hearth.lit'));
+assert(pieces.StoveEmbers.visible&&pieces.StoveFlameOuter.visible&&pieces.StoveFlameInner.visible);
+run('updateKeeperHearth(hearth,1000)');
+const scale=pieces.StoveFlameOuter.scale.y;
+assert.notEqual(scale,1);
+assert(Math.abs(pieces.StoveFlameOuter.position.y+.4*(scale-1))<1e-9);
+run('updateKeeperHearth(hearth,1020)');
+assert.equal(pieces.StoveFlameOuter.scale.y,scale);
+assert(run('hearth.flame.light.light.intensity>2'));
+run('let delayed=buildKeeperHearth({},16); lightKeeperHearth(delayed); delayed.model["model-loaded"]()');
+assert(pieces.StoveLogs.visible&&pieces.StoveFlameOuter.visible&&pieces.StoveEmbers.visible);
+console.log('PASS: shared logs, stove model, cold/loading/burning states, delayed loading, animated flames and light');

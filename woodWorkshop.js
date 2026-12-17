@@ -137,8 +137,8 @@ function drawWoodChoppingScene(game){
         ctx.fillStyle=block;ctx.fillRect(baseX-55,blockTop,110,100);
         ctx.fillStyle='#876744';ctx.beginPath();ctx.ellipse(baseX,blockTop,55,13,0,0,Math.PI*2);ctx.fill();
     }
-    const size=woodLogSizes[Math.min(woodChops,woodChopGoal-1)];
     const cut=game.result==='hit';
+    const size=woodLogSizes[Math.min(Math.max(0,woodChops-(cut?1:0)),woodChopGoal-1)];
     const logWidth=92*size,logHeight=82*size,top=blockTop-logHeight;
     function logPiece(x,width){
         let bark=ctx.createLinearGradient(x-width/2,0,x+width/2,0);
@@ -155,7 +155,15 @@ function drawWoodChoppingScene(game){
             ctx.beginPath();ctx.ellipse(x,top,width*.10*i,Math.max(2,width*.035*i),0,0,Math.PI*2);ctx.stroke();
         }
     }
-    if(cut){
+    const art=document.getElementById('woodLogArt');
+    if(art?.complete && art.naturalWidth){
+        // Crop the transparent render to its actual silhouette; slide apart on a clean cut.
+        const width=logWidth*1.18,height=logHeight, left=baseX-width/2;
+        if(cut){
+            ctx.drawImage(art,48,70,80,118,left-width*.07,top,width/2,height);
+            ctx.drawImage(art,128,70,81,118,baseX+width*.07,top,width/2,height);
+        }else ctx.drawImage(art,48,70,161,118,left,top,width,height);
+    }else if(cut){
         logPiece(baseX-logWidth*.32,logWidth*.48);
         logPiece(baseX+logWidth*.32,logWidth*.48);
     }else logPiece(baseX,logWidth);
