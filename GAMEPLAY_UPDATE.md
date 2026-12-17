@@ -18,7 +18,7 @@ existing models, textures, environment, movement, and furniture.
    Node.js is installed.
 
 ## Gameplay
-- Scene 1: existing Orville discovery, note, and key; a lightweight local rain volume follows the player outside and stops inside the tower.
+- Scene 1: existing Orville discovery, note, and key; a lightweight local rain volume follows the player outside and stops inside the tower. Stereo synthesized rain and rolling ocean surf start after the first interaction and fade smoothly to silence indoors.
 - Scene 2: sea-goo clues.
 - Scene 3: first guardian blocks the player until its angry warning finishes, then fades.
 - Scene 4: child ghost on floor 8; click the child to open a sewing-themed 5×5 directional merge puzzle, combine identical stages until the completed bear flies into the inventory. Close and reopen to resume.

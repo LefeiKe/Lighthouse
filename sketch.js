@@ -114,6 +114,7 @@ function setup() {
     setupCombat();
     setupFinalBoss();
     setupRain();
+    setupCoastalAudio();
 
 }
 
@@ -134,6 +135,7 @@ function draw() {
     if(updateGuardianTransition())return;
     position = world.getUserPosition();
     position = updateTowerMotion(position);
+    updateCoastalAudio(position);
     if(combatBattle && combatBattle.arena){
         updateCombat(position);
         if(combatBattle && combatBattle.arena){
