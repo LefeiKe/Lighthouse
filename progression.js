@@ -154,8 +154,12 @@ function moveInsideLighthouse(position) {
     world.setUserPosition(position.x, position.y, position.z);
     playerInside = true;
     walkBlend=0;walkDistance=0;
-    if(guardianTransition)guardianTransition.cameraPosition={...position};
-    syncTeleportCameraPosition(position);
+    // Only remote-arena transitions require optical camera correction.
+    // Ordinary floor teleports leave the library in control of its camera rig.
+    if(guardianTransition){
+        guardianTransition.cameraPosition={...position};
+        syncTeleportCameraPosition(position);
+    }
     refreshTeleportCamera();
 }
 

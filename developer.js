@@ -66,16 +66,49 @@ function developerOpenEntrance(){
     keeperKeyEntity.setAttribute('visible',false);keeperKeyTarget.enabled=false;
     inventoryAcquire('key');inventoryMarkKeyUsed();
 }
+// Do not resume the normal floor solver until the player's new position is
+// actually reported by the engine. A stale boat position can select the sea floor.
+let developerSpawnPending=null;
+function beginDeveloperSpawn(position,direction,inside){
+    developerSpawnPending={position:{...position},direction,stableFrames:0};
+    document.getElementById('arrivalCover').hidden=false;
+    movementKeys.clear();
+    if(inside)moveInsideLighthouse(position);
+    else{
+        resetTowerMotion();
+        world.setGravity({strength:.005,maxFallSpeed:.15,floorY:position.y-playerEyeHeight,stepHeight:.5});
+        world.setUserPosition(position.x,position.y,position.z);
+    }
+    faceTeleportDirection(direction);
+}
+function updateDeveloperSpawn(){
+    if(!developerSpawnPending)return false;
+    const pending=developerSpawnPending,target=pending.position;
+    movementKeys.clear();
+    world.setGravity({strength:.005,maxFallSpeed:.15,floorY:target.y-playerEyeHeight,stepHeight:.5});
+    const actual=world.getUserPosition();
+    if(!actual || !(Math.hypot(actual.x-target.x,actual.y-target.y,actual.z-target.z)<.12)){
+        pending.stableFrames=0;
+        world.setUserPosition(target.x,target.y,target.z);
+    }else{
+        pending.stableFrames++;
+    }
+    faceTeleportDirection(pending.direction);
+    refreshTeleportCamera();
+    if(pending.stableFrames>=3){
+        developerSpawnPending=null;
+        document.getElementById('arrivalCover').hidden=true;
+    }
+    return true;
+}
+
 function applyDeveloperStage(stage=selectedDeveloperStage()){
     if(stage==='boat'||stage==='opening')return;
     if(stage==='shore'||stage==='body'){
         const x=stage==='body'?corpseSite.x+2:0;
         const z=stage==='body'?corpseSite.z+1.5:spawnZ;
-        const y=groundHeight(x,z)+playerEyeHeight;
-        resetTowerMotion();
-        world.setGravity({strength:.005,maxFallSpeed:.15,floorY:y-playerEyeHeight,stepHeight:.5});
-        world.setUserPosition(x,y,z);
-        faceTeleportDirection(stage==='body'?{x:-2,y:-.75,z:-1.5}:{x:0,y:0,z:-1});
+        const y=walkingSurface(x,z)+playerEyeHeight;
+        beginDeveloperSpawn({x,y,z},stage==='body'?{x:-2,y:-.75,z:-1.5}:{x:0,y:0,z:-1},false);
         return;
     }
     const plan=developerStagePlan(stage);
@@ -116,7 +149,6 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
         position={x:.2,y:ghost.floor+playerEyeHeight,z:-7.55};
     }
     if(plan.level===0 && !plan.guardian)position.y=groundHeight(position.x,position.z)+playerEyeHeight;
-    moveInsideLighthouse(position);
-    faceTeleportDirection(ghost && !plan.guardian && !['chop','fireplace'].includes(stage)?
-        {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:{x:0,y:0,z:-1});
+    beginDeveloperSpawn(position,ghost && !plan.guardian && !['chop','fireplace'].includes(stage)?
+        {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:{x:0,y:0,z:-1},true);
 }
