@@ -248,6 +248,7 @@ function updateStoveAudio(position,muted=false){
     if(presence && !stoveAudio && coastalAudio?.context.state==='running'){
         try{startStoveAudio(coastalAudio.context);}catch(_){return;}
     }
-    const target=Math.round(presence*64)/64*.46;
+    // Stronger crackling close to the fire without extending its audible range.
+    const target=Math.round(presence*64)/64*.82;
     setStoveVolume(target);
 }
