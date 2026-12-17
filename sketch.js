@@ -113,6 +113,7 @@ function setup() {
     setupFriendlyGhosts();
     setupCombat();
     setupFinalBoss();
+    setupRain();
 
 }
 
@@ -159,6 +160,7 @@ function draw() {
         position = world.getUserPosition();
         resetTowerMotion();
     }
+    updateRain(position);
     world.setGravity({
         strength: 0.005,
         maxFallSpeed: 0.15,
