@@ -87,6 +87,47 @@ function buildCombatEnemy(battle,index=0) {
     return enemy;
 }
 
+// The arena must be black even if the first camera render after teleporting
+// sees the old position (or the sky is outside the view). Isolate the arena
+// from the lighthouse scene and restore it on exit, while the screen is black.
+function enterDarkArena(battle){
+    const T=AFRAME.THREE;
+    const scene=battle.scene;
+    const root=scene.object3D;
+    const camera=scene.camera;
+    const renderer=scene.renderer;
+    const cameraPath=new Set();
+    for(let node=camera;node;node=node.parent)cameraPath.add(node);
+    const previous={background:root.background,visibility:[]};
+    battle.previousArenaView=previous;
+    for(const child of root.children){
+        if(child===battle.group || cameraPath.has(child))continue;
+        previous.visibility.push([child,child.visible]);
+        child.visible=false;
+    }
+    root.background=new T.Color(0x000000);
+    if(renderer && renderer.getClearColor && renderer.getClearAlpha && renderer.setClearColor){
+        previous.clearColor=renderer.getClearColor(new T.Color()).clone();
+        previous.clearAlpha=renderer.getClearAlpha();
+        renderer.setClearColor(0x000000,1);
+    }
+    document.body.classList.add('combat-arena');
+    refreshTeleportCamera(scene);
+}
+
+function leaveDarkArena(battle){
+    const previous=battle.previousArenaView;
+    if(!previous)return;
+    const scene=battle.scene;
+    for(const [child,visible] of previous.visibility)child.visible=visible;
+    scene.object3D.background=previous.background;
+    if(previous.clearColor && scene.renderer?.setClearColor){
+        scene.renderer.setClearColor(previous.clearColor,previous.clearAlpha);
+    }
+    document.body.classList.remove('combat-arena');
+    battle.previousArenaView=null;
+}
+
 function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, onWin, onLose}) {
     if (combatBattle || !origin) return false;
     setupCombat();
@@ -114,6 +155,7 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     combatBattle=battle;
     scene.object3D.add(battle.group);
     if(arena){
+        enterDarkArena(battle);
         // Opaque black interior hides the sky, ocean, and architecture in every direction.
         const darkness=new T.Mesh(new T.SphereGeometry(32,24,16),new T.MeshBasicMaterial({
             color:0x000000,side:T.BackSide,fog:false
@@ -142,6 +184,7 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
         'Goal: land 7 harpoon hits. Aim with the mouse and left-click to shoot. WASD to dodge green sea goo. You have 4 health.':
         (enemyCount>1?'Three spirits are attacking. ': '')+
         'Survive all incoming shots. WASD to dodge, aim and left-click to shoot the green goo. You have 4 health.';
+    if(arena)refreshTeleportCamera(scene);
     refreshCombatHud(battle);
     return true;
 }
@@ -296,6 +339,7 @@ function finishCombatNow(won) {
     const battle=combatBattle;
     if(!battle) return;
     combatBattle=null;
+    leaveDarkArena(battle);
     battle.scene.object3D.remove(battle.group);
     battle.group.traverse(object=>{
         if(object.geometry) object.geometry.dispose();

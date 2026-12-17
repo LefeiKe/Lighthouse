@@ -39,6 +39,7 @@ function updateGuardianTransition(now=millis()){
         t.phase='in';t.started=now;
         overlay.style.opacity='1';
     }else if(t.phase==='in'){
+        refreshTeleportCamera();
         overlay.style.opacity=String(1-ease(Math.min(1,age/guardianFadeMs)));
         if(age>=guardianFadeMs){
             overlay.hidden=true;
@@ -65,12 +66,27 @@ function grantToken(token, checkpoint, source=null) {
     return true;
 }
 
+// Update the camera and its parents immediately instead of waiting for the
+// next look-controls input event to refresh their transforms.
+function refreshTeleportCamera(scene=document.getElementById('VRScene')){
+    if(!scene)return;
+    const camera=scene.camera;
+    scene.object3D?.updateMatrixWorld?.(true);
+    camera?.updateWorldMatrix?.(true,false);
+    if(camera?.matrixWorldInverse && camera.matrixWorld){
+        camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    }
+}
+
 // Movement is owned by the existing desktop controller, including after a teleport.
 function moveInsideLighthouse(position) {
     movementKeys.clear();
+    // Set the destination floor before moving to avoid one stale gravity step.
+    world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:position.y-playerEyeHeight,stepHeight:0.5});
     world.setUserPosition(position.x, position.y, position.z);
     playerInside = true;
-    world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:position.y-playerEyeHeight,stepHeight:0.5});
+    walkBlend=0;walkDistance=0;
+    refreshTeleportCamera();
 }
 
 function respawnAtCheckpoint(fallback) {

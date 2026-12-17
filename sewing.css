@@ -52,3 +52,6 @@ body.npc-speaking #storyHUD,body.combat-playing #storyHUD {visibility:hidden}
 
 /* Cover the entire scene (including HUD) while a guardian teleports the player. */
 #guardianFade {position:fixed;inset:0;z-index:1000;background:#000;opacity:0;pointer-events:none}
+
+/* Keep the page and canvas black even before the first arena frame is drawn. */
+body.combat-arena,body.combat-arena #VRScene,body.combat-arena #VRScene canvas {background:#000}
