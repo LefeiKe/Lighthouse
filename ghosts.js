@@ -74,7 +74,7 @@ function createGhostReveal(){
 
 // Mesh materials retain their original colors and relative opacity while
 // their visibility is modulated by the lantern, including multi-part ghosts.
-function updateGhostReveal(root,state,scene,time,visible,centerHeight=0,minimumReveal=0){
+function updateGhostReveal(root,state,scene,time,visible,centerHeight=0){
     root.object3D.visible=visible;
     if(!visible){
         state.reveal=0;state.lastTime=null;state.arrival=null;
@@ -86,11 +86,8 @@ function updateGhostReveal(root,state,scene,time,visible,centerHeight=0,minimumR
     state.lastTime=time;
     state.reveal+=(illumination-state.reveal)*(1-Math.exp(-dt*(illumination>state.reveal?5:2.8)));
     const fade=Math.min(1,(time-state.arrival)/1.2);
-    // Orville is the required final interaction: retain a faint readable
-    // silhouette in the dark while still allowing the lantern to brighten him.
-    const reveal=Math.max(minimumReveal,state.reveal);
-    const opacity=fade*(.035+reveal*.80);
-    state.tint.copy(state.darkColor).lerp(state.lightColor,reveal);
+    const opacity=fade*(.035+state.reveal*.80);
+    state.tint.copy(state.darkColor).lerp(state.lightColor,state.reveal);
     root.object3D.traverse(mesh=>{
         if(!mesh.isMesh || !mesh.material)return;
         let record=state.materials.get(mesh);

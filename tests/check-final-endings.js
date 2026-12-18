@@ -9,7 +9,7 @@ run(`
     const element=()=>({style:{},hidden:true,attrs:{},setAttribute(key,...values){this.attrs[key]=values}});
     finalMonster=element();finalOrville=element();finalBeacon=element();finalBeam=element();
     let lantern=element();
-    finalGoo=element();finalOverlay=element();finalPanel=element();
+    finalGoo=element();finalLensGoo=element();finalOverlay=element();finalPanel=element();
     finalComic=element();finalComicArt=element();finalComicCaption=element();
     finalMask=element();finalBlanket=element();finalTeddy=element();finalEyes=[element(),element()];
     let coordinates=[],camera,gravity,shown=[];
@@ -28,12 +28,12 @@ run(`
     finalBossState='fight';
     beginFinalFall();
 `);
-assert(run('!finalBeaconLit && finalMonster.attrs.visible[0] && finalBossCinematicActive()'));
+assert(run('!finalBeaconLit && finalMonster.attrs.visible[0] && finalMonster.attrs.scale[0].x===1.5 && !finalLensGoo.attrs.visible[0] && finalBossCinematicActive()'));
 const fallDuration=run('finalFallDuration');
 clock=350;run('updateFinalBoss({})');
 assert(run('finalBeaconLit && finalMonster.attrs.visible[0] && !finalGoo.attrs.visible[0]'));
 clock=1100;run('updateFinalBoss({})');
-assert(run('finalMonster.attrs.scale[0].y<.65 && finalGoo.attrs.visible[0]'));
+assert(run('finalMonster.attrs.scale[0].y<1 && finalGoo.attrs.visible[0]'));
 assert(run('camera.x===finalFallStart.x && camera.z===finalFallStart.z && camera.y===finalFallStart.y'));
 clock=2500;run('updateFinalBoss({})');
 assert(run('!finalMonster.attrs.visible[0] && finalGoo.attrs.scale[0].x>3 && camera.z===finalFallStart.z'));

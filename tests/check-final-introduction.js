@@ -10,7 +10,7 @@ const run=code=>vm.runInContext(code,ctx);
 run(`
     const element=visible=>({attrs:{visible},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},
         object3D:{traverse(fn){fn({isMesh:true,material:{opacity:1}})}}});
-    finalMonster=element(false);finalOrville=element(false);finalOrvilleReveal={};
+    finalMonster=element(false);finalOrville=element(false);finalLensGoo=element(true);finalOrvilleReveal={};
     let dialogue=null,conversations=[],growls=0,lookDirection,thoughts=[];
     let storyMessage=(msg,duration)=>thoughts.push({msg,duration});
     const movementKeys=new Set(['KeyW']);
@@ -18,7 +18,8 @@ run(`
     let playFinalCreatureGrowl=()=>growls++;
     npcDialogueActive=()=>dialogue!==null;
     showNPCDialogue=(lines,onComplete,proximity)=>{dialogue={lines,onComplete,proximity};conversations.push(lines);return true};
-    updateGhostReveal=(root,state,scene,time,visible)=>{root.object3D.visible=visible};
+    let revealOpacity=.01;
+    updateGhostReveal=(root,state,scene,time,visible)=>{root.object3D.visible=visible;return visible?revealOpacity:0};
     let hasToken=()=>true;
     showFinalChoice=()=>{finalBossState='choice'};
     function finishConversation(){const done=dialogue.onComplete;dialogue=null;done()}
@@ -34,6 +35,8 @@ assert(run('!finalOrville.attrs.visible && !finalOrville.object3D.visible'));
 run('updateFinalBoss(player)');
 assert(run('finalOrville.attrs.visible && finalOrville.object3D.visible'));
 assert(run('thoughts.length===0'));facing={x:.38,z:-.92};run('updateFinalBoss(player)');
+assert(run('thoughts.length===0 && finalLensGoo.attrs.visible'));
+run('revealOpacity=.4;updateFinalBoss(player)');
 assert(run('finalBossState==="waiting" && !finalOrvilleTarget.enabled && conversations.length===0 && !finalBossLocksMovement()'));
 assert(run('Math.abs(Math.hypot(finalOrvilleAnchor.x,finalOrvilleAnchor.z)-11)<1e-8'));
 assert(run('thoughts.length===1 && thoughts[0].msg==="Orville! Is that you?!"'));
@@ -51,7 +54,7 @@ clock=1000;run('finishConversation();updateFinalBoss(player)');
 assert(run('finalBossState==="orvilleDeparting" && !finalMonster.attrs.visible && finalBossLocksMovement()'));
 clock=2200;run('updateFinalBoss(player)');assert(run('!finalMonster.attrs.visible'));
 clock=2250;run('updateFinalBoss(player)');
-assert(run('finalBossState==="creatureWaiting" && finalMonster.attrs.visible && !finalOrville.attrs.visible && finalBossLocksMovement() && finalOrvilleLook===null && growls===1'));
+assert(run('finalBossState==="creatureWaiting" && finalMonster.attrs.scale.x===1.5 && !finalLensGoo.attrs.visible && finalMonster.attrs.visible && !finalOrville.attrs.visible && finalBossLocksMovement() && finalOrvilleLook===null && growls===1'));
 assert(look.data.enabled);
 clock=5000;run('updateFinalBoss(player)');
 assert(run('conversations.length===1'));assert.equal(prompt.textContent,'Turn around.');

@@ -1,14 +1,18 @@
 // Lantern room confrontation and its two mutually exclusive outcomes.
 const finalRoomY = 40.5;
 let finalBossState = 'waiting';
-let finalOrvilleReveal,finalOrvilleSprite,finalOrvilleTarget;
+let finalOrvilleReveal,finalOrvilleSprite,finalOrvilleTarget,finalOrvilleOpacity=0;
 const finalWindowAngle=(lanternBrokenBay+.5)*Math.PI/4;
 const finalWindowDirection={x:Math.cos(finalWindowAngle),z:Math.sin(finalWindowAngle)};
 // Stand just inside the balcony's outer railing (radius 11.65).
 const finalOrvilleAnchor={x:finalWindowDirection.x*11.0,z:finalWindowDirection.z*11.0};
 let finalOrvilleSeen=false;
 let finalOrvilleLook=null,finalOrvilleLookControl=null;
-const finalCreatureAnchor={x:0,z:.4};
+const finalCreatureAnchor={x:0,z:0};
+// The enlarged body surrounds the Fresnel lens (roughly 3.6 m across),
+// while its lowest tentacles still rest above the lantern-room floor.
+const finalMonsterScale=1.5,finalMonsterHeight=3.95;
+let finalLensGoo=null;
 let finalOrvilleDepartedAt=0,finalCreatureReadyAt=0;
 const finalOrvilleFadeDuration=1250;
 let finalMonster, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTeddy;
@@ -47,7 +51,10 @@ function finalSoftShape(parent,x,y,z,sx,sy,sz,color) {
 
 function setupFinalBoss() {
     const scene = document.getElementById('VRScene');
-    finalMonster = finalShape(scene,'a-entity',{position:{x:0,y:finalRoomY+2.8,z:0.4},visible:false});
+    finalMonster = finalShape(scene,'a-entity',{
+        position:{x:finalCreatureAnchor.x,y:finalRoomY+finalMonsterHeight,z:finalCreatureAnchor.z},
+        scale:{x:finalMonsterScale,y:finalMonsterScale,z:finalMonsterScale},visible:false
+    });
     const skin = '#365550';
     const T = AFRAME.THREE;
     finalSoftShape(finalMonster,0,0,0,1.65,1.65,1.35,skin);
@@ -105,6 +112,10 @@ function setupFinalBoss() {
     finalOrvilleTarget=addStoryTarget(finalOrville,()=>beginFinalOrvilleTalk(world.getUserPosition()),'Click to interact',3.8);
     finalOrvilleTarget.enabled=false;
 
+    // Before the reveal, the bulb itself looks completely invaded by slime.
+    // The irregular, wet lobes sit inside the lens rings rather than outside.
+    finalLensGoo=buildFinalLensGoo(scene);
+
     // Relight the existing beacon rather than changing the architecture.
     finalBeacon=finalShape(scene,'a-entity',{position:{x:0,y:44,z:0},visible:false,light:{type:'point',color:'#ffe2a6',intensity:0,distance:35,decay:1}});
     finalShape(finalBeacon,'a-sphere',{radius:0.68,material:{shader:'flat',color:'#ffe2a6'}});
@@ -128,6 +139,32 @@ function setupFinalBoss() {
     setupFinalPanel();
 }
 
+function buildFinalLensGoo(scene){
+    const root=finalShape(scene,'a-entity',{position:{x:0,y:43.94,z:0}});
+    function glob(x,y,z,sx,sy,sz,color){
+        const part=finalSoftShape(root,x,y,z,sx,sy,sz,color);
+        part.setAttribute('material',{color,roughness:.23,metalness:.08,
+            emissive:'#163b22',emissiveIntensity:.13});
+        return part;
+    }
+    glob(0,0,0,1.59,1.38,1.59,'#365e3d');
+    for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        glob(Math.cos(a)*1.08,.12*Math.sin(i*2.1),Math.sin(a)*1.08,
+            .48,.85+.14*Math.sin(i*1.8),.48,i%2?'#436a43':'#2c5338');
+        // Surface bubbles give the lens a viscous, organic texture.
+        glob(Math.cos(a+.23)*1.43,.47*Math.cos(i*2.2),Math.sin(a+.23)*1.43,
+            .15,.21,.15,'#5a8050');
+    }
+    return root;
+}
+function clearFinalLensGoo(){
+    if(finalLensGoo)finalLensGoo.setAttribute('visible',false);
+}
+function resetFinalMonsterPose(){
+    finalMonster.setAttribute('scale',{x:finalMonsterScale,y:finalMonsterScale,z:finalMonsterScale});
+    finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+finalMonsterHeight,z:finalCreatureAnchor.z});
+}
 function setupFinalPanel(){
     finalOverlay=document.createElement('div');
     finalOverlay.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:49;opacity:0;background:#172d28;transition:opacity .35s';
@@ -167,6 +204,7 @@ function setupFinalPanel(){
 
 function relightFinalBeacon(){
     finalBeaconLit=true;
+    clearFinalLensGoo();
     if(finalBeacon){
         finalBeacon.setAttribute('visible',true);
         finalBeacon.setAttribute('light','intensity',20);
@@ -233,6 +271,7 @@ function showFinalPanel(heading, message, options=[]){
 
 function showFinalChoice(){
     finalBossState='choice';
+    clearFinalLensGoo();
     finalMonster.setAttribute('visible',true);
     showFinalPanel('What will you do?',
         '',
@@ -242,6 +281,7 @@ function showFinalChoice(){
 
 function reasonWithFinalMonster(){
     if(finalBossState!=='choice')return;
+    clearFinalLensGoo();
     finalBossState='reason';
     finalMonster.setAttribute('visible',true);
     finalSequenceAt=millis();
@@ -266,12 +306,12 @@ function fightFinalMonster(){
                 // Return facing the wounded monster, before the collapse, so
                 // relighting and the spreading pool happen visibly on screen.
                 finalMonster.setAttribute('visible',true);
-                finalMonster.setAttribute('scale',{x:1,y:1,z:1});
-                finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+2.8,z:finalCreatureAnchor.z});
+                resetFinalMonsterPose();
+                clearFinalLensGoo();
                 faceFinalMonsterTowardOrville();
                 finalGoo.setAttribute('visible',false);
                 moveInsideLighthouse({x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z});
-                aimGuardianTransition({x:-finalCombatOrigin.x,y:0,z:-finalCombatOrigin.z});
+                aimGuardianTransition({x:-finalWindowDirection.x,y:.65,z:-finalWindowDirection.z});
                 afterGuardianReveal(beginFinalFall);
             },
             onLose:retryFinalFight
@@ -303,14 +343,14 @@ function beginFinalFall(){
     // The player remains inside, facing the wounded monster. Reveal the
     // beacon only after the room has faded in; the pool starts small.
     finalMonster.setAttribute('visible',true);
-    finalMonster.setAttribute('scale',{x:1,y:1,z:1});
-    finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+2.8,z:finalCreatureAnchor.z});
+    resetFinalMonsterPose();
+    clearFinalLensGoo();
     faceFinalMonsterTowardOrville();
     finalGoo.setAttribute('visible',false);
     finalGoo.setAttribute('scale',{x:.35,y:.6,z:.35});
     finalFallStart={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
     finalFallCameraPosition={...finalFallStart};
-    finalFallCameraDirection={x:finalCreatureAnchor.x-finalFallStart.x,y:.18,z:finalCreatureAnchor.z-finalFallStart.z};
+    finalFallCameraDirection={x:-finalWindowDirection.x,y:.65,z:-finalWindowDirection.z};
     // Drive the push from an independent clock as well as the normal draw loop.
     // Camera ownership persists until the comic completely covers the scene.
     if(typeof setInterval==='function'){
@@ -363,15 +403,15 @@ function updateFinalFall(elapsed){
         if(elapsed>=300 && !finalBeaconLit)relightFinalBeacon();
         const melt=Math.max(0,Math.min(1,(elapsed-250)/1250));
         const smooth=melt*melt*(3-2*melt);
-        finalMonster.setAttribute('scale',{x:1+.35*smooth,y:1-.94*smooth,z:1+.35*smooth});
-        finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+.20+2.60*(1-smooth),z:finalCreatureAnchor.z});
+        finalMonster.setAttribute('scale',{x:finalMonsterScale*(1+.35*smooth),y:finalMonsterScale*(1-.94*smooth),z:finalMonsterScale*(1+.35*smooth)});
+        finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+.26+(finalMonsterHeight-.26)*(1-smooth),z:finalCreatureAnchor.z});
         finalMonster.setAttribute('visible',melt<1);
         const pooled=elapsed>=480;
         finalGoo.setAttribute('visible',pooled);
         const spread=Math.max(.35,Math.min(3.45,.35+(elapsed-480)/1800*3.1));
         finalGoo.setAttribute('scale',{x:spread,y:.74,z:spread});
         // As the goo nears the player, glance down to show it on the floor.
-        moveFinalFallCamera(finalFallStart,{x:inward.x,y:.16-.50*smooth,z:inward.z});
+        moveFinalFallCamera(finalFallStart,{x:inward.x,y:.65-.99*smooth,z:inward.z});
         return;
     }
     // 2.6–3.65 s: thrown backwards through the opening and over the balcony.
@@ -405,7 +445,8 @@ function updateFinalFall(elapsed){
 
 function finishPeacefulEnding(){
     finalBossState='peaceComic';
-    finalMonster.setAttribute('position',{x:4.6,y:finalRoomY+2.1,z:-2.1});
+    finalMonster.setAttribute('position',{x:4.6,y:finalRoomY+2.15,z:-2.1});
+    finalMonster.setAttribute('scale',{x:finalMonsterScale,y:.8,z:finalMonsterScale});
     relightFinalBeacon();
     startFinalComic('mercy',()=>{
         finalBossState='peacefulEnding';
@@ -530,7 +571,7 @@ function finalPlayerFacingCreature(position){
     return finalPlayerLookingAt(position,finalCreatureAnchor);
 }
 function spotFinalOrville(position){
-    if(finalOrvilleSeen || finalBossState!=='waiting' ||
+    if(finalOrvilleSeen || finalOrvilleOpacity<.12 || finalBossState!=='waiting' ||
         Math.abs(position.y-playerEyeHeight-finalRoomY)>1.3 || npcDialogueActive())return false;
     const dx=finalOrvilleAnchor.x-position.x,dz=finalOrvilleAnchor.z-position.z;
     const distance=Math.hypot(dx,dz);
@@ -547,7 +588,7 @@ function faceFinalMonsterTowardOrville(){
         finalOrvilleAnchor.z-finalCreatureAnchor.z)*180/Math.PI,z:0});
 }
 function canTalkToFinalOrville(position){
-    if(finalBossState!=='waiting' || npcDialogueActive() || !['teddy','scarf','blanket'].every(hasToken))return false;
+    if(finalBossState!=='waiting' || finalOrvilleOpacity<.085 || npcDialogueActive() || !['teddy','scarf','blanket'].every(hasToken))return false;
     const radial=position.x*finalWindowDirection.x+position.z*finalWindowDirection.z;
     return Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && radial>=7.55 && radial<=10.8 &&
         Math.hypot(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)<3.4;
@@ -589,7 +630,7 @@ function updateFinalBoss(position){
             finalOrville.setAttribute('rotation',{x:0,y:Math.atan2(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)*180/Math.PI,z:0});
             if(typeof updateGhostSprite==='function')updateGhostSprite(finalOrvilleSprite,now);
         }
-        updateGhostReveal(finalOrville,finalOrvilleReveal,document.getElementById('VRScene'),now/1000,visible,1.2,.62);
+        finalOrvilleOpacity=updateGhostReveal(finalOrville,finalOrvilleReveal,document.getElementById('VRScene'),now/1000,visible,1.2);
         if(visible && finalBossState==='orvilleDeparting'){
             const fade=Math.max(0,1-(now-finalOrvilleDepartedAt)/finalOrvilleFadeDuration);
             finalOrville.object3D.traverse(mesh=>{
@@ -600,6 +641,10 @@ function updateFinalBoss(position){
     }
     const onLanternFloor=Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && Math.hypot(position.x,position.z)<11;
     if(finalBossState==='waiting'){
+        if(finalLensGoo){
+            const swell=1+Math.sin(now*.0015)*.018;
+            finalLensGoo.setAttribute('scale',{x:swell,y:1/swell,z:swell});
+        }
         spotFinalOrville(position);
         const nearby=canTalkToFinalOrville(position);
         if(finalOrvilleTarget)finalOrvilleTarget.enabled=nearby;
@@ -607,6 +652,8 @@ function updateFinalBoss(position){
     }else if(finalBossState==='orvilleDeparting'){
         if(now-finalOrvilleDepartedAt>=finalOrvilleFadeDuration){
             finalOrville.setAttribute('visible',false);
+            clearFinalLensGoo();
+            resetFinalMonsterPose();
             faceFinalMonsterTowardOrville();
             finalMonster.setAttribute('visible',true);
             finalBossState='creatureWaiting';

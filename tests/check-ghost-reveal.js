@@ -39,11 +39,12 @@ run('updateGhostReveal(root,state,scene,7,false)');
 assert.strictEqual(root.object3D.visible,false);
 assert.strictEqual(run('state.reveal'),0);
 assert.strictEqual(original.opacity,.8);
-// The final NPC keeps a readable silhouette even with zero lantern exposure.
-run('updateGhostReveal(root,state,scene,8,true,1.2,.62)');
-run('updateGhostReveal(root,state,scene,9.3,true,1.2,.62)');
-assert(mesh.material.opacity>.4);
-run('updateGhostReveal(root,state,scene,10,false,1.2,.62)');
+// Orville uses the same reveal as other ghosts: off-lantern silhouettes
+// remain faint, not artificially bright.
+run('updateGhostReveal(root,state,scene,8,true,1.2)');
+run('updateGhostReveal(root,state,scene,9.3,true,1.2)');
+assert(mesh.material.opacity<.05);
+run('updateGhostReveal(root,state,scene,10,false,1.2)');
 assert(!root.object3D.visible);
 console.log('PASS: shared lantern falloff, view cone, smooth reveal and fade, material isolation, off-floor hiding');
 // Actual configured character coordinates remain away from stairs and walls.
