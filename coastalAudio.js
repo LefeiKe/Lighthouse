@@ -46,6 +46,9 @@ function startCoastalAudio(){
     master.gain.value=0;
     master.connect(context.destination);
     const buffer=makeCoastalNoise(context);
+    // Weather gets a separate bus so the rain and wind can disappear at dawn
+    // without silencing the waves.
+    const weather=context.createGain();weather.gain.value=1;weather.connect(master);
 
     function noise(){
         const source=context.createBufferSource();
@@ -65,7 +68,7 @@ function startCoastalAudio(){
     const rainLow=filter('lowpass',6200);
     const rainGain=context.createGain();
     rainGain.gain.value=.24;
-    rain.connect(rainHigh);rainHigh.connect(rainLow);rainLow.connect(rainGain);rainGain.connect(master);
+    rain.connect(rainHigh);rainHigh.connect(rainLow);rainLow.connect(rainGain);rainGain.connect(weather);
     rain.start();
 
     // Lower, rhythmically swelling noise suggests breaking waves and retreating surf.
@@ -83,7 +86,7 @@ function startCoastalAudio(){
     const windLow=filter('lowpass',1050,.55);
     const windGain=context.createGain();
     windGain.gain.value=.035;
-    wind.connect(windHigh);windHigh.connect(windLow);windLow.connect(windGain);windGain.connect(master);
+    wind.connect(windHigh);windHigh.connect(windLow);windLow.connect(windGain);windGain.connect(weather);
     wind.start(0,3.1);
 
     // Different slow modulations keep the weather from feeling like a fixed loop.
@@ -99,7 +102,7 @@ function startCoastalAudio(){
         swell(.068,.015,windGain.gain),swell(.097,.009,windGain.gain),
         swell(.074,115,windLow.frequency)];
 
-    coastalAudio={context,master,rain,ocean,wind,buffer,swells,target:null,nextCreak:null};
+    coastalAudio={context,master,weather,calm:false,rain,ocean,wind,buffer,swells,target:null,nextCreak:null};
     setCoastalVolume(coastalAudioTarget);
 }
 
@@ -159,6 +162,11 @@ function updateCoastalAudio(position,openingVolume=1){
     const target=coastalVolume(playerInside,position,document.hidden)*reveal;
     setCoastalVolume(target);
     if(!coastalAudio || coastalAudio.context.state!=='running')return;
+    const calm=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
+    if(coastalAudio.calm!==calm){
+        coastalAudio.calm=calm;
+        coastalAudio.weather.gain.setTargetAtTime(calm?0:1,coastalAudio.context.currentTime,.45);
+    }
     const presence=coastalDockPresence(position,typeof dock!=='undefined'?dock:null);
     if(!target || reveal<1 || presence<.08){
         coastalAudio.nextCreak=null;

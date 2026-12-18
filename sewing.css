@@ -112,6 +112,12 @@ body.combat-playing #inventoryHUD {opacity:.45}
 .final-action:last-child:not(:first-child):hover {background:#51342d;border-color:#cf9a88}
 
 
+/* The new keeper may keep exploring; only the replay button captures input. */
+#finalPanel.peaceful {background:none;pointer-events:none;padding:12px max(7%,20px) 3vh;text-shadow:0 1px 3px #172029,0 2px 8px #172029,0 0 12px #172029}
+#finalPanel.peaceful #finalHeading {color:#fff5d7;text-shadow:0 2px 5px #172029,0 0 12px #172029}
+#finalPanel.peaceful #finalText {color:#fff9e9}
+#finalPanel.peaceful .final-action {pointer-events:auto}
+
 /* Illustrated comic panels: the same lightweight atlas serves both endings. */
 #finalComic[hidden] {display:none}
 #finalComic {position:fixed;inset:0;z-index:1200;background:#050708;display:grid;place-items:center;overflow:hidden;color:#e8ddc5;font-family:Georgia,serif}

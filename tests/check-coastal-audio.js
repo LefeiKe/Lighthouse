@@ -114,3 +114,11 @@ ctx.document.hidden=true;events.visibilitychange();
 assert.equal(run('stoveAudio.target'),0);
 assert.equal(targets.at(-1)[2],.42);
 console.log('PASS: fire starts only after lighting, smooth proximity and height attenuation, no duplicate audio loops, hidden tab and combat mute');
+
+ctx.finalBossIsPeaceful=()=>true;
+ctx.document.hidden=false;
+run('playerInside=false;updateCoastalAudio({x:-3,y:1.65,z:45})');
+assert(run('coastalAudio.calm'));
+assert.equal(run('coastalAudio.target'),.72);
+assert.equal(targets.at(-1)[0],0);
+console.log('PASS: dawn fades rain and wind without muting the ocean');

@@ -26,3 +26,15 @@ assert.strictEqual(root.children[0].visible,true);
 assert(run('coastalLanternFlicker(0,0,()=>0)>.65'));
 assert(Math.abs(run('coastalLanternFlicker(0,1,()=>.5)')-1)<1e-9);
 console.log('PASS: dark fog, lightweight wisps, indoor fade, outdoor return, gentle lightning and lantern flicker');
+
+// Dawn restores the original sky and stays clear even when walking outside.
+const sky={material:{color:{set(value){this.value=value}}}};
+ctx.document.getElementById=id=>id==='gameSky'?{getObject3D:()=>sky}:{object3D:root};
+ctx.finalBossIsPeaceful=()=>true;
+run('updateCoastalAtmosphere({x:0,y:1.65,z:37},7)');
+assert.equal(sky.material.color.value,0xffffff);
+assert.equal(root.fog,null);assert.equal(root.children[0].visible,false);
+assert.equal(run('coastalAtmosphere.lightning'),0);
+run('updateCoastalAtmosphere({x:0,y:1.65,z:37},10)');
+assert.equal(root.fog,null);
+console.log('PASS: peaceful dawn untints original sky and permanently removes storm fog, wisps and lightning');

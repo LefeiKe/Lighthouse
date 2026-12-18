@@ -186,19 +186,26 @@ function draw() {
     }
     position = updateTowerMotion(position);
     updateCoastalAudio(position);
-    position = updateOpeningStory(position);
-    if(boatArrival?.docked && boatDeck && onBoatDeck(position.x,position.z) &&
-        Math.abs(position.y-playerEyeHeight-boatDeck.y)<0.7){
-        document.getElementById('storyPrompt').textContent='Walk across the plank to the dock.';
+    if(!finalBossIsPeaceful()){
+        position = updateOpeningStory(position);
+        if(boatArrival?.docked && boatDeck && onBoatDeck(position.x,position.z) &&
+            Math.abs(position.y-playerEyeHeight-boatDeck.y)<0.7){
+            document.getElementById('storyPrompt').textContent='Walk across the plank to the dock.';
+        }
+        updateGhosts(position);
+        const guardianPrompt=document.getElementById('storyPrompt').textContent;
+        if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
+        if(!combatActive())updateFriendlyGhostVisuals(position);
+        if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
+        if(guardianPrompt.startsWith('The vengeful ghost blocks your way.'))document.getElementById('storyPrompt').textContent=guardianPrompt;
+        updateWatchroomThoughts(position);
+        renderStoryInstruction();
+    }else{
+        // Free exploration after the story: no repeat encounters or prompts.
+        document.getElementById('storyPrompt').textContent='';
+        document.getElementById('storyMessage').hidden=true;
+        updateFriendlyGhostVisuals(position);
     }
-    updateGhosts(position);
-    const guardianPrompt=document.getElementById('storyPrompt').textContent;
-    if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
-    if(!combatActive())updateFriendlyGhostVisuals(position);
-    if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
-    if(guardianPrompt.startsWith('The vengeful ghost blocks your way.'))document.getElementById('storyPrompt').textContent=guardianPrompt;
-    updateWatchroomThoughts(position);
-    renderStoryInstruction();
     updateFinalBoss(position);
     updateCombat(position);
     // An encounter may relocate the player during this frame.
@@ -277,6 +284,15 @@ function updateLighting(position) {
     let indoors = radius < wallRadius && position.y < 48;
     interiorLight = lerp(interiorLight, indoors ? 1 : 0, 0.06);
     const lightning=updateCoastalAtmosphere(position,t);
+    if(finalBossIsPeaceful()){
+        const ambient=document.querySelector('#ambientLight'),sun=document.querySelector('#moonLight');
+        ambient.setAttribute('light','color','#d5e1ef');
+        ambient.setAttribute('light','intensity',lerp(.8,.48,interiorLight));
+        sun.setAttribute('light','color','#ffddac');
+        sun.setAttribute('light','intensity',lerp(1.45,.65,interiorLight));
+        lanternGlow.setAttribute('light','intensity',lerp(.0,1.6,interiorLight));
+        return;
+    }
     lanternGlow.setAttribute('light','intensity',lanternIntensity*coastalLanternFlicker(t,1-coastalAtmosphere.strength,noise));
     lanternGlow.setAttribute('light', 'distance', lerp(outdoorLanternRange, lanternRange, interiorLight));
     // A little exterior moonlight becomes visible when standing at a watchroom

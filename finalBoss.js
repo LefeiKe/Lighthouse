@@ -212,6 +212,7 @@ function updateFinalComic(now=millis()){
 
 function showFinalPanel(heading, message, options=[]){
     finalPanel.hidden=false;
+    finalPanel.classList.toggle('peaceful',finalBossIsPeaceful());
     finalHeading.textContent=heading;
     finalText.textContent=message;
     finalActions.replaceChildren();
@@ -224,7 +225,7 @@ function showFinalPanel(heading, message, options=[]){
         btn.addEventListener('click',event=>{event.stopPropagation();action();});
         finalActions.appendChild(btn);
     }
-    if(document.pointerLockElement && document.exitPointerLock)document.exitPointerLock();
+    if(!finalBossIsPeaceful() && document.pointerLockElement && document.exitPointerLock)document.exitPointerLock();
     if(typeof movementKeys!=='undefined')movementKeys.clear();
     document.getElementById('storyMessage').hidden=true;
 }
@@ -369,6 +370,14 @@ function finishPeacefulEnding(){
     relightFinalBeacon();
     startFinalComic('mercy',()=>{
         finalBossState='peacefulEnding';
+        finalFallCameraPosition=null;finalFallCameraDirection=null;
+        finalOverlay.style.opacity='0';
+        document.getElementById('arrivalCover').hidden=true;
+        document.getElementById('storyPrompt').textContent='';
+        document.getElementById('storyMessage').hidden=true;
+        document.getElementById('inventoryHUD').hidden=true;
+        // Restore the scene immediately before the comic is dismissed.
+        if(typeof updateLighting==='function')updateLighting(world.getUserPosition());
         showFinalPanel('The new keeper','With its eyes shielded and its body wrapped in the blanket, the creature sleeps, holding the teddy bear. You relight the lighthouse and take Orville’s place. The sea is calm at last.',
             [['Play again',()=>window.location.reload()]]);
     });
@@ -443,8 +452,9 @@ function finalBossCinematicActive(){
 }
 
 function finalBossLocksMovement(){
-    return !['waiting','creatureDialogue','fight'].includes(finalBossState);
+    return !['waiting','creatureDialogue','fight','peacefulEnding'].includes(finalBossState);
 }
+function finalBossIsPeaceful(){return finalBossState==='peacefulEnding';}
 function finalBossHasEnded(){
     return finalBossState==='peacefulEnding'||finalBossState==='ghostEnding';
 }

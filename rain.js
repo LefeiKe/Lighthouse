@@ -54,7 +54,7 @@ function setupRain(){
 function updateRain(position){
     if(!coastalRain)return;
     const rain=coastalRain;
-    const outdoor=rainOutdoors(position,playerInside);
+    const outdoor=rainOutdoors(position,playerInside) && !(typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful());
     rain.mesh.visible=outdoor;
     if(!outdoor){rain.last=null;return;}
     const floor=position.y-playerEyeHeight-.10;

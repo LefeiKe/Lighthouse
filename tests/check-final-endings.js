@@ -66,6 +66,12 @@ assert.equal(run('finalComicArt.style.backgroundPosition'),'100% 100%');
 clock=start+7400+7600;run('updateFinalBoss({})');
 assert(run('finalBossState==="peacefulEnding" && finalComic.hidden && finalBeaconLit'));
 assert.equal(run('shown.at(-1)[0]'),'The new keeper');
+assert(run('finalBossIsPeaceful() && !finalBossLocksMovement() && !finalBossCinematicActive() && finalFallCameraPosition===null'));
+assert.equal(run('finalOverlay.style.opacity'),'0');
+assert(els.inventoryHUD.hidden);
+assert(fs.readFileSync('sewing.css','utf8').includes('#finalPanel.peaceful {background:none;pointer-events:none'));
+assert(run('finalBossHasEnded()'));run('finalBossState="ghostEnding"');
+assert(run('!finalBossIsPeaceful() && finalBossLocksMovement() && finalBossCinematicActive()'));
 console.log('PASS: restored beacon in both paths, scripted push beyond balcony and fall, four revenge panels, two mercy panels, ghost return and peaceful epilogue');
 
 // The fallback still opens and progresses the comic if the 3D draw loop stops.

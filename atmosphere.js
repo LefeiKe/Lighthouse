@@ -58,6 +58,14 @@ function setupCoastalAtmosphere(){
 function updateCoastalAtmosphere(position,time=millis()/1000){
     if(!coastalAtmosphere)return 0;
     const state=coastalAtmosphere;
+    if(typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful()){
+        state.strength=0;state.lightning=0;state.flashAt=null;state.last=time;
+        state.root.fog=null;state.group.visible=false;
+        const sky=document.getElementById('gameSky')?.getObject3D?.('mesh');
+        // The original sky is a sunrise photograph. Remove the night tint.
+        if(sky?.material?.color)sky.material.color.set(0xffffff);
+        return 0;
+    }
     const outdoors=!playerInside && position.y<7;
     const dt=state.last===null?.016:Math.max(0,Math.min(.1,time-state.last));
     state.last=time;
