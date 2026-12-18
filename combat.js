@@ -51,10 +51,48 @@ function combatMesh(geometry, color, opacity=1) {
     }));
 }
 
+// Build from the lantern-room anatomy rather than the old unrelated arena
+// placeholder. Fit its head to the established combat target; the enemy root
+// still owns the same position, hitboxes, movement and projectile origins.
+function buildArenaCreature(enemy){
+    const T=AFRAME.THREE;
+    const visual=new T.Group();
+    visual.scale.set(1.6/1.65,1.45/1.65,1.6/1.65);
+    enemy.add(visual);
+    function shape(parent,x,y,z,sx,sy,sz,color){
+        const mesh=new T.Mesh(new T.SphereGeometry(1,16,12),new T.MeshStandardMaterial({color,roughness:.65}));
+        mesh.position.set(x,y,z);
+        mesh.scale.set(sx,sy,sz);
+        parent.add(mesh);
+        return mesh;
+    }
+    for(const part of [...finalCreatureHeadParts,...finalCreatureEyeParts])shape(visual,...part);
+    enemy.userData.tentacles=[];
+    for(let i=0;i<8;i++){
+        const limb=new T.Group();
+        const points=finalTentaclePoints(i,true);
+        const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p.x,p.y,p.z)));
+        const tube=new T.TubeGeometry(curve,20,finalTentacleAwakeRadius,7,false);
+        limb.add(new T.Mesh(tube,new T.MeshStandardMaterial({color:finalTentacleColor(i),roughness:.65})));
+        const tip=points.at(-1);
+        shape(limb,tip.x,tip.y,tip.z,finalTentacleAwakeTip,finalTentacleAwakeTip,finalTentacleAwakeTip,finalCreatureSkin);
+        visual.add(limb);
+        enemy.userData.tentacles.push(limb);
+    }
+    // Dedicated soft lighting allows the standard materials to remain visible
+    // in the black arena, without illuminating its unlit background.
+    enemy.add(new T.AmbientLight('#c4d4d3',.75));
+    const key=new T.PointLight('#e4d4b4',16,9,2);
+    key.position.set(-1.7,2.8,3.5);
+    enemy.add(key);
+}
+
 function buildCombatEnemy(battle,index=0) {
     const T = AFRAME.THREE;
     const enemy = new T.Group();
-    if (!battle.boss && typeof ghostSheet !== 'undefined' && ghostSheet && ghostSheet.image) {
+    if (battle.boss) {
+        buildArenaCreature(enemy);
+    } else if (typeof ghostSheet !== 'undefined' && ghostSheet && ghostSheet.image) {
         // Reuse Margot's existing spritesheet; animate a different row per ghost.
         const texture=ghostSheet.clone();
         texture.repeat.set(.25,.25);
@@ -66,21 +104,21 @@ function buildCombatEnemy(battle,index=0) {
         enemy.add(mesh);
         enemy.userData.spriteTexture=texture;
     } else {
-        // Primitive-backed monster: ocean-dark torso, luminous eyes and swaying tentacles.
-        const head = combatMesh(new T.SphereGeometry(1,24,16), battle.boss?'#446d64':'#657a72', .95);
-        head.scale.set(battle.boss?1.6:.78, battle.boss?1.45:1.08, battle.boss?.95:.65);
+        // Primitive fallback for a guardian with an unavailable sprite.
+        const head = combatMesh(new T.SphereGeometry(1,24,16), '#657a72', .95);
+        head.scale.set(.78,1.08,.65);
         enemy.add(head);
         for (const side of [-1,1]) {
             const eye=combatMesh(new T.SphereGeometry(.105,12,8), '#ffe1a1');
-            eye.position.set(side*(battle.boss?.55:.36),.18,battle.boss?.92:.61);
+            eye.position.set(side*.36,.18,.61);
             enemy.add(eye);
         }
         enemy.userData.tentacles=[];
-        for (let i=0; i<(battle.boss?7:4); i++) {
+        for (let i=0; i<4; i++) {
             const limb=new T.Group();
-            limb.position.set((i-((battle.boss?7:4)-1)/2)*.28,-.6,0);
+            limb.position.set((i-(4-1)/2)*.28,-.6,0);
             for(let j=0;j<7;j++){
-                const segment=combatMesh(new T.SphereGeometry(.17-j*.015,8,6),battle.boss?'#344e3b':'#708b79',.86);
+                const segment=combatMesh(new T.SphereGeometry(.17-j*.015,8,6),'#708b79',.86);
                 segment.position.set(Math.sin(j*.54+i)*j*.10,-j*.13,Math.sin(j*.5)*.12);
                 limb.add(segment);
             }
@@ -202,7 +240,7 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     document.getElementById('storyMessage').hidden=true;
     combatHUD.style.display='block';
     document.getElementById('combatInstructions').textContent=boss?
-        'WASD to dodge · Left mouse button to fire · Aim for the creature':
+        'WASD to dodge · Left mouse button to fire · Aim for the creature’s body':
         'WASD to dodge · Left mouse button to intercept sea goo';
     if(arena){
         syncTeleportCameraPosition({x:origin.x,y:eyeY,z:origin.z},scene);
@@ -366,7 +404,12 @@ function updateCombat(position) {
         enemy.position.y=battle.eyeY+Math.sin(time*1.6+index)*.13;
         enemy.rotation.y=Math.atan2(position.x-enemy.position.x,position.z-enemy.position.z);
         const {tentacles,spriteTexture}=enemy.userData;
-        if(tentacles)tentacles.forEach((limb,i)=>limb.rotation.z=Math.sin(time*2+i)*.21);
+        if(tentacles)tentacles.forEach((limb,i)=>{
+            if(battle.boss){
+                limb.rotation.y=Math.sin(time*1.4+i)*.08;
+                limb.rotation.z=Math.sin(time*1.6+i)*.045;
+            }else limb.rotation.z=Math.sin(time*2+i)*.21;
+        });
         if(spriteTexture)spriteTexture.offset.x=(Math.floor(time*5+index)%4)*.25;
         enemy.scale.setScalar(time<battle.enemyHitUntil?0.91:1);
     });

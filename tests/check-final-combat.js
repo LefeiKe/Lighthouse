@@ -92,3 +92,32 @@ assert(run('combatOptions.boss && combatOptions.arena && locations[0].y===1001.6
 run('combatOptions.onWin()');
 assert(run('locations[1].y===42.15 && afterReveal===beginFinalFall && !finalBeaconLit'));
 console.log('PASS: real swept harpoon damage, 100 HP/20 hits, misses, cooldown, triple volley pacing, enlarged bounds and return before ending');
+
+// The arena uses the tower's actual creature anatomy, without growing the
+// gameplay target, changing the spawn point or modifying the arena bounds.
+V.prototype.set=function(x,y,z){Object.assign(this,{x,y,z});return this};
+class Group{
+    constructor(){this.children=[];this.position=new V();this.scale=new V();this.rotation={};this.userData={}}
+    add(...children){this.children.push(...children)}
+    traverse(fn){fn(this);for(const child of this.children)child.traverse(fn)}
+}
+class Mesh extends Group{constructor(geometry,material){super();Object.assign(this,{geometry,material})}}
+class Geometry{constructor(...args){this.args=args}}
+class Material{constructor(options){Object.assign(this,options)}}
+class Light extends Group{}
+Object.assign(ctx.AFRAME.THREE,{Group,Mesh,SphereGeometry:Geometry,TubeGeometry:Geometry,
+    CatmullRomCurve3:Geometry,MeshStandardMaterial:Material,AmbientLight:Light,PointLight:Light});
+run(`
+    let visualBattle={boss:true,arena:true,enemyCount:1,origin:{x:0,y:1000,z:0},
+        forward:{x:0,z:-1},right:{x:1,z:0},eyeY:1001.65,group:new AFRAME.THREE.Group()};
+    let visualEnemy=buildCombatEnemy(visualBattle),visualModel=visualEnemy.children[0];
+`);
+assert(run('visualEnemy.position.z===-7.6 && visualEnemy.position.y===1001.65'));
+assert(run('visualModel.children.length===14 && visualEnemy.userData.tentacles.length===8'));
+assert(run('visualModel.children[0].material.color===finalCreatureSkin && visualModel.children[0].scale.x===1.65'));
+assert(run('Math.abs(visualModel.children[0].scale.x*visualModel.scale.x-1.6)<1e-8'));
+assert(run('visualEnemy.userData.tentacles.every((limb,i)=>limb.children[0].geometry.args[2]===finalTentacleAwakeRadius && limb.children[0].material.color===finalTentacleColor(i))'));
+assert(run('visualEnemy.userData.tentacles.every((limb,i)=>Math.abs(limb.children[1].position.x-finalTentaclePoints(i,true).at(-1).x)<1e-8)'));
+assert(run('combatBossHit(new AFRAME.THREE.Vector3(0,1001.65,-6),new AFRAME.THREE.Vector3(0,1001.65,-8),visualEnemy)'));
+assert(run('!combatBossHit(new AFRAME.THREE.Vector3(2.5,1001.65,-6),new AFRAME.THREE.Vector3(2.5,1001.65,-8),visualEnemy)'));
+console.log('PASS: shared lantern-room creature anatomy and eight thick curled arms, fixed combat spawn and unchanged body hitbox');

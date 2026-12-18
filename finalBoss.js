@@ -15,6 +15,20 @@ const finalMonsterScale=2.05,finalMonsterVerticalScale=1.55,finalMonsterHeight=4
 const finalSleepingScale=1.5,finalSleepingVerticalScale=.8;
 const finalSleepingPosition={x:4.6,y:finalRoomY+2.15,z:-2.1};
 const finalTentacles=[];
+// Shared anatomy, used by both the tower creature and its arena counterpart.
+// Coordinates describe the unscaled model, independent of combat hitboxes.
+const finalCreatureSkin='#365550';
+const finalCreatureHeadParts=[
+    [0,0,0,1.65,1.65,1.35,finalCreatureSkin],
+    [0,-.7,.85,1.15,.57,.75,'#51726a']
+];
+const finalCreatureEyeParts=[-1,1].flatMap(side=>[
+    [side*.58,.25,1.18,.37,.28,.21,'#d3d0a5'],
+    [side*.58,.25,1.36,.10,.22,.06,'#142526']
+]);
+const finalTentacleAwakeRadius=.29,finalTentacleAwakeTip=.30;
+function finalTentacleColor(i){return i%2?'#3d645d':'#45665c';}
+
 let finalLensGoo=null;
 let finalOrvilleDepartedAt=0,finalCreatureReadyAt=0;
 const finalOrvilleFadeDuration=1250;
@@ -58,30 +72,23 @@ function setupFinalBoss() {
         position:{x:finalCreatureAnchor.x,y:finalRoomY+finalMonsterHeight,z:finalCreatureAnchor.z},
         scale:{x:finalMonsterScale,y:finalMonsterVerticalScale,z:finalMonsterScale},visible:false
     });
-    const skin = '#365550';
     const T = AFRAME.THREE;
-    finalSoftShape(finalMonster,0,0,0,1.65,1.65,1.35,skin);
-    finalSoftShape(finalMonster,0,-0.7,0.85,1.15,0.57,0.75,'#51726a');
-
-    for(let side of [-1,1]){
-        const eye = finalSoftShape(finalMonster,side*0.58,0.25,1.18,0.37,0.28,0.21,'#d3d0a5');
-        const pupil = finalSoftShape(finalMonster,side*0.58,0.25,1.36,0.10,0.22,0.06,'#142526');
-        finalEyes.push(eye,pupil);
-    }
+    for(const part of finalCreatureHeadParts)finalSoftShape(finalMonster,...part);
+    for(const part of finalCreatureEyeParts)finalEyes.push(finalSoftShape(finalMonster,...part));
     // Eight thicker arms curl outward almost to the lantern-room windows.
     // Morph back to the original tubes as the creature settles into sleep.
     for(let i=0;i<8;i++){
         const sleeping=finalTentaclePoints(i,false),awake=finalTentaclePoints(i,true);
         const curve=points=>new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p.x,p.y,p.z)));
         const tube=new T.TubeGeometry(curve(sleeping),20,.19,7,false);
-        const expanded=new T.TubeGeometry(curve(awake),20,.29,7,false);
+        const expanded=new T.TubeGeometry(curve(awake),20,finalTentacleAwakeRadius,7,false);
         tube.morphAttributes.position=[expanded.attributes.position];
         tube.morphAttributes.normal=[expanded.attributes.normal];
         const holder=finalShape(finalMonster,'a-entity',{});
-        const mesh=new T.Mesh(tube,new T.MeshStandardMaterial({color:i%2?0x3d645d:0x45665c,roughness:.65}));
+        const mesh=new T.Mesh(tube,new T.MeshStandardMaterial({color:finalTentacleColor(i),roughness:.65}));
         holder.setObject3D('mesh',mesh);
         const awakeTip=awake.at(-1),sleepingTip=sleeping.at(-1);
-        const tip=finalSoftShape(finalMonster,awakeTip.x,awakeTip.y,awakeTip.z,.30,.30,.30,skin);
+        const tip=finalSoftShape(finalMonster,awakeTip.x,awakeTip.y,awakeTip.z,finalTentacleAwakeTip,finalTentacleAwakeTip,finalTentacleAwakeTip,finalCreatureSkin);
         finalTentacles.push({mesh,tip,awakeTip,sleepingTip});
         // Include the expanded geometry when evaluating visibility.
         mesh.frustumCulled=false;
