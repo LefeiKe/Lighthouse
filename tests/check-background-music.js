@@ -12,7 +12,7 @@ class MockAudio{
 }
 const context=vm.createContext({Audio:MockAudio,performance:{now:()=>now},document:{hidden:false},
     openingStartedAt:0,openingCinematicComplete:false,boatArrival:{docked:false},
-    finalBossState:'waiting',finalOrvilleSeen:false,world:null});
+    finalBossState:'waiting',finalOrvilleSeen:false,world:null,combatBattle:null});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../backgroundMusic.js'),'utf8'),context);
 const run=code=>vm.runInContext(code,context);
 async function tick(count){
@@ -58,5 +58,13 @@ async function tick(count){
     assert.equal(media[3].volume,.30);
     assert.equal(run("chooseBackgroundMusic('waiting',false,true)"),'piano');
     assert.equal(run("chooseBackgroundMusic('retry',false,false)"),null);
+    run("finalBossState='waiting';combatBattle={arena:true,boss:false}");
+    await tick(65);
+    assert.match(media[4].file,/buccaneer/);
+    assert.equal(media[4].volume,.19);
+    run('combatBattle=null');
+    await tick(50);
+    assert.equal(media[4].paused,true);
+    assert.equal(run("chooseBackgroundMusic('fight',false,false,true)"),'battle');
     console.log('Background music scene selection, fades, and tab visibility passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
