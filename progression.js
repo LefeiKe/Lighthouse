@@ -228,10 +228,10 @@ function beginGuardianCombat(level,returnPosition){
 function setupProgression() {
     const scene=document.getElementById('VRScene');
     for (const [floor,clue] of [
-        [0,'A trail of sticky sea goo. Something from the ocean climbed these stairs.'],
-        [8,'The same slime is smeared across the stone. It leads upward.'],
-        [16,'Deep scratches curve like the marks of long tentacles.'],
-        [24,'An old note: The light has never gone dark, not even on the stormiest nights.']
+        [0,'A trail of viscous sea goo. Someone...or something...has climbed these stairs.'],
+        [8,'The same slime is smeared across the stone.'],
+        [16,'Deep scratches curve along the surface.'],
+        [24,'An old note: Never once has the light dimmed, not in the stormiest of winds.']
     ]) {
         const radius=towerFloorRadius(floor)-0.32;
         const wall=storyPart(scene,'a-entity',{position:{x:radius,y:floor+1.7,z:0}});
