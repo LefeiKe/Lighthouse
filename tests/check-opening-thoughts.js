@@ -2,6 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 function setup(){
     const ids={};
     const element=id=>ids[id]??={hidden:true,textContent:'',open:false,style:{},attrs:{},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k];if(k==='hidden')this.hidden=false}};
+    element('VRScene').canvas={style:{}};
     const ctx=vm.createContext({document:{getElementById:element},now:0,millis:()=>ctx.now});
     vm.runInContext(fs.readFileSync('sketch.js','utf8'),ctx);
     vm.runInContext(fs.readFileSync('opening.js','utf8'),ctx);
@@ -40,22 +41,28 @@ assert.equal(t.run('boatArrival.started'),12900);
 assert.equal(t.run('openingSoundAmount()'),0);
 assert(!t.run('boatArrival.docked'));
 assert(!t.ids.arrivalEyeMask.hidden);
+const focus=()=>parseFloat(t.ids.VRScene.canvas.style.filter.slice(5));
+assert.equal(focus(),18);
 assert(!t.ids.arrivalEyePath.attrs.d.includes(' C '));
 assert.equal(t.ids.arrivalCover.style.background,'transparent');
 t.ctx.now=13750;t.run('updateOpeningCinematic()'); // tentative opening
 assert(t.ids.arrivalEyePath.attrs.d.includes(' C '));
 assert(Math.abs(t.run('openingEyeAmount(850)')-.42)<1e-9);
+const earlyBlur=focus();assert(earlyBlur>14 && earlyBlur<18);
 assert(t.run('openingSoundAmount()')>0 && t.run('openingSoundAmount()')<.2);
 t.ctx.now=14900;t.run('updateOpeningCinematic()'); // first partial blink
 assert(Math.abs(t.run('openingEyeAmount(2000)')-.18)<1e-9);
+assert(focus()<earlyBlur);
 t.ctx.now=15950;t.run('updateOpeningCinematic()');
 assert(Math.abs(t.run('openingEyeAmount(3050)')-.89)<1e-9);
 t.ctx.now=16350;t.run('updateOpeningCinematic()'); // full second blink
 assert(!t.ids.arrivalEyePath.attrs.d.includes(' C '));
 t.ctx.now=16880;t.run('updateOpeningCinematic()');
 assert(t.ids.arrivalEyePath.attrs.d.includes(' C '));
+assert(focus()>0 && focus()<2);
 t.ctx.now=17550;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalCover.hidden);
+assert.equal(t.ids.VRScene.canvas.style.filter,'');
 assert(t.run('openingCinematicComplete'));
 assert.equal(t.run('openingSoundAmount()'),1);
 assert(t.run('openingSoundAmount(14000)')===1);

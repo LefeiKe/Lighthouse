@@ -2,6 +2,8 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 let clock=0,watchdog=null,nextTimer=0;const timers=new Map();
 const els={};const element=id=>els[id]??={hidden:true,style:{},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}};
 const ctx=vm.createContext({lanternBrokenBay:6,Math,setTimeout:fn=>{watchdog=fn;return 1},clearTimeout:()=>{watchdog=null},setInterval:fn=>{timers.set(++nextTimer,fn);return nextTimer},clearInterval:id=>timers.delete(id),playerEyeHeight:1.65,millis:()=>clock,document:{pointerLockElement:null,getElementById:element}});
+element('VRScene').canvas={style:{}};
+vm.runInContext(fs.readFileSync('opening.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync('finalBoss.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 run(`
@@ -19,8 +21,7 @@ run(`
     const faceTeleportDirection=d=>direction=d;
     const corpseSite={x:8,z:-17},groundHeight=()=>-.05;
     let playerInside=true;
-    const openingFadeMs=4650,openingEyeAmount=t=>Math.max(0,Math.min(1,t/4650)),openingEyePath=t=>"eye "+t;
-    let storyPart=(parent,type,attrs)=>({attrs,setAttribute(k,v){this.attrs[k]=v}});
+    storyPart=(parent,type,attrs)=>({attrs,setAttribute(k,v){this.attrs[k]=v}});
     const attachGhostSprite=(root,kind,withScarf)=>({kind,withScarf});
     const updateGhostSprite=()=>{};
     const moveInsideLighthouse=p=>world.setUserPosition(p.x,p.y,p.z);
@@ -53,13 +54,16 @@ for(const [i,position] of [[1,'100% 0%'],[2,'0% 50%'],[3,'100% 50%']]){
 clock=fallDuration+4*3800;run('updateFinalBoss({})');
 assert(run('finalBossState==="ghostWake" && finalComic.hidden && finalBeaconLit && finalPanel.hidden && !playerInside'));
 assert(!els.arrivalCover.hidden);
+assert.equal(els.VRScene.canvas.style.filter,'blur(18.00px)');
 assert(run('finalReunion.length===4 && finalReunion.every(g=>!g.sprite.withScarf) && !lantern.attrs.visible[0] && finalBossGhostReunion()'));
 assert(run('finalReunion.map(g=>g.kind).join(",")==="child,hannah,orville,seal"'));
 assert(run('Math.abs(coordinates.at(-1).y-1.6)<1e-8 && coordinates.at(-1).z<-20'));
 clock+=2500;run('updateFinalBoss({})');assert(!els.arrivalCover.hidden);
+assert(parseFloat(els.VRScene.canvas.style.filter.slice(5))<10);
 clock+=2150;run('updateFinalBoss({})');
 assert(run('finalBossState==="ghostEnding" && shown.at(-1)[0]==="A keeper’s ghost"'));
 assert(els.arrivalCover.hidden);
+assert.equal(els.VRScene.canvas.style.filter,'');
 assert.equal(watchdog,null);assert.equal(timers.size,0);
 assert(run('!finalOrville.attrs.visible[0] && !finalGoo.attrs.visible[0]'));
 run('finalBossState="choice";finalBeaconLit=false;reasonWithFinalMonster()');

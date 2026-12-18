@@ -501,6 +501,7 @@ function finishGhostEnding(){
     document.getElementById('arrivalText').hidden=true;
     document.getElementById('arrivalEyeMask').removeAttribute('hidden');
     document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(0));
+    updateWakingFocus(0);
     const x=corpseSite.x,z=corpseSite.z-6.4;
     const position={x,y:groundHeight(x,z)+playerEyeHeight,z};
     playerInside=false;
@@ -519,6 +520,7 @@ function updateFinalGhostWake(now){
     const elapsed=Math.max(0,now-finalWakeAt);
     updateFinalReunion(now);
     document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(openingEyeAmount(elapsed)));
+    updateWakingFocus(elapsed);
     if(elapsed<openingFadeMs)return;
     if(finalWakeTimer!==null){clearInterval(finalWakeTimer);finalWakeTimer=null;}
     document.getElementById('arrivalCover').hidden=true;

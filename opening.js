@@ -97,6 +97,16 @@ function openingEyeAmount(elapsed){
     return 1;
 }
 
+// Focus recovers across the whole waking sequence, independently of the eyelids.
+// Blur only the rendered 3D view (including the held lantern), not the mask or text.
+function updateWakingFocus(elapsed){
+    const canvas=document.getElementById('VRScene')?.canvas;
+    if(!canvas)return;
+    const t=Math.max(0,Math.min(1,elapsed/openingFadeMs));
+    const blur=18*(1-t*t*(3-2*t));
+    canvas.style.filter=t>=1?'':'blur('+blur.toFixed(2)+'px)';
+}
+
 // Weather fades in once the eyes begin to open, without dipping on each blink.
 function openingSoundAmount(now=millis()){
     if(openingCinematicComplete)return 1;
@@ -149,6 +159,7 @@ function updateOpeningCinematic(now=millis()){
     }
     const elapsedReveal=now-openingFadeAt;
     const eye=openingEyeAmount(elapsedReveal);
+    updateWakingFocus(elapsedReveal);
     const mask=document.getElementById('arrivalEyeMask');
     document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(eye));
     mask.removeAttribute('hidden');
