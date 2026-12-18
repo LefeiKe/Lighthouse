@@ -505,6 +505,12 @@ function updateFinalFall(elapsed){
     finalMonster.setAttribute('visible',false);
     finalGoo.setAttribute('visible',true);
     if(flight<finalPushDuration){
+        // The last roar belongs to the impact, not the earlier collapse.
+        // Both the render loop and the cinematic timer may reach this frame.
+        if(finalSequenceStep===0){
+            finalSequenceStep=1;
+            if(typeof playFinalCreatureGrowl==='function')playFinalCreatureGrowl();
+        }
         const t=Math.max(0,Math.min(1,flight/finalPushDuration)),e=t*t;
         finalGoo.setAttribute('scale',{x:3.45+t*3,y:.74+.5*Math.sin(t*Math.PI),z:3.45+t*3});
         moveFinalFallCamera({
