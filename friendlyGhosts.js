@@ -72,36 +72,10 @@ function friendlyCharacter(scene, level, floor, name, token, x, z) {
                 {width: 0.43, height: 0.06, depth: 0.27}, '#526b73', 0.82);
             ghost.scarfModel=friendlyShape(body, 'a-torus', 0, headY - 0.35, 0,
                 {radius: 0.21, radiusTubular: 0.08, rotation: '90 0 0'}, '#ba9473', 0.85);
-        } else {
-            // Use Margot's child sprite if the original sheet is available in the scene.
-            const image = document.getElementById('boyGhostSheet');
-            const useSprite = () => {
-                if (!image || !image.naturalWidth || !image.naturalHeight || ghost.sprite) return;
-                const T = AFRAME.THREE;
-                const texture = new T.Texture(image);
-                texture.magFilter = texture.minFilter = T.NearestFilter;
-                texture.generateMipmaps = false;
-                texture.colorSpace = T.SRGBColorSpace;
-                // Original 180 × 180 image: four columns, three rows; each frame is 45 × 60.
-                texture.repeat.set(0.25, 1/3);
-                texture.offset.set(0, 2/3);
-                texture.needsUpdate = true;
-                const material = new T.MeshBasicMaterial({
-                    map: texture, transparent: true, opacity: 0.9,
-                    side: T.DoubleSide, depthWrite: false, alphaTest: 0.01
-                });
-                const mesh = new T.Mesh(new T.PlaneGeometry(1.32, 1.75), material);
-                mesh.position.y = 0.89;
-                ghost.root.setObject3D('friendlySprite', mesh);
-                ghost.sprite = texture;
-                body.setAttribute('visible', false);
-            };
-            if (image) {
-                if (image.complete) useSprite();
-                else image.addEventListener('load', useSprite, {once:true});
-            }
         }
     }
+    const spriteKind=token==='teddy'?'child':token==='scarf'?'hannah':'seal';
+    ghost.sprite=attachGhostSprite(ghost.root,spriteKind,token==='scarf',body);
     ghost.target = friendlyTarget(ghost.root, () => friendlyTalk(ghost),
         'Speak to ' + name, 4);
     friendlyGhosts.push(ghost);
@@ -328,6 +302,7 @@ function friendlyBellAnswer(ghost, i) {
 
 function removeKeeperScarf(ghost){
     if(ghost.scarfModel)ghost.scarfModel.setAttribute('visible',false);
+    if(ghost.sprite){ghost.sprite.withScarf=false;updateGhostSprite(ghost.sprite,millis());}
 }
 
 function friendlyTalk(ghost) {
@@ -343,7 +318,7 @@ function friendlyTalk(ghost) {
             // The gift happens after the keeper has actually finished offering it.
             showNPCDialogue(friendlyFarewells.scarf,()=>{
                 if(ghost.stage!=='return')return;
-                const source=ghost.scarfModel?inventoryWorldSource(ghost.scarfModel):inventoryWorldSource(ghost.root,1);
+                const source=ghost.sprite?.texture?inventoryWorldSource(ghost.root,1.55):ghost.scarfModel?inventoryWorldSource(ghost.scarfModel):inventoryWorldSource(ghost.root,1);
                 ghost.stage='done';
                 removeKeeperScarf(ghost);
                 grantToken('scarf',friendlyCheckpoint(ghost),source);
@@ -456,9 +431,9 @@ function updateFriendlyGhostVisuals(position){
         if(onFloor && ghost.bells)updateBellMotion(ghost,time);
         ghost.root.object3D.rotation.y=Math.atan2(position.x-ghost.x,position.z-ghost.z);
         ghost.root.object3D.position.y=ghost.floor+.14+Math.sin(time*.002+ghost.level)*.07;
-        if(ghost.sprite)ghost.sprite.offset.x=Math.floor(time/200)%4*.25;
+        updateGhostSprite(ghost.sprite,time);
         const opacity=updateGhostReveal(ghost.root,ghost.revealState,scene,time/1000,
-            onFloor && distance<15,ghost.token==='blanket'?.55:.95);
+            onFloor && distance<15,ghost.token==='blanket'?.83:ghost.token==='scarf'?1.12:.95);
         ghost.target.enabled=onFloor && opacity>.085;
     }
 }

@@ -22,8 +22,12 @@ run(`
     showFinalChoice=()=>{finalBossState='choice'};
     function finishConversation(){const done=dialogue.onComplete;dialogue=null;done()}
     let player={x:finalWindowDirection.x*4.6,y:42.15,z:finalWindowDirection.z*4.6};
+    finalOrvilleTarget={enabled:false};
     updateFinalBoss(player);
 `);
+assert(run('finalBossState==="waiting" && finalOrvilleTarget.enabled && conversations.length===0 && !finalBossLocksMovement()'));
+assert(run('!beginFinalOrvilleTalk({x:0,y:42.15,z:0})'));
+assert(run('beginFinalOrvilleTalk(player)'));
 assert(run('finalBossState==="orvilleDialogue" && !finalMonster.attrs.visible && finalBossLocksMovement() && finalOrvilleLook!==null && movementKeys.size===0'));
 assert(!look.data.enabled);
 assert(run('conversations.length===1 && conversations[0].every(line=>line[0]==="Orville") && !dialogue.proximity'));

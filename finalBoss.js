@@ -1,7 +1,7 @@
 // Lantern room confrontation and its two mutually exclusive outcomes.
 const finalRoomY = 40.5;
 let finalBossState = 'waiting';
-let finalOrvilleReveal;
+let finalOrvilleReveal,finalOrvilleSprite,finalOrvilleTarget;
 const finalWindowAngle=(lanternBrokenBay+.5)*Math.PI/4;
 const finalWindowDirection={x:Math.cos(finalWindowAngle),z:Math.sin(finalWindowAngle)};
 const finalOrvilleAnchor={x:finalWindowDirection.x*6.85,z:finalWindowDirection.z*6.85};
@@ -11,10 +11,11 @@ let finalOrvilleDepartedAt=0,finalCreatureReadyAt=0;
 const finalOrvilleFadeDuration=1250;
 let finalMonster, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTeddy;
 let finalBeacon, finalBeam, finalGoo, finalFallStart;
-let finalBeaconLit=false,finalFallCameraPosition=null;
+let finalBeaconLit=false,finalFallCameraPosition=null,finalFallCameraDirection=null;
+let finalReunion=[],finalWakeAt=0,finalWakeTimer=null,finalFallTimer=null;
 let finalComic,finalComicArt,finalComicCaption,finalComicSequence=null;
 let finalFallWatchdog=null,finalComicTimer=null;
-const finalPushDuration=800,finalFallDuration=1550;
+const finalPushDuration=950,finalFallDuration=2700;
 const finalComicDuration=3800;
 const finalComicFrames={
     revenge:[
@@ -84,17 +85,22 @@ function setupFinalBoss() {
     }
 
     // Reuse primitive shapes so Orville is distinct and no external model is required.
-    finalOrville=finalShape(scene,'a-entity',{position:{x:finalOrvilleAnchor.x,y:finalRoomY+1.25,z:finalOrvilleAnchor.z}});
+    finalOrville=finalShape(scene,'a-entity',{position:{x:finalOrvilleAnchor.x,y:finalRoomY+.12,z:finalOrvilleAnchor.z}});
+    const orvilleFallback=finalShape(finalOrville,'a-entity',{position:'0 1.13 0'});
     finalOrvilleReveal=createGhostReveal();
     finalOrville.object3D.visible=false;
     const ghostMaterial={shader:'flat',color:'#cad6d0',transparent:true,opacity:0.65,depthWrite:false};
-    const head=finalSoftShape(finalOrville,0,0.78,0,0.33,0.36,0.3,'#cad6d0');
+    const head=finalSoftShape(orvilleFallback,0,0.78,0,0.33,0.36,0.3,'#cad6d0');
     head.setAttribute('material',ghostMaterial);
-    const coat=finalShape(finalOrville,'a-cone',{position:'0 -0.05 0','radius-bottom':0.62,'radius-top':0.25,height:1.3,material:ghostMaterial});
+    const coat=finalShape(orvilleFallback,'a-cone',{position:'0 -0.05 0','radius-bottom':0.62,'radius-top':0.25,height:1.3,material:ghostMaterial});
     coat.setAttribute('material',ghostMaterial);
     for(let side of [-1,1])
-        finalSoftShape(finalOrville,side*0.12,0.83,0.27,0.04,0.07,0.025,'#35484a');
-    finalShape(finalOrville,'a-box',{position:'0 1.04 0',width:0.68,height:0.13,depth:0.65,color:'#536c72'});
+        finalSoftShape(orvilleFallback,side*0.12,0.83,0.27,0.04,0.07,0.025,'#35484a');
+    finalShape(orvilleFallback,'a-box',{position:'0 1.04 0',width:0.68,height:0.13,depth:0.65,color:'#536c72'});
+
+    finalOrvilleSprite=attachGhostSprite(finalOrville,'orville',false,orvilleFallback);
+    finalOrvilleTarget=addStoryTarget(finalOrville,()=>beginFinalOrvilleTalk(world.getUserPosition()),'Click to interact',3.8);
+    finalOrvilleTarget.enabled=false;
 
     // Relight the existing beacon rather than changing the architecture.
     finalBeacon=finalShape(scene,'a-entity',{position:{x:0,y:44,z:0},visible:false,light:{type:'point',color:'#ffe2a6',intensity:0,distance:35,decay:1}});
@@ -111,7 +117,7 @@ function setupFinalBoss() {
     });
 
     // A spreading pool makes the monster's collapse visible before the fall.
-    finalGoo=finalShape(scene,'a-entity',{position:{x:finalCombatOrigin.x,y:finalRoomY+0.04,z:finalCombatOrigin.z-3.3},visible:false});
+    finalGoo=finalShape(scene,'a-entity',{position:{x:finalWindowDirection.x*2,y:finalRoomY+0.04,z:finalWindowDirection.z*2},visible:false});
     for(let i=0;i<7;i++){
         const angle=i*Math.PI*2/7;
         finalSoftShape(finalGoo,Math.cos(angle)*0.7,0,Math.sin(angle)*0.7,0.8,0.10,0.65,'#42644a');
@@ -291,16 +297,24 @@ function beginFinalFall(){
     finalGoo.setAttribute('visible',true);
     finalFallStart={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
     finalFallCameraPosition={...finalFallStart};
+    finalFallCameraDirection={...finalWindowDirection,y:0};
+    // Drive the push from an independent clock as well as the normal draw loop.
+    // Camera ownership persists until the comic completely covers the scene.
+    if(typeof setInterval==='function'){
+        if(finalFallTimer!==null)clearInterval(finalFallTimer);
+        finalFallTimer=setInterval(()=>{if(finalBossState==='fall')updateFinalFall(millis()-finalSequenceAt);},16);
+    }
     if(typeof installWalkingRenderEffect==='function')installWalkingRenderEffect();
     finalPanel.hidden=true;
     movementKeys.clear();
     if(document.pointerLockElement)document.exitPointerLock();
     finalOverlay.style.background='#172d28';
     finalOverlay.style.opacity='.12';
+    moveFinalFallCamera(finalFallStart,finalFallCameraDirection);
 }
 
 function moveFinalFallCamera(position,direction){
-    finalFallCameraPosition=position;
+    finalFallCameraPosition=position;finalFallCameraDirection=direction;
     // The authored trajectory owns gravity until the comic covers the scene.
     world.setGravity({strength:.005,maxFallSpeed:.15,floorY:position.y-playerEyeHeight,stepHeight:.5});
     world.setUserPosition(position.x,position.y,position.z);
@@ -311,14 +325,19 @@ function moveFinalFallCamera(position,direction){
 function enterRevengeComic(){
     if(finalBossState!=='fall')return;
     if(finalFallWatchdog!==null){clearTimeout(finalFallWatchdog);finalFallWatchdog=null;}
+    if(finalFallTimer!==null){clearInterval(finalFallTimer);finalFallTimer=null;}
     finalBossState='fallComic';
-    finalFallCameraPosition=null;
     finalOverlay.style.opacity='1';
     startFinalComic('revenge',finishGhostEnding);
 }
 
 function updateFinalFall(elapsed){
-    if(elapsed>=finalFallDuration){enterRevengeComic();return;}
+    if(elapsed>=finalFallDuration){
+        // Complete the visible trajectory even when a slow frame skips its end.
+        moveFinalFallCamera({x:finalWindowDirection.x*25,y:1.65,z:finalWindowDirection.z*25},
+            {x:finalWindowDirection.x*.35,y:-1,z:finalWindowDirection.z*.35});
+        enterRevengeComic();return;
+    }
     const spread=1+Math.min(5,elapsed/170);
     finalGoo.setAttribute('scale',{x:spread,y:Math.min(4,1+elapsed/250),z:spread});
     // Rapid push through the open bay, then immediate downward acceleration.
@@ -329,12 +348,14 @@ function updateFinalFall(elapsed){
             x:finalFallStart.x+(finalWindowDirection.x*14.3-finalFallStart.x)*e,
             y:finalFallStart.y+.5*Math.sin(t*Math.PI),
             z:finalFallStart.z+(finalWindowDirection.z*14.3-finalFallStart.z)*e
-        },{x:-finalWindowDirection.x,y:-.2*t,z:-finalWindowDirection.z});
+        },{x:finalWindowDirection.x,y:-.12*t,z:finalWindowDirection.z});
     }else{
         const t=Math.min(1,(elapsed-finalPushDuration)/(finalFallDuration-finalPushDuration));
         moveFinalFallCamera({
-            x:finalWindowDirection.x*(14.3+6*t),y:finalFallStart.y-10*t-36*t*t,z:finalWindowDirection.z*(14.3+6*t)
-        },{x:-finalWindowDirection.x*.6,y:-.55-1.25*t,z:-finalWindowDirection.z*.6});
+            x:finalWindowDirection.x*(14.3+10.7*t),
+            y:finalFallStart.y-(finalFallStart.y-1.65)*(.12*t+.88*t*t),
+            z:finalWindowDirection.z*(14.3+10.7*t)
+        },{x:finalWindowDirection.x*.8,y:-.18-1.35*t,z:finalWindowDirection.z*.8});
         finalOverlay.style.background='#081924';
         finalOverlay.style.opacity=String(Math.max(.12,Math.min(1,(t-.68)/.32)));
     }
@@ -351,24 +372,72 @@ function finishPeacefulEnding(){
     });
 }
 
+// A silent reunion on the rocks beside the keeper's body. These four sprites
+// are independent of the upstairs NPCs and never start a second puzzle.
+function buildFinalReunion(scene,position){
+    if(finalReunion.length)return;
+    const characters=[
+        {kind:'child',x:position.x-2.65,z:position.z+4.65},
+        {kind:'hannah',x:position.x-.95,z:position.z+4.9},
+        {kind:'orville',x:position.x+.9,z:position.z+4.85},
+        {kind:'seal',x:position.x+2.65,z:position.z+4.45}
+    ];
+    for(const c of characters){
+        const y=groundHeight(c.x,c.z);
+        const root=finalShape(scene,'a-entity',{position:{x:c.x,y:y+.08,z:c.z},
+            rotation:{x:0,y:Math.atan2(position.x-c.x,position.z-c.z)*180/Math.PI,z:0}});
+        // No scarf for Hannah once she has gifted it.
+        const sprite=attachGhostSprite(root,c.kind,false);
+        finalReunion.push({...c,y,root,sprite});
+    }
+}
+function updateFinalReunion(now){
+    for(const ghost of finalReunion){
+        ghost.root.setAttribute('position',{x:ghost.x,y:ghost.y+.12+Math.sin(now*.0018+ghost.x)*.055,z:ghost.z});
+        updateGhostSprite(ghost.sprite,now);
+    }
+}
 function finishGhostEnding(){
-    finalBossState='ghostEnding';
-    finalOverlay.style.opacity='0.13';
-    finalOverlay.style.background='#20445a';
-    finalOrville.setAttribute('position',{x:2.8,y:finalRoomY+1.25,z:2.5});
-    finalOrville.setAttribute('visible',true);
+    finalBossState='ghostWake';
+    finalPanel.hidden=true;
+    finalOverlay.style.opacity='0';
+    finalOrville.setAttribute('visible',false);
     finalGoo.setAttribute('visible',false);
-    // Return as a spirit, facing Orville in the now illuminated lantern room.
-    const position={x:2.8,y:finalRoomY+playerEyeHeight,z:5.1};
-    moveInsideLighthouse(position);
-    syncTeleportCameraPosition(position);
-    faceTeleportDirection({x:0,y:0,z:-1});
-    showFinalPanel('A keeper’s ghost','You fall through the darkness and drown as Orville did. When you open your eyes, your friend is waiting. The lighthouse has claimed another ghost, and you will remain here with the others forever. The light shines again, but you will never leave.',
+    finalMonster.setAttribute('visible',false);
+    // Cover the teleport before the comic is dismissed.
+    const cover=document.getElementById('arrivalCover');
+    cover.hidden=false;cover.style.background='transparent';cover.style.opacity='1';
+    document.getElementById('arrivalText').hidden=true;
+    document.getElementById('arrivalEyeMask').removeAttribute('hidden');
+    document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(0));
+    const x=corpseSite.x,z=corpseSite.z-6.4;
+    const position={x,y:groundHeight(x,z)+playerEyeHeight,z};
+    playerInside=false;
+    buildFinalReunion(document.getElementById('VRScene'),position);
+    moveFinalFallCamera(position,{x:0,y:.06,z:1});
+    if(typeof updateLighting==='function')updateLighting(position);
+    finalWakeAt=millis();
+    if(typeof setInterval==='function'){
+        if(finalWakeTimer!==null)clearInterval(finalWakeTimer);
+        finalWakeTimer=setInterval(()=>updateFinalGhostWake(millis()),33);
+    }
+}
+function updateFinalGhostWake(now){
+    if(finalBossState!=='ghostWake')return;
+    const elapsed=Math.max(0,now-finalWakeAt);
+    updateFinalReunion(now);
+    document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(openingEyeAmount(elapsed)));
+    if(elapsed<openingFadeMs)return;
+    if(finalWakeTimer!==null){clearInterval(finalWakeTimer);finalWakeTimer=null;}
+    document.getElementById('arrivalCover').hidden=true;
+    finalBossState='ghostEnding';
+    finalOverlay.style.background='#20445a';
+    finalOverlay.style.opacity='.08';
+    showFinalPanel('A keeper’s ghost','When you open your eyes, the island is silent. Orville, Hannah, the child and the seal are waiting for you. The light shines again, but you will never leave.',
         [['Play again',()=>window.location.reload()]]);
 }
-
 function finalBossCinematicActive(){
-    return ['fall','fallComic','peaceComic'].includes(finalBossState);
+    return ['fall','fallComic','ghostWake','ghostEnding','peaceComic'].includes(finalBossState);
 }
 
 function finalBossLocksMovement(){
@@ -408,12 +477,31 @@ function faceFinalMonsterTowardOrville(){
     finalMonster.setAttribute('rotation',{x:0,y:Math.atan2(finalOrvilleAnchor.x-finalCreatureAnchor.x,
         finalOrvilleAnchor.z-finalCreatureAnchor.z)*180/Math.PI,z:0});
 }
+function canTalkToFinalOrville(position){
+    if(finalBossState!=='waiting' || npcDialogueActive() || !['teddy','scarf','blanket'].every(hasToken))return false;
+    const radial=position.x*finalWindowDirection.x+position.z*finalWindowDirection.z;
+    return Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && radial>=2.5 && radial<=6.35 &&
+        Math.hypot(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)<3.4;
+}
+function beginFinalOrvilleTalk(position){
+    if(!canTalkToFinalOrville(position))return false;
+    if(!showNPCDialogue(finalIntroduction.filter(line=>line[0]==='Orville'),()=>{
+        finalBossState='orvilleDeparting';finalOrvilleDepartedAt=millis();
+    }))return false;
+    finalBossState='orvilleDialogue';
+    if(finalOrvilleTarget)finalOrvilleTarget.enabled=false;
+    document.getElementById('storyPrompt').textContent='';
+    lockFinalOrvilleLook(position);
+    return true;
+}
 function updateFinalBoss(position){
     if(!finalMonster)return;
     const now=millis();
     if(finalOrvilleLook)faceTeleportDirection(finalOrvilleLook);
     if(finalBeaconLit && finalBeam)finalBeam.setAttribute('rotation',{x:0,y:now*.035,z:0});
     if(updateFinalComic(now))return;
+    if(finalBossState==='ghostWake'){updateFinalGhostWake(now);return;}
+    if(finalBossState==='ghostEnding'){updateFinalReunion(now);return;}
     if(finalBossState==='fall'){
         updateFinalFall(now-finalSequenceAt);
         return;
@@ -421,14 +509,16 @@ function updateFinalBoss(position){
     // Orville and the creature occupy different phases; they never speak over
     // each other or coexist in the introduction.
     if(finalOrville && finalOrvilleReveal){
-        const showOrville=['waiting','orvilleDialogue','orvilleDeparting','ghostEnding'].includes(finalBossState);
+        const showOrville=['waiting','orvilleDialogue','orvilleDeparting'].includes(finalBossState);
         const visible=showOrville && finalOrville.getAttribute('visible')!==false &&
             Math.abs(position.y-playerEyeHeight-finalRoomY)<1.5;
         if(showOrville && finalBossState!=='ghostEnding'){
             finalOrville.setAttribute('position',{x:finalOrvilleAnchor.x,
-                y:finalRoomY+1.25+Math.sin(now/950)*.1,z:finalOrvilleAnchor.z});
+                y:finalRoomY+.12+Math.sin(now/950)*.07,z:finalOrvilleAnchor.z});
+            finalOrville.setAttribute('rotation',{x:0,y:Math.atan2(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)*180/Math.PI,z:0});
+            if(typeof updateGhostSprite==='function')updateGhostSprite(finalOrvilleSprite,now);
         }
-        updateGhostReveal(finalOrville,finalOrvilleReveal,document.getElementById('VRScene'),now/1000,visible,.5);
+        updateGhostReveal(finalOrville,finalOrvilleReveal,document.getElementById('VRScene'),now/1000,visible,1.2);
         if(visible && finalBossState==='orvilleDeparting'){
             const fade=Math.max(0,1-(now-finalOrvilleDepartedAt)/finalOrvilleFadeDuration);
             finalOrville.object3D.traverse(mesh=>{
@@ -439,17 +529,9 @@ function updateFinalBoss(position){
     }
     const onLanternFloor=Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && Math.hypot(position.x,position.z)<11;
     if(finalBossState==='waiting'){
-        if(!onLanternFloor || !['teddy','scarf','blanket'].every(hasToken))return;
-        const radial=position.x*finalWindowDirection.x+position.z*finalWindowDirection.z;
-        if(radial<2.5 || radial>6.35 || Math.hypot(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)>3.4 || npcDialogueActive())return;
-        if(showNPCDialogue(finalIntroduction.filter(line=>line[0]==='Orville'),()=>{
-            finalBossState='orvilleDeparting';
-            finalOrvilleDepartedAt=millis();
-        })){
-            finalBossState='orvilleDialogue';
-            lockFinalOrvilleLook(position);
-            finalOrville.setAttribute('rotation',{x:0,y:Math.atan2(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)*180/Math.PI,z:0});
-        }
+        const nearby=canTalkToFinalOrville(position);
+        if(finalOrvilleTarget)finalOrvilleTarget.enabled=nearby;
+        if(nearby)document.getElementById('storyPrompt').textContent='Click to interact';
     }else if(finalBossState==='orvilleDeparting'){
         if(now-finalOrvilleDepartedAt>=finalOrvilleFadeDuration){
             finalOrville.setAttribute('visible',false);

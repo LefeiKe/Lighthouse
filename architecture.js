@@ -566,11 +566,12 @@ function installWalkingRenderEffect(){
         // This prevents an idle A-Frame P5 camera tick from undoing teleport synchronization.
         if(camera===scene.camera && !(renderer.xr && renderer.xr.isPresenting)){
             if(typeof finalOrvilleLook!=='undefined' && finalOrvilleLook)faceTeleportDirection(finalOrvilleLook,scene);
-            const target=guardianTransition?.cameraPosition || combatBattle?.lastPlayerPosition ||
-                (typeof finalFallCameraPosition!=='undefined'?finalFallCameraPosition:null);
+            const cinematic=typeof finalFallCameraPosition!=='undefined'?finalFallCameraPosition:null;
+            const target=cinematic || guardianTransition?.cameraPosition || combatBattle?.lastPlayerPosition;
             if(target){
                 syncTeleportCameraPosition(target,scene);
-                if(guardianTransition?.lookDirection)faceTeleportDirection(guardianTransition.lookDirection,scene);
+                if(cinematic && finalFallCameraDirection)faceTeleportDirection(finalFallCameraDirection,scene);
+                else if(guardianTransition?.lookDirection)faceTeleportDirection(guardianTransition.lookDirection,scene);
                 return originalRender.call(this,renderScene,camera,...rest);
             }
         }

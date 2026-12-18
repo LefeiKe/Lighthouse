@@ -138,7 +138,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     let position=plan.guardian?guardianApproachPosition(plan.level):
         ghost?friendlyCheckpoint(ghost):
         {x:plan.level===5?2.8:0,y:(plan.level===5?finalRoomY:plan.level*8)+playerEyeHeight,z:4.8};
-    if(stage==='boss')position={x:finalWindowDirection.x*3.8,y:finalRoomY+playerEyeHeight,z:finalWindowDirection.z*3.8};
+    if(stage==='boss')position={x:finalWindowDirection.x*2.6,y:finalRoomY+playerEyeHeight,z:finalWindowDirection.z*2.6};
     if(stage==='endingRevenge')position={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
     if(stage==='chop'&&ghost?.choppingBlock){
         ghost.introduced=true;ghost.stage='chop';ghost.count=3;
