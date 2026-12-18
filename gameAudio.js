@@ -68,8 +68,17 @@ function playGameVariant(group,volume=1,rate=1){
 
 function walkingAudioSurface(position,onStairs,inside){
     if(onStairs)return 'stairs';
-    if(inside || onBoatDeck(position.x,position.z) || onBoatBridge(position.x,position.z) || onDockDeck(position.x,position.z))return 'floor';
+    // Outdoor recording also covers the boat, dock and ground floor.
+    if(inside && position.y-playerEyeHeight>=7.5)return 'floor';
     return 'sand';
+}
+
+function walkingAudioVolume(surface,position,inside){
+    const base=(surface==='stairs'?.76:.91)*.7;
+    if(inside || position.y>=7)return base;
+    const peaceful=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
+    const storm=peaceful?1-(typeof peacefulDawnAmount==='function'?peacefulDawnAmount():1):1;
+    return base*(1-.2*Math.max(0,Math.min(1,storm)));
 }
 
 function updateWalkingAudio(distance,position,onStairs,inside){
@@ -81,7 +90,7 @@ function updateWalkingAudio(distance,position,onStairs,inside){
     walkingSoundDistance+=distance;
     if(walkingSoundDistance<stride || now-lastWalkingSoundTime<180 || now-lastFootstepAttempt<120)return;
     lastFootstepAttempt=now;
-    const volume=surface==='stairs'?.76:.91;
+    const volume=walkingAudioVolume(surface,position,inside);
     const voice=playGameVariant(surface,volume,(surface==='stairs'?1.18:1.38)+Math.random()*.12);
     // If audio is still loading, leave the stride ready for the next attempt.
     if(!voice)return;

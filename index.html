@@ -27,6 +27,7 @@
     <script src="coastalAudio.js"></script>
     <script src="gameAudio.js"></script>
     <script src="interiorAudio.js"></script>
+    <script src="backgroundMusic.js"></script>
     <script src="developer.js"></script>
     <script src="sketch.js"></script>
 
@@ -166,7 +167,7 @@
         <section class="sewing-panel">
             <div class="sewing-top"><h2 id="sewingTitle">The child's sewing table</h2><button id="sewingClose" type="button" aria-label="Return to lighthouse">Close</button></div>
             <p>Use WASD or arrow keys to slide the entire grid. Two matching stages merge into the next stage.</p>
-            <p><strong>Goal:</strong> Create a stage 6 teddy bear. Restart if the board has no moves left.</p>
+            <p><strong>Goal:</strong> Create a stage 6 teddy bear. Restart if the board is gridlocked.</p>
             <div id="sewingGrid" role="group" aria-label="Teddy bear pieces"></div>
             <div class="sewing-controls">
                 <button type="button" data-sew-direction="left" aria-label="Move left">←</button>

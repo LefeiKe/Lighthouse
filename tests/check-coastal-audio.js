@@ -34,7 +34,7 @@ events.keydown();
 assert.strictEqual(sources.length,3);
 assert.ok(sources.every(source=>source.loop));
 assert.strictEqual(resumes,2);
-assert.strictEqual(targets.at(-1)[0],.72);
+assert.strictEqual(targets.at(-1)[0],.72*.7);
 assert.strictEqual(targets.at(-1)[2],.65);
 events.pointerdown();
 assert.strictEqual(sources.length,3);
@@ -66,7 +66,7 @@ run('updateCoastalAudio({x:-3,y:1.65,z:45});playerInside=true;updateCoastalAudio
 assert.strictEqual(targets.at(-1)[0],0);
 assert.strictEqual(run('coastalAudio.nextCreak'),null);
 run('playerInside=false;updateCoastalAudio({x:-3,y:1.65,z:45})');
-assert.strictEqual(targets.at(-1)[0],.72);
+assert.strictEqual(targets.at(-1)[0],.72*.7);
 ctx.document.hidden=true;events.visibilitychange();
 assert.strictEqual(targets.at(-1)[0],0);
 assert.strictEqual(run('coastalAudio.nextCreak'),null);

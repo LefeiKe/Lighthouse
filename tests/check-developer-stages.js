@@ -38,7 +38,7 @@ assert(!t.run('openingCinematicComplete || boatArrival.docked'));
 for(const [stage,level,count,guard] of [
     ['ground',0,0,false],['guard0',0,0,true],['teddy',1,0,false],['guard1',1,1,true],
     ['wood',2,1,false],['chop',2,1,false],['fireplace',2,1,false],['guard2',2,2,true],['blanket',3,2,false],['guard3',3,3,true],
-    ['upper',4,3,false],['boss',4,3,false],['endingMercy',4,3,false],['endingRevenge',4,3,false]
+    ['upper',4,3,false],['boss',4,3,false],['battle',4,3,false],['endingMercy',4,3,false],['endingRevenge',4,3,false]
 ]){
     t=setup('?stage='+stage);
     if(stage==='chop'||stage==='fireplace')t.run(`
@@ -85,9 +85,9 @@ for(const [stage,level] of [['shore',null],['body',null],['teddy',1],['guard2',2
 }
 console.log('PASS: stage jumps bypass the boat, hold destination gravity during stale position updates, and release after stable spawn');
 
-for(const [stage,expected] of [['endingMercy','mercy'],['endingRevenge','revenge']]){
+for(const [stage,expected] of [['endingMercy','mercy'],['endingRevenge','revenge'],['battle','battle']]){
     t=setup('?stage='+stage);
-    t.run(`let endingPreview;reasonWithFinalMonster=()=>endingPreview='mercy';beginFinalFall=()=>endingPreview='revenge';position={x:0,y:-.75,z:42};draw()`);
+    t.run(`let endingPreview;finalOrville=entity;clearFinalLensGoo=()=>{};resetFinalMonsterPose=()=>{};faceFinalMonsterTowardOrville=()=>{};showFinalChoice=()=>endingPreview='battle';reasonWithFinalMonster=()=>endingPreview='mercy';beginFinalFall=()=>endingPreview='revenge';position={x:0,y:-.75,z:42};draw()`);
     assert.equal(t.run('endingPreview'),undefined);
     t.run('draw();draw();draw()');
     assert.equal(t.run('endingPreview'),expected);

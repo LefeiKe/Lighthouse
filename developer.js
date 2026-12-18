@@ -5,7 +5,7 @@ const developerStages=[
     ['teddy','Child / teddy bear'],['guard1','First harpoon encounter'],
     ['wood','Keeper / firewood'],['chop','Chopping block'],['fireplace','Light the fireplace'],['guard2','Three-ghost encounter'],
     ['blanket','Seal / blanket'],['guard3','Final guardian conversation'],
-    ['upper','Upper floor'],['boss','Lantern room / final choice'],
+    ['upper','Upper floor'],['boss','Lantern room / meet Orville'],['battle','Final battle / choice'],
     ['endingMercy','Preview peaceful ending'],['endingRevenge','Preview revenge ending'],
     ['opening','Replay full opening']
 ];
@@ -53,7 +53,7 @@ function prepareDeveloperArrival(stage=selectedDeveloperStage()){
     document.getElementById('arrivalText').hidden=true;
 }
 function developerStagePlan(stage){
-    const floors={ground:0,teddy:1,wood:2,chop:2,fireplace:2,blanket:3,upper:4,boss:5,endingMercy:5,endingRevenge:5};
+    const floors={ground:0,teddy:1,wood:2,chop:2,fireplace:2,blanket:3,upper:4,boss:5,battle:5,endingMercy:5,endingRevenge:5};
     if(Object.hasOwn(floors,stage))return {level:floors[stage],guardian:false};
     if(/^guard[0-3]$/.test(stage))return {level:Number(stage.slice(-1)),guardian:true};
     return null;
@@ -139,7 +139,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
         ghost?friendlyCheckpoint(ghost):
         {x:plan.level===5?2.8:0,y:(plan.level===5?finalRoomY:plan.level*8)+playerEyeHeight,z:4.8};
     if(stage==='boss')position={x:finalWindowDirection.x*2.6,y:finalRoomY+playerEyeHeight,z:finalWindowDirection.z*2.6};
-    if(stage==='endingRevenge')position={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
+    if(stage==='battle'||stage==='endingRevenge')position={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
     if(stage==='chop'&&ghost?.choppingBlock){
         ghost.introduced=true;ghost.stage='chop';ghost.count=3;
         ghost.choppingBlock.target.enabled=true;
@@ -155,6 +155,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     if(plan.level===0 && !plan.guardian)position.y=groundHeight(position.x,position.z)+playerEyeHeight;
     beginDeveloperSpawn(position,ghost && !plan.guardian && !['chop','fireplace'].includes(stage)?
         {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:stage==='boss'?{x:finalWindowDirection.x,y:0,z:finalWindowDirection.z}:{x:0,y:0,z:-1},true,
+        stage==='battle'?()=>{finalOrville.setAttribute('visible',false);clearFinalLensGoo();resetFinalMonsterPose();faceFinalMonsterTowardOrville();showFinalChoice();}:
         stage==='endingMercy'?()=>{finalBossState='choice';reasonWithFinalMonster();}:
         stage==='endingRevenge'?()=>{finalBossState='fight';beginFinalFall();}:null);
 }

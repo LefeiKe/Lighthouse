@@ -226,6 +226,7 @@ function setupGhosts(){
         event.preventDefault();
         setDeveloperMode(!developerMode);
     });
+
 }
 
 function updateGhosts(position){

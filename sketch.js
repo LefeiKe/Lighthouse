@@ -114,6 +114,7 @@ function setup() {
     setupRain();
     setupCoastalAtmosphere();
     setupCoastalAudio();
+    setupBackgroundMusic();
     setupDeveloperStages();
 
 }

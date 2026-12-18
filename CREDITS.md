@@ -23,15 +23,36 @@ Poly Haven assets (CC0):
 Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from embedded asset metadata.
 
 
+## Sky background
+
+[Hazy Horizon Sunset Outdoor Sky HDRI, Pink & Orange](https://www.poliigon.com/hdri/hazy-horizon-sunset-outdoor-sky-hdri-pink-orange/3537#license-info) by Poliigon, under the [Poliigon Free License](https://help.poliigon.com/en/articles/8749749-asset-use-licensing). Used as the environmental sky texture.
+
+## Artwork
+
+Character sprites were hand-drawn by Margot. Selected illustrations and visual assets were generated using AI and adapted by Lefei.
+
 ## Sewing and inventory UI
 - `images/teddy-stages.webp` and `images/inventory-items.webp`: original generated artwork for this project, optimized for the game UI.
 
 ## Keeper’s firewood and stove
-- [Firewood](https://sketchfab.com/3d-models/firewood-b1b610c7c588439d822e4af729c2f5bd) by [aaron_nerlich](https://sketchfab.com/xXAaronNXx), CC BY 4.0. Five separate logs, compressed textures, and rendered chopping-game artwork.
-- [Cast Iron Wood Stove](https://vinish.dev/free-3d-models/fireplaces) by vinish.dev, CC BY 4.0. Original geometry and textures preserved; flame, ember and wood meshes separated and animated in game.
+- [Firewood](https://skfb.ly/KNOH) by [aaron_nerlich](https://sketchfab.com/xXAaronNXx), CC BY 4.0. Five separate logs, compressed textures, and rendered chopping-game artwork.
+- [Cast Iron Wood Stove](https://vinish.dev/free-3d-models/) by vinish.dev, CC BY 4.0. Original geometry and textures preserved; flame, ember and wood meshes separated and animated in game.
 
-- [Fireplace scene](https://sketchfab.com/3d-models/fireplace-scene-b0d2faa768474d0eb9f223d4ed0bc6ab) by [inboundingbox](https://sketchfab.com/inboundingbox), CC BY 4.0. Coffee table and armchair isolated, centered, simplified and texture-compressed for the keeper’s study.
+- [Fireplace scene](https://skfb.ly/6S7XZ) by [inboundingbox](https://sketchfab.com/inboundingbox), CC BY 4.0. Coffee table and armchair isolated, centered, simplified and texture-compressed for the keeper’s study.
 
 ## Audio recordings
 
 See [Audio credits](AUDIO_CREDITS.md) for the original recordings, creators, licenses, and edits.
+
+
+## Additional release models
+
+Attribution from the original GLB asset metadata. Geometry, material assignments, and source credits were retained; embedded textures were resized or recompressed for this release.
+
+- [Boat](https://skfb.ly/6UzLX) by borodenchick_art (boro_den_chic), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Carpet](https://skfb.ly/6xOvC) by [Lucas Garnier](https://sketchfab.com/nocyde), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Gas Latern 01](https://skfb.ly/6vU7L) by [Terry Tan](https://sketchfab.com/tantantan010011), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Medieval Iron Lantern – PBR 2K, CC0, Game-Ready](https://sketchfab.com/3d-models/medieval-iron-lantern-pbr-2k-cc0-game-ready-8bbd59c0b71d40a799f5bb7d87e3c013) by [Noobozkurt](https://sketchfab.com/noobozkurt), [CC0-1.0](http://creativecommons.org/publicdomain/zero/1.0/).
+- [Old desk Scene](https://skfb.ly/6AxFq) by [Loïc](https://sketchfab.com/loichuet1), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Rustic chair](https://skfb.ly/TZIr) by [Araon](https://sketchfab.com/araon), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Telescope](https://skfb.ly/VouR) by [Francesco Coldesina](https://sketchfab.com/topfrank2013), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
