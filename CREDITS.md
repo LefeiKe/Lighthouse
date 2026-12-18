@@ -23,6 +23,10 @@ Poly Haven assets (CC0):
 Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from embedded asset metadata.
 
 
+## Sky background
+
+[Hazy Horizon Sunset Outdoor Sky HDRI, Pink & Orange](https://www.poliigon.com/hdri/hazy-horizon-sunset-outdoor-sky-hdri-pink-orange/3537#license-info) by Poliigon, under the [Poliigon Free License](https://help.poliigon.com/en/articles/8749749-asset-use-licensing). Used as the environmental sky texture.
+
 ## Artwork
 
 Character sprites were hand-drawn by Margot. Selected illustrations and visual assets were generated using AI and adapted by Lefei.
