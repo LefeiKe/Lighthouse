@@ -98,11 +98,14 @@ function openingEyeAmount(elapsed){
 }
 
 // Focus recovers across the whole waking sequence, independently of the eyelids.
-// Blur only the rendered 3D view (including the held lantern), not the mask or text.
+// The canvas alone is defocused. Layer the eyelids below the 2D HUD while
+// waking, so the feathered edge cannot obscure inventory, prompts or text.
 function updateWakingFocus(elapsed){
-    const canvas=document.getElementById('VRScene')?.canvas;
-    if(!canvas)return;
     const t=Math.max(0,Math.min(1,elapsed/openingFadeMs));
+    const canvas=document.getElementById('VRScene')?.canvas;
+    const cover=document.getElementById('arrivalCover');
+    if(cover)cover.style.zIndex=t>=1?'':'19';
+    if(!canvas)return;
     const blur=18*(1-t*t*(3-2*t));
     canvas.style.filter=t>=1?'':'blur('+blur.toFixed(2)+'px)';
 }

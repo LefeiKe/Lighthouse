@@ -13,6 +13,7 @@ const finalCreatureAnchor={x:0,z:0};
 // sleeping proportions and original tentacle geometry for the peaceful ending.
 const finalMonsterScale=2.05,finalMonsterVerticalScale=1.55,finalMonsterHeight=4;
 const finalSleepingScale=1.5,finalSleepingVerticalScale=.8;
+const finalAwakeHeadPitch=32;
 const finalSleepingPosition={x:4.6,y:finalRoomY+2.15,z:-2.1};
 const finalTentacles=[];
 // Shared anatomy, used by both the tower creature and its arena counterpart.
@@ -32,7 +33,7 @@ function finalTentacleColor(i){return i%2?'#3d645d':'#45665c';}
 let finalLensGoo=null;
 let finalOrvilleDepartedAt=0,finalCreatureReadyAt=0;
 const finalOrvilleFadeDuration=1250;
-let finalMonster, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTeddy;
+let finalMonster, finalMonsterHead, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTeddy;
 let finalBeacon, finalBeam, finalGoo, finalFallStart;
 let finalBeaconLit=false,finalFallCameraPosition=null,finalFallCameraDirection=null;
 let finalReunion=[],finalWakeAt=0,finalWakeTimer=null,finalFallTimer=null;
@@ -73,8 +74,11 @@ function setupFinalBoss() {
         scale:{x:finalMonsterScale,y:finalMonsterVerticalScale,z:finalMonsterScale},visible:false
     });
     const T = AFRAME.THREE;
-    for(const part of finalCreatureHeadParts)finalSoftShape(finalMonster,...part);
-    for(const part of finalCreatureEyeParts)finalEyes.push(finalSoftShape(finalMonster,...part));
+    // Nod the face toward the floor-level player. The arms and the full
+    // body's yaw remain in place rather than tilting through the floor.
+    finalMonsterHead=finalShape(finalMonster,'a-entity',{rotation:{x:finalAwakeHeadPitch,y:0,z:0}});
+    for(const part of finalCreatureHeadParts)finalSoftShape(finalMonsterHead,...part);
+    for(const part of finalCreatureEyeParts)finalEyes.push(finalSoftShape(finalMonsterHead,...part));
     // Eight thicker arms curl outward almost to the lantern-room windows.
     // Morph back to the original tubes as the creature settles into sleep.
     for(let i=0;i<8;i++){
@@ -95,7 +99,7 @@ function setupFinalBoss() {
     }
     setFinalTentacleExpansion(1);
     // A scarf becomes the monster's sleep mask; toys appear during the peaceful sequence.
-    finalMask=storyBox(finalMonster,0,0.25,1.32,1.8,0.53,0.32,'#9b4847');
+    finalMask=storyBox(finalMonsterHead,0,0.25,1.32,1.8,0.53,0.32,'#9b4847');
     finalMask.setAttribute('visible',false);
     finalBlanket=storyBox(finalMonster,0,-0.84,1.03,2.2,1.14,0.13,'#927c54');
     finalBlanket.setAttribute('visible',false);
@@ -201,10 +205,12 @@ function settleFinalMonster(progress){
     finalMonster.setAttribute('position',{x:mix(finalCreatureAnchor.x,finalSleepingPosition.x),
         y:mix(finalRoomY+finalMonsterHeight,finalSleepingPosition.y),z:mix(finalCreatureAnchor.z,finalSleepingPosition.z)});
     setFinalTentacleExpansion(1-e);
+    if(finalMonsterHead)finalMonsterHead.setAttribute('rotation',{x:finalAwakeHeadPitch*(1-e),y:0,z:0});
 }
 function resetFinalMonsterPose(){
     finalMonster.setAttribute('scale',{x:finalMonsterScale,y:finalMonsterVerticalScale,z:finalMonsterScale});
     setFinalTentacleExpansion(1);
+    if(finalMonsterHead)finalMonsterHead.setAttribute('rotation',{x:finalAwakeHeadPitch,y:0,z:0});
     finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+finalMonsterHeight,z:finalCreatureAnchor.z});
 }
 function setupFinalPanel(){

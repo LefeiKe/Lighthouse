@@ -43,6 +43,8 @@ assert(!t.run('boatArrival.docked'));
 assert(!t.ids.arrivalEyeMask.hidden);
 const focus=()=>parseFloat(t.ids.VRScene.canvas.style.filter.slice(5));
 assert.equal(focus(),18);
+assert.equal(t.ids.arrivalCover.style.zIndex,'19');
+assert(!t.ids.inventoryHUD?.style.filter);
 assert(!t.ids.arrivalEyePath.attrs.d.includes(' C '));
 assert.equal(t.ids.arrivalCover.style.background,'transparent');
 t.ctx.now=13750;t.run('updateOpeningCinematic()'); // tentative opening
@@ -63,6 +65,7 @@ assert(focus()>0 && focus()<2);
 t.ctx.now=17550;assert.equal(t.run('updateOpeningCinematic()'),false);
 assert(t.ids.arrivalCover.hidden);
 assert.equal(t.ids.VRScene.canvas.style.filter,'');
+assert.equal(t.ids.arrivalCover.style.zIndex,'');
 assert(t.run('openingCinematicComplete'));
 assert.equal(t.run('openingSoundAmount()'),1);
 assert(t.run('openingSoundAmount(14000)')===1);

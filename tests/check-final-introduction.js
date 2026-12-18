@@ -10,7 +10,7 @@ const run=code=>vm.runInContext(code,ctx);
 run(`
     const element=visible=>({attrs:{visible},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},
         object3D:{traverse(fn){fn({isMesh:true,material:{opacity:1}})}}});
-    finalMonster=element(false);finalOrville=element(false);finalLensGoo=element(true);finalOrvilleReveal={};
+    finalMonster=element(false);finalMonsterHead=element(true);finalOrville=element(false);finalLensGoo=element(true);finalOrvilleReveal={};
     let dialogue=null,conversations=[],growls=0,lookDirection,thoughts=[];
     let storyMessage=(msg,duration)=>thoughts.push({msg,duration});
     const movementKeys=new Set(['KeyW']);
@@ -56,6 +56,7 @@ clock=2200;run('updateFinalBoss(player)');assert(run('!finalMonster.attrs.visibl
 clock=2250;run('updateFinalBoss(player)');
 assert(run('finalBossState==="creatureWaiting" && finalMonster.attrs.scale.x===2.05 && !finalLensGoo.attrs.visible && finalMonster.attrs.visible && !finalOrville.attrs.visible && finalBossLocksMovement() && finalOrvilleLook===null && growls===1'));
 assert(look.data.enabled);
+assert(run('finalMonsterHead.attrs.rotation.x===32 && finalMonster.attrs.rotation.x===0'));
 clock=5000;run('updateFinalBoss(player)');
 assert(run('conversations.length===1'));assert.equal(prompt.textContent,'Turn around.');
 facing={x:-.38,z:.92};run('updateFinalBoss(player)');
