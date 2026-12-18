@@ -239,7 +239,8 @@ function updateLighting(position) {
         lantern = document.createElement('a-entity');
         lantern.setAttribute('position', {x: 0.34, y: -0.30, z: -0.60});
 
-        // Small brass lantern built from basic shapes.
+        // The earlier primitive lantern is only a fallback while the gas model loads.
+        const fallback=storyPart(lantern,'a-entity',{});
         let parts = [
             ['a-cylinder', {radius: 0.105, height: 0.035, position: '0 -0.13 0', color: '#554331'}],
             ['a-cylinder', {radius: 0.105, height: 0.035, position: '0 0.13 0', color: '#554331'}],
@@ -255,8 +256,10 @@ function updateLighting(position) {
         for (let [type, attributes] of parts) {
             let part = document.createElement(type);
             for (let key in attributes) part.setAttribute(key, attributes[key]);
-            lantern.appendChild(part);
+            fallback.appendChild(part);
         }
+
+        mountLanternModel(lantern,'gas_lantern',.40,fallback,{lit:true});
 
         lanternGlow = document.createElement('a-entity');
         lanternGlow.setAttribute('light', {

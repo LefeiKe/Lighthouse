@@ -408,11 +408,13 @@ function buildDiscoveryClues(scene) {
         }
     }
     let x=corpseSite.x+0.9,z=corpseSite.z+0.8;
-    let lamp=storyPart(scene,'a-entity',{position:{x,y:groundHeight(x,z)+0.24,z},rotation:'0 0 65'});
-    storyPart(lamp,'a-cylinder',{radius:0.13,height:0.05,position:'0 -0.14 0',color:'#554331'});
-    storyPart(lamp,'a-cylinder',{radius:0.13,height:0.05,position:'0 0.14 0',color:'#554331'});
-    storyPart(lamp,'a-cylinder',{radius:0.09,height:0.23,material:'shader: flat; color: #dca16a'});
-    for (let side of [-1,1]) storyBox(lamp,side*0.10,0,0,0.025,0.25,0.025,'#44382e');
-    storyPart(lamp,'a-entity',{light:'type: point; color: #e9a66a; intensity: 3; distance: 5; decay: 2'});
+    let lamp=storyPart(scene,'a-entity',{position:{x,y:groundHeight(x,z)+.02,z}});
+    const fallback=storyPart(lamp,'a-entity',{position:'0 .22 0',rotation:'0 0 65'});
+    storyPart(fallback,'a-cylinder',{radius:0.13,height:0.05,position:'0 -0.14 0',color:'#554331'});
+    storyPart(fallback,'a-cylinder',{radius:0.13,height:0.05,position:'0 0.14 0',color:'#554331'});
+    storyPart(fallback,'a-cylinder',{radius:0.09,height:0.23,material:'shader: flat; color: #dca16a'});
+    for (let side of [-1,1]) storyBox(fallback,side*0.10,0,0,0.025,0.25,0.025,'#44382e');
+    mountLanternModel(lamp,'gas_lantern',.48,fallback,{grounded:true,tilt:65,lit:true});
+    storyPart(lamp,'a-entity',{position:'0 .22 0',light:'type: point; color: #e9a66a; intensity: 3; distance: 5; decay: 2'});
 }
 

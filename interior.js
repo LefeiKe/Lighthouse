@@ -1,5 +1,7 @@
 // Interior props. Keep the central walking area and the western stairwell clear.
 const furnitureModels={
+    "gas_lantern":"models/gas_latern_01.glb",
+    "medieval_iron_lantern":"models/medieval_iron_lantern__pbr_2k_cc0_game-ready.glb",
     "keeper_coffee_table":"models/keeper-coffee-table.glb",
     "keeper_armchair":"models/keeper-armchair.glb",
     "watchroom_desk":"models/old_desk_scene.glb",
@@ -31,6 +33,46 @@ function loadFurnitureTemplate(name){
         }));
     }
     return furnitureTemplates.get(name);
+}
+
+// Keep the source model's geometry and materials, but fit its actual bounds to
+// each lantern's placement. The two gas lanterns share one loaded GLB.
+function mountLanternModel(root,name,height,fallback,{grounded=false,tilt=0,lit=false}={}){
+    return loadFurnitureTemplate(name).then(template=>{
+        const T=AFRAME.THREE,mesh=template.clone(true);
+        const box=new T.Box3().setFromObject(mesh);
+        const size=box.getSize(new T.Vector3());
+        if(!Number.isFinite(size.y)||size.y<=0)return;
+        const center=box.getCenter(new T.Vector3());
+        mesh.position.sub(center);
+        const holder=new T.Group();
+        holder.add(mesh);
+        holder.scale.setScalar(height/size.y);
+        // The gas model has a transparent glass chamber but no emissive flame.
+        // Add a small flame inside the actual chamber, without replacing its glass.
+        if(lit){
+            mesh.traverse(child=>{
+                if(!child.isMesh || !/glass/i.test(child.material?.name||''))return;
+                child.material=child.material.clone();
+                if(child.material.emissive){
+                    child.material.emissive.set('#c17b32');
+                    child.material.emissiveIntensity=.16;
+                }
+            });
+            const flame=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:'#ffe1a0'}));
+            flame.position.set(0,-size.y*.08,0);
+            flame.scale.set(size.y*.035,size.y*.085,size.y*.035);
+            holder.add(flame);
+        }
+        holder.rotation.z=tilt*Math.PI/180;
+        if(grounded){
+            // Account for the tipped model's actual rotated footprint so it
+            // rests on the rocks rather than sinking into them.
+            holder.position.y=-new T.Box3().setFromObject(holder).min.y;
+        }
+        root.setObject3D('mesh',holder);
+        fallback.setAttribute('visible',false);
+    }).catch(()=>console.warn('Could not load lantern:',name));
 }
 
 function furnitureProp(name,x,y,z,height,angle=0,solid=true){
@@ -271,16 +313,18 @@ function buildWatchroom(){
     // telescope instead of the old procedural spyglass and aim it at the window.
     put('watchroom_telescope',watchroomSpyglass.x,floor,watchroomSpyglass.z,1.65,195);
 
-    // Orville's old, extinguished brass lantern on a barrel.
+    // Orville's old, extinguished iron lantern on a barrel.
     const lamp=storyPart(scene,'a-entity',{position:{x:watchroomLantern.x,y:floor+1.1,z:watchroomLantern.z}});
-    storyPart(lamp,'a-cylinder',{position:'0 0.045 0',radius:.15,height:.09,material:{color:'#665337',metalness:.55,roughness:.75}});
-    storyPart(lamp,'a-cylinder',{position:'0 0.235 0',radius:.105,height:.28,material:{color:'#a69266',transparent:true,opacity:.28,roughness:.35,depthWrite:false}});
-    storyPart(lamp,'a-cone',{position:'0 0.43 0','radius-bottom':.16,'radius-top':.055,height:.14,material:{color:'#665337',metalness:.6,roughness:.8}});
+    const fallback=storyPart(lamp,'a-entity',{});
+    storyPart(fallback,'a-cylinder',{position:'0 0.045 0',radius:.15,height:.09,material:{color:'#665337',metalness:.55,roughness:.75}});
+    storyPart(fallback,'a-cylinder',{position:'0 0.235 0',radius:.105,height:.28,material:{color:'#a69266',transparent:true,opacity:.28,roughness:.35,depthWrite:false}});
+    storyPart(fallback,'a-cone',{position:'0 0.43 0','radius-bottom':.16,'radius-top':.055,height:.14,material:{color:'#665337',metalness:.6,roughness:.8}});
     for(let i=0;i<4;i++){
         const angle=i*Math.PI/2;
-        storyPart(lamp,'a-cylinder',{position:{x:Math.sin(angle)*.115,y:.23,z:Math.cos(angle)*.115},radius:.012,height:.32,color:'#56462e'});
+        storyPart(fallback,'a-cylinder',{position:{x:Math.sin(angle)*.115,y:.23,z:Math.cos(angle)*.115},radius:.012,height:.32,color:'#56462e'});
     }
-    storyPart(lamp,'a-torus',{position:'0 0.55 0',radius:.075,'radius-tubular':.012,color:'#665337'});
+    storyPart(fallback,'a-torus',{position:'0 0.55 0',radius:.075,'radius-tubular':.012,color:'#665337'});
+    mountLanternModel(lamp,'medieval_iron_lantern',.60,fallback,{grounded:true});
     // Scattered traces near the upper stairs, no new obstruction.
     for(const [i,point] of watchroomGooTrail.entries()){
         const smear=storyEllipsoid(scene,point.x,floor+.01,point.z,.27+(i%3)*.09,.015,.34,'#304940');

@@ -1,0 +1,15 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('interior.js','utf8');
+const opening=fs.readFileSync('opening.js','utf8');
+const sketch=fs.readFileSync('sketch.js','utf8');
+const ctx=vm.createContext({console,stairLeft:-5});
+vm.runInContext(source,ctx);
+assert.equal(vm.runInContext('furnitureModels.gas_lantern',ctx),'models/gas_latern_01.glb');
+assert.equal(vm.runInContext('furnitureModels.medieval_iron_lantern',ctx),'models/medieval_iron_lantern__pbr_2k_cc0_game-ready.glb');
+assert(sketch.includes("mountLanternModel(lantern,'gas_lantern',.40,fallback,{lit:true})"));
+assert(opening.includes("mountLanternModel(lamp,'gas_lantern',.48,fallback,{grounded:true,tilt:65,lit:true})"));
+assert(source.includes("mountLanternModel(lamp,'medieval_iron_lantern',.60,fallback,{grounded:true})"));
+assert(sketch.includes("lantern.appendChild(lanternGlow)") && sketch.includes("lantern.setAttribute('visible',!ghostReunion)"));
+assert(opening.includes('intensity: 3; distance: 5; decay: 2'));
+assert(source.includes('fallback.setAttribute(\'visible\',false)'));
+console.log('PASS: correct GLBs and placement options for all three lanterns, preserved lighting and ghost-ending visibility');
