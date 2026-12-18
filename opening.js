@@ -131,11 +131,24 @@ function openingEyePath(amount){
 }
 
 function requestOpeningWake(){
-    if(!openingAwaitingWake || openingCinematicComplete)return false;
+    if(!openingAwaitingWake || openingWakeRequested || openingCinematicComplete)return false;
     openingWakeRequested=true;
     document.getElementById('arrivalWake').hidden=true;
+    document.getElementById('arrivalCover').style.cursor='';
     return true;
 }
+
+// Accept an ordinary click anywhere on the black screen, even if the game
+// canvas (rather than the text button) receives the event. Window-level audio
+// unlocking runs before this document capture handler.
+function handleOpeningWakeInput(event){
+    if(event.type==='keydown' && !['Enter','Space'].includes(event.code))return;
+    if(event.type!=='keydown' && event.button!==undefined && event.button!==0)return;
+    if(!requestOpeningWake())return;
+    event.preventDefault();
+    event.stopPropagation();
+}
+
 
 // Narration owns the black opening screen, never the gameplay subtitle HUD.
 function updateOpeningCinematic(now=millis()){
@@ -167,6 +180,7 @@ function updateOpeningCinematic(now=millis()){
         if(!openingWakeRequested){
             openingAwaitingWake=true;
             document.getElementById('arrivalWake').hidden=false;
+            cover.style.cursor='pointer';
             return true;
         }
         openingAwaitingWake=false;
@@ -199,9 +213,9 @@ function setupOpeningStory() {
     buildKeeper(scene);
     buildDiscoveryClues(scene);
     document.addEventListener('click', storyClick);
-    document.getElementById('arrivalWake').addEventListener('click',event=>{
-        event.stopPropagation();requestOpeningWake();
-    });
+    for(const eventName of ['pointerdown','click','keydown']){
+        document.addEventListener(eventName,handleOpeningWakeInput,true);
+    }
     let note = document.getElementById('keeperNote');
     note.addEventListener('click', function (event) {
         event.stopPropagation();
