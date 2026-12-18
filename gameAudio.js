@@ -6,6 +6,8 @@ const gameAudioNames=['key-insert','door-push','page-turn','goo-whoosh','monster
 let gameAudioLoading=false,monsterBreathVoice=null,monsterSnoreVoice=null,nextMonsterSnore=null;
 let walkingSoundDistance=0,lastWalkingSoundTime=-Infinity,lastWalkingSoundSurface=null;
 const lastGameVariant=new Map();
+const footstepFallbacks=new Map();
+let lastFootstepAttempt=-Infinity;
 
 function loadGameAudio(context){
     if(gameAudioLoading)return;
@@ -14,7 +16,7 @@ function loadGameAudio(context){
         fetch('audio/'+name+'.mp3').then(response=>{
             if(!response.ok)throw new Error('Audio unavailable: '+name);
             return response.arrayBuffer();
-        }).then(bytes=>context.decodeAudioData(bytes)).then(buffer=>gameAudioBuffers.set(name,buffer)).catch(()=>{});
+        }).then(bytes=>context.decodeAudioData(bytes)).then(buffer=>gameAudioBuffers.set(name,buffer)).catch(error=>console.warn('Could not decode game audio:',name,error));
     }
 }
 
@@ -41,10 +43,27 @@ function stopGameVoice(voice,fade=.25){
 
 function playGameVariant(group,volume=1,rate=1){
     const previous=lastGameVariant.get(group);
-    let i=1+Math.floor(Math.random()*6);
-    if(i===previous)i=i%6+1;
+    const choices=Array.from({length:6},(_,i)=>i+1);
+    const ready=choices.filter(i=>gameAudioBuffers.has(group+'-'+i));
+    const pool=ready.length?ready:choices;
+    const variations=pool.filter(i=>i!==previous);
+    const options=variations.length?variations:pool;
+    const i=options[Math.floor(Math.random()*options.length)];
     lastGameVariant.set(group,i);
-    return playGameSound(group+'-'+i,volume,rate);
+    const name=group+'-'+i;
+    const voice=playGameSound(name,volume,rate);
+    if(voice || group==='chop' || typeof Audio==='undefined' || document.hidden)return voice;
+    // Some embedded previews restrict fetch/decode but still allow local media.
+    // Use the same recorded step through a reusable media element in that case.
+    if(!footstepFallbacks.has(name)){
+        const media=new Audio('audio/'+name+'.mp3');
+        media.preload='auto';
+        footstepFallbacks.set(name,media);
+    }
+    const media=footstepFallbacks.get(name);
+    media.volume=Math.min(1,volume);
+    media.playbackRate=rate;
+    try{media.currentTime=0;media.play().catch(()=>{});return media;}catch(_){return null;}
 }
 
 function walkingAudioSurface(position,onStairs,inside){
@@ -56,15 +75,18 @@ function walkingAudioSurface(position,onStairs,inside){
 function updateWalkingAudio(distance,position,onStairs,inside){
     if(distance<=.0005 || document.hidden)return;
     const surface=walkingAudioSurface(position,onStairs,inside),now=millis();
-    // Same 2.6-unit stride as the walking animation, using actual accepted
-    // displacement rather than keys; hitting a wall or teleporting is silent.
-    if(now-lastWalkingSoundTime>850 || surface!==lastWalkingSoundSurface)walkingSoundDistance=2.6;
+    // Normal walking matches the animation; stairs use shorter steps.
+    const stride=surface==='stairs'?1.8:2.6;
+    if(now-lastWalkingSoundTime>850 || surface!==lastWalkingSoundSurface)walkingSoundDistance=stride;
     walkingSoundDistance+=distance;
-    if(walkingSoundDistance<2.6 || now-lastWalkingSoundTime<180)return;
-    walkingSoundDistance%=2.6;
+    if(walkingSoundDistance<stride || now-lastWalkingSoundTime<180 || now-lastFootstepAttempt<120)return;
+    lastFootstepAttempt=now;
+    const volume=surface==='sand'?1.1:1.05;
+    const voice=playGameVariant(surface,volume,(surface==='stairs'?1.18:1.38)+Math.random()*.12);
+    // If audio is still loading, leave the stride ready for the next attempt.
+    if(!voice)return;
+    walkingSoundDistance%=stride;
     lastWalkingSoundTime=now;lastWalkingSoundSurface=surface;
-    const volume=surface==='sand'?.7:1.15;
-    playGameVariant(surface,volume,(surface==='stairs'?1.18:1.38)+Math.random()*.12);
 }
 
 function monsterAudioMode(state,position,inside,bossFight,blocked=false){

@@ -25,4 +25,11 @@ clock=400;step(2.4);assert.equal(played.length,2);
 clock=700;step(.2,true);assert.equal(played[2][0],'stairs');
 clock=1000;step(.2,false,false);assert.equal(played[3][0],'sand');
 clock=1200;step(0);assert.equal(played.length,4);
+// A not-yet-loaded first footstep is not silently consumed.
+clock=3000;run("playGameVariant=()=>null");step(.1);
+assert.equal(played.length,4);
+clock=3150;run("playGameVariant=(group,vol,rate)=>played.push([group,vol,rate])");step(.1);
+assert.equal(played.length,5);
+clock=3400;step(.1,true);assert.equal(played[5][0],'stairs');
+clock=3900;step(1.8,true);assert.equal(played[6][0],'stairs');
 console.log('Recorded audio integration checks passed.');

@@ -4,9 +4,9 @@ The following recordings are used in the game. All are from Freesound and are pu
 
 | Original recording | Creator | License | In-game files / modifications |
 | --- | --- | --- | --- |
-| [FootstepsOnWoodenStairs.wav](https://freesound.org/people/Sclolex/sounds/210573/) | Sclolex | CC0 | `audio/stairs-1.mp3`–`stairs-6.mp3`; isolated individual steps, trimmed and faded, played faster to match movement. |
-| [FootstepsOnCreakyWood.wav](https://freesound.org/people/Sclolex/sounds/210572/) | Sclolex | CC0 | `audio/floor-1.mp3`–`floor-6.mp3`; isolated steps, trimmed and faded, sped up in game. |
-| [steps, sand, river, NY.wav](https://freesound.org/people/labanca/sounds/529153/) | labanca | CC0 | `audio/sand-1.mp3`–`sand-6.mp3`; isolated steps, reduced background noise, quieter mix. |
+| [FootstepsOnWoodenStairs.wav](https://freesound.org/people/Sclolex/sounds/210573/) | Sclolex | CC0 | `audio/stairs-1.mp3`–`stairs-6.mp3`; isolated individual steps, trimmed, leveled and faded, played faster to match movement. |
+| [FootstepsOnCreakyWood.wav](https://freesound.org/people/Sclolex/sounds/210572/) | Sclolex | CC0 | `audio/floor-1.mp3`–`floor-6.mp3`; isolated steps, trimmed, leveled and faded, sped up in game. |
+| [steps, sand, river, NY.wav](https://freesound.org/people/labanca/sounds/529153/) | labanca | CC0 | `audio/sand-1.mp3`–`sand-6.mp3`; isolated steps, gentle background noise reduction, leveled to match indoor footsteps. |
 | [door opening with keys](https://freesound.org/people/emapuree/sounds/848751/) | emapuree | CC0 | `audio/key-insert.mp3`, `audio/door-push.mp3`; separate key and door portions for the two interactions. |
 | [Page turned](https://freesound.org/people/Beussa/sounds/749880/) | Beussa | CC0 | `audio/page-turn.mp3`; trimmed, slight volume adjustment for the diary page flip. |
 | [chopping wood_medium [459]](https://freesound.org/people/ElSchorscho/sounds/847818/) | ElSchorscho | CC0 | `audio/chop-1.mp3`–`chop-6.mp3`; six individual impacts used for successful cuts. |
