@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 let clock=0;
 const prompt={textContent:''},look={data:{enabled:true}},cameraEntity={components:{'look-controls':look},setAttribute(k,p,v){look.data.enabled=v}};
 const camera={el:cameraEntity,getWorldDirection(){return facing}};
-let facing={x:0,z:-1};
+let facing={x:0,z:1};
 const ctx=vm.createContext({Math,millis:()=>clock,playerEyeHeight:1.65,lanternBrokenBay:6,
     AFRAME:{THREE:{Vector3:class{}}},document:{getElementById:id=>id==='VRScene'?{camera}:prompt}});
 for(const f of ['npcDialogue.js','finalBoss.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
@@ -11,7 +11,8 @@ run(`
     const element=visible=>({attrs:{visible},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},
         object3D:{traverse(fn){fn({isMesh:true,material:{opacity:1}})}}});
     finalMonster=element(false);finalOrville=element(false);finalOrvilleReveal={};
-    let dialogue=null,conversations=[],growls=0,lookDirection;
+    let dialogue=null,conversations=[],growls=0,lookDirection,thoughts=[];
+    let storyMessage=(msg,duration)=>thoughts.push({msg,duration});
     const movementKeys=new Set(['KeyW']);
     let faceTeleportDirection=direction=>lookDirection=direction;
     let playFinalCreatureGrowl=()=>growls++;
@@ -32,7 +33,14 @@ run('updateFinalBoss({...player,y:33.65})');
 assert(run('!finalOrville.attrs.visible && !finalOrville.object3D.visible'));
 run('updateFinalBoss(player)');
 assert(run('finalOrville.attrs.visible && finalOrville.object3D.visible'));
-assert(run('finalBossState==="waiting" && finalOrvilleTarget.enabled && conversations.length===0 && !finalBossLocksMovement()'));
+assert(run('thoughts.length===0'));facing={x:.38,z:-.92};run('updateFinalBoss(player)');
+assert(run('finalBossState==="waiting" && !finalOrvilleTarget.enabled && conversations.length===0 && !finalBossLocksMovement()'));
+assert(run('Math.abs(Math.hypot(finalOrvilleAnchor.x,finalOrvilleAnchor.z)-11)<1e-8'));
+assert(run('thoughts.length===1 && thoughts[0].msg==="Orville! Is that you?!"'));
+run('updateFinalBoss(player)');assert(run('thoughts.length===1'));
+assert(run('!beginFinalOrvilleTalk(player)'));
+run('player={x:finalWindowDirection.x*8.8,y:42.15,z:finalWindowDirection.z*8.8};updateFinalBoss(player)');
+assert(run('finalOrvilleTarget.enabled && thoughts.length===1'));
 assert(run('!beginFinalOrvilleTalk({x:0,y:42.15,z:0})'));
 assert(run('beginFinalOrvilleTalk(player)'));
 assert(run('finalBossState==="orvilleDialogue" && !finalMonster.attrs.visible && finalBossLocksMovement() && finalOrvilleLook!==null && movementKeys.size===0'));

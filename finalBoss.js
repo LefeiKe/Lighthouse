@@ -4,7 +4,9 @@ let finalBossState = 'waiting';
 let finalOrvilleReveal,finalOrvilleSprite,finalOrvilleTarget;
 const finalWindowAngle=(lanternBrokenBay+.5)*Math.PI/4;
 const finalWindowDirection={x:Math.cos(finalWindowAngle),z:Math.sin(finalWindowAngle)};
-const finalOrvilleAnchor={x:finalWindowDirection.x*6.85,z:finalWindowDirection.z*6.85};
+// Stand just inside the balcony's outer railing (radius 11.65).
+const finalOrvilleAnchor={x:finalWindowDirection.x*11.0,z:finalWindowDirection.z*11.0};
+let finalOrvilleSeen=false;
 let finalOrvilleLook=null,finalOrvilleLookControl=null;
 const finalCreatureAnchor={x:0,z:.4};
 let finalOrvilleDepartedAt=0,finalCreatureReadyAt=0;
@@ -466,12 +468,28 @@ function releaseFinalOrvilleLook(){
     finalOrvilleLookControl=null;finalOrvilleLook=null;
     movementKeys.clear();
 }
-function finalPlayerFacingCreature(position){
+function finalPlayerLookingAt(position,anchor,threshold=.72){
     const camera=document.getElementById('VRScene').camera;
     if(!camera)return false;
     const forward=camera.getWorldDirection(new AFRAME.THREE.Vector3());
-    const dx=finalCreatureAnchor.x-position.x,dz=finalCreatureAnchor.z-position.z;
-    return (forward.x*dx+forward.z*dz)/Math.max(.001,Math.hypot(dx,dz))>.72;
+    const dx=anchor.x-position.x,dz=anchor.z-position.z;
+    return (forward.x*dx+forward.z*dz)/Math.max(.001,Math.hypot(dx,dz))>threshold;
+}
+function finalPlayerFacingCreature(position){
+    return finalPlayerLookingAt(position,finalCreatureAnchor);
+}
+function spotFinalOrville(position){
+    if(finalOrvilleSeen || finalBossState!=='waiting' ||
+        Math.abs(position.y-playerEyeHeight-finalRoomY)>1.3 || npcDialogueActive())return false;
+    const dx=finalOrvilleAnchor.x-position.x,dz=finalOrvilleAnchor.z-position.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance>11 || !finalPlayerLookingAt(position,finalOrvilleAnchor,.77))return false;
+    // Don't discover the spirit through the central opaque beacon pedestal.
+    const t=Math.max(0,Math.min(1,-(position.x*dx+position.z*dz)/Math.max(.001,distance*distance)));
+    if(Math.hypot(position.x+dx*t,position.z+dz*t)<1.85)return false;
+    finalOrvilleSeen=true;
+    storyMessage('Orville! Is that you?!',4000);
+    return true;
 }
 function faceFinalMonsterTowardOrville(){
     finalMonster.setAttribute('rotation',{x:0,y:Math.atan2(finalOrvilleAnchor.x-finalCreatureAnchor.x,
@@ -480,7 +498,7 @@ function faceFinalMonsterTowardOrville(){
 function canTalkToFinalOrville(position){
     if(finalBossState!=='waiting' || npcDialogueActive() || !['teddy','scarf','blanket'].every(hasToken))return false;
     const radial=position.x*finalWindowDirection.x+position.z*finalWindowDirection.z;
-    return Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && radial>=2.5 && radial<=6.75 &&
+    return Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && radial>=7.55 && radial<=10.8 &&
         Math.hypot(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)<3.4;
 }
 function beginFinalOrvilleTalk(position){
@@ -531,6 +549,7 @@ function updateFinalBoss(position){
     }
     const onLanternFloor=Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && Math.hypot(position.x,position.z)<11;
     if(finalBossState==='waiting'){
+        spotFinalOrville(position);
         const nearby=canTalkToFinalOrville(position);
         if(finalOrvilleTarget)finalOrvilleTarget.enabled=nearby;
         if(nearby)document.getElementById('storyPrompt').textContent='Click to interact';
@@ -554,7 +573,7 @@ function updateFinalBoss(position){
         if(showNPCDialogue(finalIntroduction.filter(line=>line[0]==='Creature'),showFinalChoice,{
             id:'final-creature',
             anchor:{x:finalCreatureAnchor.x,y:finalRoomY+playerEyeHeight,z:finalCreatureAnchor.z},
-            range:8,resumeRange:7,valid:()=>finalBossState==='creatureDialogue'
+            range:14,resumeRange:12,valid:()=>finalBossState==='creatureDialogue'
         }))finalBossState='creatureDialogue';
     }else if(finalBossState==='reason'){
         const elapsed=now-finalSequenceAt;
