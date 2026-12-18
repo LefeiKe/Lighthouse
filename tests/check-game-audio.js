@@ -56,7 +56,7 @@ click({closest:()=>({id:'sewingRestart'})},2);
 click({closest:()=>({id:'arrivalWake'})});
 assert.equal(effects.length,0);
 click({closest:()=>({id:'sewingRestart'})});
-assert.deepEqual(Array.from(effects[0]),['wooden-click',.18]);
+assert.deepEqual(Array.from(effects[0]),['wooden-click',.28]);
 run("playInteractionSound('bookflip',.38)");
 assert.deepEqual(Array.from(effects[1]),['bookflip',.38]);
 console.log('Recorded audio integration checks passed.');

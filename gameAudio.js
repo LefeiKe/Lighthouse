@@ -47,7 +47,7 @@ function playInteractionSound(name,volume){
     media.volume=Math.min(1,volume);
     try{media.currentTime=0;media.play().catch(()=>{});}catch(_){}
 }
-function playInteractionClick(){playInteractionSound('wooden-click',.18);}
+function playInteractionClick(){playInteractionSound('wooden-click',.28);}
 function playClickableControlSound(event){
     if(event.button!==undefined && event.button!==0)return;
     const control=event.target?.closest?.('button:not([disabled]), a[href], [role="button"]:not([aria-disabled="true"])');
