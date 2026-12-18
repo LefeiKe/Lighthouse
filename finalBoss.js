@@ -85,7 +85,7 @@ function setupFinalBoss() {
     }
 
     // Reuse primitive shapes so Orville is distinct and no external model is required.
-    finalOrville=finalShape(scene,'a-entity',{position:{x:finalOrvilleAnchor.x,y:finalRoomY+.12,z:finalOrvilleAnchor.z}});
+    finalOrville=finalShape(scene,'a-entity',{position:{x:finalOrvilleAnchor.x,y:finalRoomY+.12,z:finalOrvilleAnchor.z},visible:false});
     const orvilleFallback=finalShape(finalOrville,'a-entity',{position:'0 1.13 0'});
     finalOrvilleReveal=createGhostReveal();
     finalOrville.object3D.visible=false;
@@ -480,7 +480,7 @@ function faceFinalMonsterTowardOrville(){
 function canTalkToFinalOrville(position){
     if(finalBossState!=='waiting' || npcDialogueActive() || !['teddy','scarf','blanket'].every(hasToken))return false;
     const radial=position.x*finalWindowDirection.x+position.z*finalWindowDirection.z;
-    return Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && radial>=2.5 && radial<=6.35 &&
+    return Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && radial>=2.5 && radial<=6.75 &&
         Math.hypot(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)<3.4;
 }
 function beginFinalOrvilleTalk(position){
@@ -510,15 +510,17 @@ function updateFinalBoss(position){
     // each other or coexist in the introduction.
     if(finalOrville && finalOrvilleReveal){
         const showOrville=['waiting','orvilleDialogue','orvilleDeparting'].includes(finalBossState);
-        const visible=showOrville && finalOrville.getAttribute('visible')!==false &&
-            Math.abs(position.y-playerEyeHeight-finalRoomY)<1.5;
+        // Do not use the previous frame's visibility as a condition for
+        // visibility now: the off-floor hidden state must not latch forever.
+        const visible=showOrville && Math.abs(position.y-playerEyeHeight-finalRoomY)<1.5;
+        if(finalOrville.getAttribute('visible')!==visible)finalOrville.setAttribute('visible',visible);
         if(showOrville && finalBossState!=='ghostEnding'){
             finalOrville.setAttribute('position',{x:finalOrvilleAnchor.x,
                 y:finalRoomY+.12+Math.sin(now/950)*.07,z:finalOrvilleAnchor.z});
             finalOrville.setAttribute('rotation',{x:0,y:Math.atan2(position.x-finalOrvilleAnchor.x,position.z-finalOrvilleAnchor.z)*180/Math.PI,z:0});
             if(typeof updateGhostSprite==='function')updateGhostSprite(finalOrvilleSprite,now);
         }
-        updateGhostReveal(finalOrville,finalOrvilleReveal,document.getElementById('VRScene'),now/1000,visible,1.2);
+        updateGhostReveal(finalOrville,finalOrvilleReveal,document.getElementById('VRScene'),now/1000,visible,1.2,.62);
         if(visible && finalBossState==='orvilleDeparting'){
             const fade=Math.max(0,1-(now-finalOrvilleDepartedAt)/finalOrvilleFadeDuration);
             finalOrville.object3D.traverse(mesh=>{

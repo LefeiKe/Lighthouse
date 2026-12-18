@@ -10,21 +10,28 @@ const run=code=>vm.runInContext(code,ctx);
 run(`
     const element=visible=>({attrs:{visible},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},
         object3D:{traverse(fn){fn({isMesh:true,material:{opacity:1}})}}});
-    finalMonster=element(false);finalOrville=element(true);finalOrvilleReveal={};
+    finalMonster=element(false);finalOrville=element(false);finalOrvilleReveal={};
     let dialogue=null,conversations=[],growls=0,lookDirection;
     const movementKeys=new Set(['KeyW']);
     let faceTeleportDirection=direction=>lookDirection=direction;
     let playFinalCreatureGrowl=()=>growls++;
     npcDialogueActive=()=>dialogue!==null;
     showNPCDialogue=(lines,onComplete,proximity)=>{dialogue={lines,onComplete,proximity};conversations.push(lines);return true};
-    updateGhostReveal=()=>{};
+    updateGhostReveal=(root,state,scene,time,visible)=>{root.object3D.visible=visible};
     let hasToken=()=>true;
     showFinalChoice=()=>{finalBossState='choice'};
     function finishConversation(){const done=dialogue.onComplete;dialogue=null;done()}
     let player={x:finalWindowDirection.x*4.6,y:42.15,z:finalWindowDirection.z*4.6};
     finalOrvilleTarget={enabled:false};
+    updateFinalBoss({...player,y:33.65});
+    if(finalOrville.object3D.visible)throw Error('Orville must remain hidden downstairs');
     updateFinalBoss(player);
 `);
+assert(run('finalOrville.attrs.visible && finalOrville.object3D.visible'));
+run('updateFinalBoss({...player,y:33.65})');
+assert(run('!finalOrville.attrs.visible && !finalOrville.object3D.visible'));
+run('updateFinalBoss(player)');
+assert(run('finalOrville.attrs.visible && finalOrville.object3D.visible'));
 assert(run('finalBossState==="waiting" && finalOrvilleTarget.enabled && conversations.length===0 && !finalBossLocksMovement()'));
 assert(run('!beginFinalOrvilleTalk({x:0,y:42.15,z:0})'));
 assert(run('beginFinalOrvilleTalk(player)'));
