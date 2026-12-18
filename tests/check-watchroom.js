@@ -105,3 +105,10 @@ for(const line of ['I have heard a clear murmuring in the night.','More than a w
     assert(html.includes(line));
 }
 console.log('PASS: animated forward/backwards diary, page bounds, interrupted entry, blank leaf, resume, one-time reaction, preserved original note and shared paper texture');
+
+// Four source nodes, one floor each, with no floor-1 rug and no stairwell overlap.
+assert(run('floorCarpets.length===4 && floorCarpets.map(r=>r.floor).join(",")==="8,16,24,32"'));
+assert(run('floorCarpets.every((r,i)=>r.node==="SM_Carpet_0"+(i+1) && r.x-r.width/2>stairOffset+stairwellHalfWidth)'));
+assert(run('furnitureModels.watchroom_desk==="models/old_desk_scene.glb" && furnitureModels.watchroom_chair==="models/rustic_chair.glb" && furnitureModels.watchroom_telescope==="models/telescope.glb"'));
+assert(run('furnitureModels.carpet_bundle==="models/carpet.glb"'));
+console.log('PASS: all four carpet components assigned to separate upper floors and new watchroom furniture paths');

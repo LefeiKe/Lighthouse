@@ -2,6 +2,10 @@
 const furnitureModels={
     "keeper_coffee_table":"models/keeper-coffee-table.glb",
     "keeper_armchair":"models/keeper-armchair.glb",
+    "watchroom_desk":"models/old_desk_scene.glb",
+    "watchroom_chair":"models/rustic_chair.glb",
+    "watchroom_telescope":"models/telescope.glb",
+    "carpet_bundle":"models/carpet.glb",
     "binder_notebook_1k": "models/binder_notebook_1k/binder_notebook_1k.gltf",
     "dining_table_2k": "models/dining_table_2k/dining_table_2k.gltf",
     "folding_wooden_stool_2k": "models/folding_wooden_stool_2k/folding_wooden_stool_2k.gltf",
@@ -15,13 +19,10 @@ const furnitureModels={
 const furnitureColliders=[];
 const furnitureTemplates=new Map();
 
-function furnitureProp(name,x,y,z,height,angle=0,solid=true){
-    const T=AFRAME.THREE;
-    const scene=document.getElementById('VRScene');
-    const root=storyPart(scene,'a-entity',{position:{x,y,z},rotation:{x:0,y:angle,z:0}});
-    if(!furnitureModels[name])return root;
-    // Share model loading and textures between repeated props.
+// One hidden source per asset, shared by every placement and rug component.
+function loadFurnitureTemplate(name){
     if(!furnitureTemplates.has(name)){
+        const scene=document.getElementById('VRScene');
         furnitureTemplates.set(name,new Promise((resolve,reject)=>{
             const source=storyPart(scene,'a-entity',{visible:false});
             source.addEventListener('model-loaded',()=>resolve(source.getObject3D('mesh')),{once:true});
@@ -29,7 +30,15 @@ function furnitureProp(name,x,y,z,height,angle=0,solid=true){
             source.setAttribute('gltf-model','url('+furnitureModels[name]+')');
         }));
     }
-    furnitureTemplates.get(name).then(template=>{
+    return furnitureTemplates.get(name);
+}
+
+function furnitureProp(name,x,y,z,height,angle=0,solid=true){
+    const T=AFRAME.THREE;
+    const scene=document.getElementById('VRScene');
+    const root=storyPart(scene,'a-entity',{position:{x,y,z},rotation:{x:0,y:angle,z:0}});
+    if(!furnitureModels[name])return root;
+    loadFurnitureTemplate(name).then(template=>{
         const mesh=template.clone(true);
         const box=new T.Box3().setFromObject(mesh);
         const size=box.getSize(new T.Vector3());
@@ -94,9 +103,47 @@ function buildInterior(){
     put('treasure_chest_2k',6.2,24,2.2,0.75,12);
     // Fifth storey (level 4): Orville's watchroom, between the seal and beacon.
     buildWatchroom();
+    buildFloorCarpets();
     // Leave the lantern room open for the final encounter.
 }
 
+
+// Extract the four named rugs, keeping their original UVs and shared textures.
+const floorCarpets=[
+    {node:'SM_Carpet_01',floor:8,x:3.25,z:1.25,width:4.5,angle:0},
+    {node:'SM_Carpet_02',floor:16,x:3.1,z:-.35,width:4.5,angle:0},
+    {node:'SM_Carpet_03',floor:24,x:3.2,z:2.1,width:4.5,angle:0},
+    {node:'SM_Carpet_04',floor:32,x:2.6,z:.3,width:4.5,angle:0}
+];
+function extractFloorCarpet(template,nodeName,T){
+    const original=template.getObjectByName(nodeName);
+    if(!original)return null;
+    template.updateWorldMatrix(true,true);
+    const rug=original.clone(true);
+    // Keep the model's source-space orientation, but remove the bundle offset.
+    original.matrixWorld.decompose(rug.position,rug.quaternion,rug.scale);
+    rug.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(rug),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+    const width=Math.max(size.x,size.z);
+    if(width<=0)return null;
+    rug.position.x-=center.x;rug.position.y-=bounds.min.y;rug.position.z-=center.z;
+    return {rug,width};
+}
+function buildFloorCarpets(){
+    const T=AFRAME.THREE,scene=document.getElementById('VRScene');
+    loadFurnitureTemplate('carpet_bundle').then(template=>{
+        for(const placement of floorCarpets){
+            const part=extractFloorCarpet(template,placement.node,T);
+            if(!part){console.warn('Missing carpet component:',placement.node);continue;}
+            const root=storyPart(scene,'a-entity',{position:{x:placement.x,y:placement.floor+.018,z:placement.z},
+                rotation:{x:0,y:placement.angle,z:0}});
+            const holder=new T.Group();
+            holder.add(part.rug);holder.scale.setScalar(placement.width/part.width);
+            root.setObject3D('mesh',holder);
+            // No collision: the thin carpet is purely decorative.
+        }
+    }).catch(()=>console.warn('Could not load carpets'));
+}
 
 // Reuse existing furniture and a few low-poly nautical props. The watchroom
 // is atmospheric only: no additional token, puzzle, or gate.
@@ -189,12 +236,14 @@ function buildWatchroom(){
     put('metal_jerrycan_1k',6.0,floor,-5.2,.53,0);
     put('metal_jerrycan_1k',5.4,floor,-5.3,.48,45);
     put('wine_barrel_01_2k',watchroomLantern.x,floor,watchroomLantern.z,1.1,90);
-    put('dining_table_2k',watchroomDesk.x,floor,watchroomDesk.z,.86,0);
-    put('folding_wooden_stool_2k',2.4,floor,-4.65,.53,15);
-    put('binder_notebook_1k',3.0,floor+.87,-6.3,.065,18,false);
+    const desk=put('watchroom_desk',watchroomDesk.x,floor,watchroomDesk.z,1.16,0);
+    // The scanned chair faces +Z in its source model. Turn it toward the desk.
+    put('watchroom_chair',2.4,floor,-4.8,1.05,180);
+    // Allow the diary to be read from the desk even if the scan's props overlap it.
+    addStoryTarget(desk,showWatchroomJournal,'Read Orville’s diary',3.1);
 
     // Open logbook: aged pages, a dark cover, central spine and ink marks.
-    const book=storyPart(scene,'a-entity',{position:{x:watchroomDesk.x-.22,y:floor+.89,z:watchroomDesk.z},rotation:'0 -12 0'});
+    const book=storyPart(scene,'a-entity',{position:{x:watchroomDesk.x-.22,y:floor+.89,z:watchroomDesk.z+.12},rotation:'0 -12 0'});
     storyBox(book,0,0,0,.64,.042,.44,'#463329');
     for(const side of [-1,1]){
         const page=storyBox(book,side*.15,.028,0,.285,.025,.40,'#ddc69c');
@@ -205,27 +254,9 @@ function buildWatchroom(){
     storyPart(book,'a-box',{width:.8,height:.27,depth:.65,material:'transparent: true; opacity: 0; depthWrite: false'});
     addStoryTarget(book,showWatchroomJournal,'Read Orville’s diary',3.1);
 
-    // Loose chart and compass on the desk.
-    const chart=storyPart(scene,'a-entity',{position:{x:1.92,y:floor+.875,z:-5.83},rotation:'0 19 0'});
-    const sheet=storyBox(chart,0,0,0,.38,.012,.48,'#d4c49a');
-    sheet.setAttribute('material',{src:'#keeperPaperTexture',roughness:1,color:'#e6d6b0'});
-    for(let i=0;i<5;i++)storyBox(chart,-.01,.009,-.17+i*.07,.29,.005,.005,'#86775c');
-    storyPart(chart,'a-cylinder',{position:'0.11 0.025 0.11',radius:.075,height:.035,color:'#9a7546'});
-    storyPart(chart,'a-cylinder',{position:'0.11 0.045 0.11',radius:.06,height:.01,color:'#e2cca2'});
-    storyBox(chart,.11,.052,.11,.01,.005,.095,'#50433b');
-
-    // Brass spyglass on a wooden tripod, pointed out of the southern window.
-    const spy=storyPart(scene,'a-entity',{position:{x:watchroomSpyglass.x,y:floor,z:watchroomSpyglass.z},rotation:'0 15 0'});
-    for(let i=0;i<3;i++){
-        const a=i*Math.PI*2/3;
-        architectureBar(spy,[Math.sin(a)*.46,.04,Math.cos(a)*.46],[0,1.22,0],.036,'siding');
-    }
-    const tube=storyPart(spy,'a-entity',{position:'0 1.33 0',rotation:'80 0 0'});
-    storyPart(tube,'a-cylinder',{radius:.10,height:.82,color:'#8b703e',material:{color:'#8b703e',metalness:.65,roughness:.55}});
-    storyPart(tube,'a-cylinder',{position:'0 0.42 0',radius:.145,height:.13,color:'#8c7146'});
-    storyPart(tube,'a-cylinder',{position:'0 0.49 0',radius:.12,height:.025,material:{color:'#526666',metalness:.3,roughness:.2}});
-    storyPart(tube,'a-cylinder',{position:'0 -0.46 0',radius:.065,height:.17,color:'#41362c'});
-    furnitureColliders.push({x:watchroomSpyglass.x,y:floor,z:watchroomSpyglass.z,angle:0,w:.45,d:.45,h:1.6});
+    // The new desk scan includes its own period decorations. Use the uploaded
+    // telescope instead of the old procedural spyglass and aim it at the window.
+    put('watchroom_telescope',watchroomSpyglass.x,floor,watchroomSpyglass.z,1.65,195);
 
     // Orville's old, extinguished brass lantern on a barrel.
     const lamp=storyPart(scene,'a-entity',{position:{x:watchroomLantern.x,y:floor+1.1,z:watchroomLantern.z}});
