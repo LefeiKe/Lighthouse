@@ -25,7 +25,7 @@ Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from emb
 
 ## Sky background
 
-[Hazy Horizon Sunset Outdoor Sky HDRI, Pink & Orange](https://www.poliigon.com/hdri/hazy-horizon-sunset-outdoor-sky-hdri-pink-orange/3537#license-info) by Poliigon, under the [Poliigon Free License](https://help.poliigon.com/en/articles/8749749-asset-use-licensing). Used as the environmental sky texture.
+[Qwantani Dusk 2 (Pure Sky)](https://polyhaven.com/a/qwantani_dusk_2_puresky) by Greg Zaal (photography) and Jarod Guest (processing), from Poly Haven, licensed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Tonemapped panorama resized to 2048 × 1024 for the environmental sky and project page.
 
 ## Artwork
 
