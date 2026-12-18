@@ -482,6 +482,12 @@ function updateFinalFall(elapsed){
         enterRevengeComic();return;
     }
     const inward={x:-finalWindowDirection.x,y:.12,z:-finalWindowDirection.z};
+    // Let the last growl build tension 700 ms before the goo hits.
+    // The render loop and cinematic timer share this one-shot guard.
+    if(elapsed>=finalCollapseDuration-700 && finalSequenceStep===0){
+        finalSequenceStep=1;
+        if(typeof playFinalCreatureGrowl==='function')playFinalCreatureGrowl();
+    }
     if(elapsed<finalCollapseDuration){
         // 0–2.6 s: show the beacon relighting and the sea monster visibly
         // sinking into an expanding, low-lying puddle. No player displacement.
@@ -505,12 +511,6 @@ function updateFinalFall(elapsed){
     finalMonster.setAttribute('visible',false);
     finalGoo.setAttribute('visible',true);
     if(flight<finalPushDuration){
-        // The last roar belongs to the impact, not the earlier collapse.
-        // Both the render loop and the cinematic timer may reach this frame.
-        if(finalSequenceStep===0){
-            finalSequenceStep=1;
-            if(typeof playFinalCreatureGrowl==='function')playFinalCreatureGrowl();
-        }
         const t=Math.max(0,Math.min(1,flight/finalPushDuration)),e=t*t;
         finalGoo.setAttribute('scale',{x:3.45+t*3,y:.74+.5*Math.sin(t*Math.PI),z:3.45+t*3});
         moveFinalFallCamera({

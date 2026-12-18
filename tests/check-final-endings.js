@@ -38,12 +38,14 @@ assert(run('finalBeaconLit && finalMonster.attrs.visible[0] && !finalGoo.attrs.v
 clock=1100;run('updateFinalBoss({})');
 assert(run('finalMonster.attrs.scale[0].y<1 && finalGoo.attrs.visible[0]'));
 assert(run('camera.x===finalFallStart.x && camera.z===finalFallStart.z && camera.y===finalFallStart.y'));
+clock=1899;run('updateFinalBoss({})');
+assert.equal(run('pushGrowls'),0);
+clock=1900;run('updateFinalBoss({})');
+assert.equal(run('pushGrowls'),1);
+assert(run('camera.z===finalFallStart.z'));
 clock=2500;run('updateFinalBoss({})');
 assert(run('!finalMonster.attrs.visible[0] && finalGoo.attrs.scale[0].x>3 && camera.z===finalFallStart.z'));
-assert.equal(run('pushGrowls'),0);
-clock=2600;run('updateFinalBoss({})');
-assert.equal(run('pushGrowls'),1);
-run('updateFinalBoss({});updateFinalFall(2600)');
+clock=2600;run('updateFinalBoss({});updateFinalFall(2600)');
 assert.equal(run('pushGrowls'),1);
 clock=3649;run('updateFinalBoss({})');
 assert(run('camera.z<-12 && camera.y>42 && Math.hypot(camera.x,camera.z)>12'));
