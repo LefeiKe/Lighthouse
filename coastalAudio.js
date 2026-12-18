@@ -252,3 +252,38 @@ function updateStoveAudio(position,muted=false){
     const target=Math.round(presence*64)/64*.82;
     setStoveVolume(target);
 }
+
+// A one-shot throat-like rumble, independent of the muted indoor weather mix.
+// Reuse the unlocked Web Audio context: no large audio asset or new permission.
+function playFinalCreatureGrowl(){
+    if(!coastalAudio || coastalAudio.context.state!=='running' || document.hidden)return;
+    const {context,buffer}=coastalAudio,now=context.currentTime,duration=1.8;
+    const voice=context.createOscillator(),overtone=context.createOscillator();
+    const noise=context.createBufferSource(),filter=context.createBiquadFilter();
+    const body=context.createGain(),grit=context.createGain(),envelope=context.createGain();
+    const tremor=context.createOscillator(),depth=context.createGain();
+    voice.type='triangle';overtone.type='sawtooth';
+    voice.frequency.setValueAtTime(82,now);
+    voice.frequency.linearRampToValueAtTime(105,now+.32);
+    voice.frequency.exponentialRampToValueAtTime(45,now+duration);
+    overtone.frequency.setValueAtTime(164,now);
+    overtone.frequency.linearRampToValueAtTime(208,now+.32);
+    overtone.frequency.exponentialRampToValueAtTime(90,now+duration);
+    body.gain.value=.45;grit.gain.value=.22;
+    noise.buffer=buffer;
+    filter.type='lowpass';filter.Q.value=2.1;
+    filter.frequency.setValueAtTime(460,now);
+    filter.frequency.exponentialRampToValueAtTime(170,now+duration);
+    envelope.gain.setValueAtTime(.0001,now);
+    envelope.gain.linearRampToValueAtTime(.28,now+.26);
+    envelope.gain.linearRampToValueAtTime(.18,now+.95);
+    envelope.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    tremor.frequency.value=28;depth.gain.value=.045;
+    tremor.connect(depth);depth.connect(envelope.gain);
+    voice.connect(body);overtone.connect(grit);noise.connect(grit);
+    body.connect(filter);grit.connect(filter);filter.connect(envelope);
+    envelope.connect(context.destination);
+    const nodes=[voice,overtone,noise,tremor,depth,body,grit,filter,envelope];
+    voice.onended=()=>nodes.forEach(node=>node.disconnect());
+    for(const source of [voice,overtone,noise,tremor]){source.start(now);source.stop(now+duration);}
+}

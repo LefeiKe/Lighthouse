@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 let clock=0,watchdog=null,comicTick=null;
-const ctx=vm.createContext({Math,setTimeout:fn=>{watchdog=fn;return 1},clearTimeout:()=>{watchdog=null},setInterval:fn=>{comicTick=fn;return 2},clearInterval:()=>{comicTick=null},playerEyeHeight:1.65,millis:()=>clock,document:{pointerLockElement:null}});
+const ctx=vm.createContext({lanternBrokenBay:6,Math,setTimeout:fn=>{watchdog=fn;return 1},clearTimeout:()=>{watchdog=null},setInterval:fn=>{comicTick=fn;return 2},clearInterval:()=>{comicTick=null},playerEyeHeight:1.65,millis:()=>clock,document:{pointerLockElement:null}});
 vm.runInContext(fs.readFileSync('finalBoss.js','utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 run(`
@@ -21,10 +21,10 @@ run(`
 `);
 assert(run('finalBeaconLit && finalBeacon.attrs.visible[0] && finalBossCinematicActive()'));
 clock=799;run('updateFinalBoss({})');
-assert(run('camera.x>13 && camera.y>42 && Math.hypot(camera.x,camera.z)>12'));
+assert(run('camera.z<-12 && camera.y>42 && Math.hypot(camera.x,camera.z)>12'));
 assert(run('Math.abs(gravity.floorY-(camera.y-playerEyeHeight))<1e-8'));
 clock=1400;run('updateFinalBoss({})');
-assert(run('camera.y<23 && camera.x>17'));
+assert(run('camera.y<23 && camera.z<-16'));
 clock=1550;run('updateFinalBoss({})');
 assert(run('finalBossState==="fallComic" && !finalComic.hidden && finalComicSequence.index===0'));
 assert.equal(run('finalComicArt.style.backgroundPosition'),'0% 0%');

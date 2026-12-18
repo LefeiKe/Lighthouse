@@ -140,6 +140,49 @@ function watchroomWindowProximity(position){
     return Math.max(0,Math.min(1,(3.5-distance)/2));
 }
 
+// The body is at (8,-17), so bay 6 (270–315 degrees) faces the rocks.
+const lanternBrokenBay=6;
+const lanternWindowRadius=8;
+const lanternWindowCorners=Array.from({length:8},(_,i)=>({
+    x:lanternWindowRadius*Math.cos(i*Math.PI/4),
+    z:lanternWindowRadius*Math.sin(i*Math.PI/4)
+}));
+function lanternWindowBlocksMove(from,x,z){
+    const feet=from.y-playerEyeHeight;
+    if(feet<40.15 || feet>47.25)return false;
+    for(let i=0;i<8;i++){
+        if(i===lanternBrokenBay)continue;
+        const a=lanternWindowCorners[i],b=lanternWindowCorners[(i+1)%8];
+        const rail={x1:a.x,z1:a.z,x2:b.x,z2:b.z,y1:feet,y2:feet};
+        const before=railDistance(rail,from.x,from.z,feet);
+        const after=railDistance(rail,x,z,feet);
+        if(after<.25 && (before>=.25 || after<before-1e-6))return true;
+    }
+    return false;
+}
+function addShatteredLanternGlass(pane,width){
+    const T=AFRAME.THREE,glass=new T.MeshStandardMaterial({
+        color:0xa1bac4,transparent:true,opacity:.48,roughness:.22,
+        metalness:.05,side:T.DoubleSide,depthWrite:false
+    });
+    // Jagged glass remains at the jambs and overhead, never across the passage.
+    const half=width/2-.09;
+    const triangles=[
+        [[-half,-3.1],[-half,.4],[-half+.52,-2.32]],
+        [[-half,.4],[-half,3.1],[-half+.83,2.66]],
+        [[half,-3.1],[half,-.5],[half-.74,-2.55]],
+        [[half,-.5],[half,3.1],[half-.64,1.85]],
+        [[-half,3.1],[-.65,3.1],[-1.65,2.35]],
+        [[-.65,3.1],[.9,3.1],[.27,2.43]],
+        [[.9,3.1],[half,3.1],[1.48,2.24]]
+    ];
+    const vertices=triangles.flatMap(t=>t.flatMap(([x,y])=>[x,y,0]));
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.computeVertexNormals();
+    const shard=storyPart(pane,'a-entity',{});
+    shard.setObject3D('mesh',new T.Mesh(geo,glass));
+}
 function buildArchitecture() {
     let scene=document.getElementById('VRScene');
     // Masonry courses break up the tower silhouette.
@@ -182,7 +225,7 @@ function buildArchitecture() {
     }
 
     // Metal-framed lantern room with dirty, partially broken glass.
-    let radius=8, low=40.65, high=47.25;
+    let radius=lanternWindowRadius, low=40.65, high=47.25;
     for(let i=0;i<8;i++){
         let a=i*TWO_PI/8,b=(i+1)*TWO_PI/8;
         let x1=radius*cos(a),z1=radius*sin(a),x2=radius*cos(b),z2=radius*sin(b);
@@ -191,12 +234,14 @@ function buildArchitecture() {
             position:{x:cx,y:(low+high)/2,z:cz},
             rotation:{x:0,y:degrees(atan2(z1-z2,x2-x1)),z:0}
         });
-        for(let dy of [-3.15,0,3.15]){
+        const broken=i===lanternBrokenBay;
+        for(let dy of broken?[-3.15,3.15]:[-3.15,0,3.15]){
             architecturePart(pane,'a-box',{position:{x:0,y:dy,z:0},width,height:0.13,depth:0.17},'steel',4,1);
         }
+        // Add the corner posts separately so the broken opening has no mullion.
+        architecturePart(pane,'a-box',{position:{x:-width/2,y:0,z:0},width:.15,height:6.4,depth:.2},'steel',1,4);
+        if(broken){addShatteredLanternGlass(pane,width);continue;}
         architecturePart(pane,'a-box',{position:'0 0 0',width:0.12,height:6.4,depth:0.17},'steel',1,4);
-        // One open bay faces the site where the keeper fell.
-        if(i===0) continue;
         let glass=storyPart(pane,'a-plane',{width:width-0.2,height:6.3});
         glass.setAttribute('material',{
             shader:'standard',color:'#9eafb7',transparent:true,opacity:0.16,
@@ -417,7 +462,10 @@ function testTowerMove(from,x,z,inside){
             if(r<wall-0.30)side=true;
             if(r>wall+0.30)side=false;
         }else if(inside ? (r>wall-0.30 && r>oldR+1e-8) : (r<wall+0.30 && r<oldR-1e-8))return null;
-    }else if(inside && r>11.35 && r>oldR+1e-8)return null;
+    }else if(inside){
+        if(r>11.35 && r>oldR+1e-8)return null;
+        if(lanternWindowBlocksMove(from,x,z))return null;
+    }
     if(r<12.5 && feet>=-0.2){
         for(let rail of towerRailColliders){
             let old=railDistance(rail,from.x,from.z,feet);
@@ -517,6 +565,7 @@ function installWalkingRenderEffect(){
         // Apply the remote-arena camera position at actual render time, too.
         // This prevents an idle A-Frame P5 camera tick from undoing teleport synchronization.
         if(camera===scene.camera && !(renderer.xr && renderer.xr.isPresenting)){
+            if(typeof finalOrvilleLook!=='undefined' && finalOrvilleLook)faceTeleportDirection(finalOrvilleLook,scene);
             const target=guardianTransition?.cameraPosition || combatBattle?.lastPlayerPosition ||
                 (typeof finalFallCameraPosition!=='undefined'?finalFallCameraPosition:null);
             if(target){

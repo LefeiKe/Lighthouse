@@ -138,6 +138,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     let position=plan.guardian?guardianApproachPosition(plan.level):
         ghost?friendlyCheckpoint(ghost):
         {x:plan.level===5?2.8:0,y:(plan.level===5?finalRoomY:plan.level*8)+playerEyeHeight,z:4.8};
+    if(stage==='boss')position={x:finalWindowDirection.x*3.8,y:finalRoomY+playerEyeHeight,z:finalWindowDirection.z*3.8};
     if(stage==='endingRevenge')position={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
     if(stage==='chop'&&ghost?.choppingBlock){
         ghost.introduced=true;ghost.stage='chop';ghost.count=3;
@@ -153,7 +154,7 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     }
     if(plan.level===0 && !plan.guardian)position.y=groundHeight(position.x,position.z)+playerEyeHeight;
     beginDeveloperSpawn(position,ghost && !plan.guardian && !['chop','fireplace'].includes(stage)?
-        {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:{x:0,y:0,z:-1},true,
+        {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:stage==='boss'?{x:finalWindowDirection.x,y:0,z:finalWindowDirection.z}:{x:0,y:0,z:-1},true,
         stage==='endingMercy'?()=>{finalBossState='choice';reasonWithFinalMonster();}:
         stage==='endingRevenge'?()=>{finalBossState='fight';beginFinalFall();}:null);
 }

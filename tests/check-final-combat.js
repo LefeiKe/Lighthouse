@@ -11,7 +11,7 @@ class V{
     distanceTo(v){return Math.hypot(this.x-v.x,this.y-v.y,this.z-v.z)}
 }
 const ids={},doc={getElementById:id=>ids[id]??={style:{},textContent:'',classList:{toggle(){}}}};
-const ctx=vm.createContext({Math,console,AFRAME:{THREE:{Vector3:V}},document:doc,deltaTime:50,playerEyeHeight:1.65,millis:()=>0});
+const ctx=vm.createContext({lanternBrokenBay:6,Math,console,AFRAME:{THREE:{Vector3:V}},document:doc,deltaTime:50,playerEyeHeight:1.65,millis:()=>0});
 for(const f of ['progression.js','combat.js','finalBoss.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 run(`
