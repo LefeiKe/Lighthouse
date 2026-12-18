@@ -307,6 +307,7 @@ function buildEntrance(scene) {
         } else if (!keyInserted) {
             keyInserted=true;
             keyInsertionStarted=millis();
+            if(typeof playGameSound==='function')playGameSound('key-insert',1.25);
             keyTurnPivot.setAttribute('visible',true);
             inventoryMarkKeyUsed();
             storyMessage("The key fits.");
@@ -418,6 +419,7 @@ function updateOpeningStory(position) {
         if(t>=1){
             keyTurnComplete=true;
             doorUnlocked=true;
+            if(typeof playGameSound==='function')playGameSound('door-push',1.3);
             storyMessage("I need to find out what happened.");
         }
     }

@@ -32,6 +32,10 @@ Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from emb
 
 - [Fireplace scene](https://sketchfab.com/3d-models/fireplace-scene-b0d2faa768474d0eb9f223d4ed0bc6ab) by [inboundingbox](https://sketchfab.com/inboundingbox), CC BY 4.0. Coffee table and armchair isolated, centered, simplified and texture-compressed for the keeper’s study.
 
+## Audio recordings
+
+See [Audio credits](AUDIO_CREDITS.md) for the original recordings, creators, licenses, and edits.
+
 
 ## Additional release models
 

@@ -538,7 +538,13 @@ function updateTowerMotion(position){
         let startX=position.x,startZ=position.z;
         world.setUserPosition(current.x,current.y,current.z);
         let actual=world.getUserPosition();
-        recordWalkingDistance(Math.hypot(actual.x-startX,actual.z-startZ));
+        const travelled=Math.hypot(actual.x-startX,actual.z-startZ);
+        recordWalkingDistance(travelled);
+        // The library may expose the previous position until its next render tick.
+        // Our collision-checked displacement is available immediately, so a
+        // successfully accepted walk can still make a step sound.
+        const acceptedDistance=Math.hypot(current.x-startX,current.z-startZ);
+        if(typeof updateWalkingAudio==='function' && acceptedDistance<2)updateWalkingAudio(acceptedDistance,current,onStairs,side);
         // Only update the side when the movement API actually accepted the crossing.
         if(Math.hypot(actual.x-current.x,actual.z-current.z)<0.15)playerInside=side;
         return actual;

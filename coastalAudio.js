@@ -24,7 +24,7 @@ function setupCoastalAudio(){
     window.addEventListener('pointerdown',unlock,true);
     window.addEventListener('keydown',unlock,true);
     document.addEventListener('visibilitychange',()=>{
-        if(document.hidden){setCoastalVolume(0);setStoveVolume(0);}
+        if(document.hidden){setCoastalVolume(0);setStoveVolume(0);if(typeof muteInteriorAudio==='function')muteInteriorAudio();}
     });
 }
 
@@ -105,6 +105,7 @@ function startCoastalAudio(){
 
     coastalAudio={context,master,weather,surf,calm:false,dawnLevel:0,rain,ocean,wind,buffer,swells,target:null,nextCreak:null,nextGull:null};
     setCoastalVolume(coastalAudioTarget);
+    if(typeof loadGameAudio==='function')loadGameAudio(context);
 }
 
 function setCoastalVolume(target){
@@ -301,6 +302,7 @@ function updateStoveAudio(position,muted=false){
 // A one-shot throat-like rumble, independent of the muted indoor weather mix.
 // Reuse the unlocked Web Audio context: no large audio asset or new permission.
 function playFinalCreatureGrowl(){
+    if(typeof playGameSound==='function' && playGameSound('monster-growl',1.1))return;
     if(!coastalAudio || coastalAudio.context.state!=='running' || document.hidden)return;
     const {context,buffer}=coastalAudio,now=context.currentTime,duration=1.8;
     const voice=context.createOscillator(),overtone=context.createOscillator();
