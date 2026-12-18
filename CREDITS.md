@@ -52,7 +52,3 @@ Attribution from the original GLB asset metadata. Geometry, material assignments
 - [Old desk Scene](https://skfb.ly/6AxFq) by [Loïc](https://sketchfab.com/loichuet1), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
 - [Rustic chair](https://skfb.ly/TZIr) by [Araon](https://sketchfab.com/araon), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
 - [Telescope](https://skfb.ly/VouR) by [Francesco Coldesina](https://sketchfab.com/topfrank2013), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
-
-## Additional supplied attribution
-
-- [Antique Desk](https://skfb.ly/6SpTp) by Amatsukast, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Supplied attribution; this model is not identified as an active asset in the current release.
