@@ -81,7 +81,7 @@ function updateWalkingAudio(distance,position,onStairs,inside){
     walkingSoundDistance+=distance;
     if(walkingSoundDistance<stride || now-lastWalkingSoundTime<180 || now-lastFootstepAttempt<120)return;
     lastFootstepAttempt=now;
-    const volume=surface==='sand'?1.1:1.05;
+    const volume=surface==='stairs'?.76:.91;
     const voice=playGameVariant(surface,volume,(surface==='stairs'?1.18:1.38)+Math.random()*.12);
     // If audio is still loading, leave the stride ready for the next attempt.
     if(!voice)return;

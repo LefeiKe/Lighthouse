@@ -108,12 +108,12 @@ function startInteriorSound(context){
         gain.gain.value=amount;source.connect(high);high.connect(low);low.connect(gain);gain.connect(master);
         source.start(0,offset);return gain;
     };
-    const wind=makeLayer(105,740,.24,1.1),rain=makeLayer(260,1150,.14,3.1);
-    // The wind swells irregularly through the tower rather than sounding like a fan.
+    const wind=makeLayer(105,740,.24,1.1);
+    // Only the exposed lantern room has a wind bed; use slow, irregular gusts.
     const lfo=context.createOscillator(),depth=context.createGain();
     lfo.frequency.value=.13;depth.gain.value=.075;
     lfo.connect(depth);depth.connect(wind.gain);lfo.start();
-    interiorSound={context,master,wind,rain,lfo,depth,level:0};
+    interiorSound={context,master,wind,lfo,depth,level:0};
 }
 
 function setInteriorRoomLevel(level){
@@ -211,9 +211,10 @@ function updateInteriorAudio(position){
         ['watch','answer','between','retry'].includes(g.stage)&&Math.abs(height-g.floor)<2);
     const peaceful=finalBossIsPeaceful(),speaking=Boolean(npcConversation);
     const now=context.currentTime;
-    // Storm sounds remain audible through the walls; upper rooms admit more wind.
-    const level=blocked||!inside?0:(.52+Math.max(0,Math.min(1,height/40))*.28)*
-        (peaceful?.27:puzzle?.48:speaking?.82:1);
+    // No continuous rain or wind on lower floors. Only the exposed lantern
+    // floor gets this wind bed; the isolated character cues and room creaks stay.
+    const onLanternFloor=Math.abs(height-finalRoomY)<1.4&&Math.hypot(position.x,position.z)<13;
+    const level=blocked||!inside||!onLanternFloor?0:.80*(peaceful?.27:puzzle?.48:speaking?.82:1);
     setInteriorRoomLevel(level);
     if(blocked||!inside||puzzle||peaceful){
         stopInteriorCharacterAudio();stopInteriorVoice(interiorDetailVoice);interiorDetailVoice=null;interiorNextDetail=0;

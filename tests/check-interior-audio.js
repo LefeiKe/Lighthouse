@@ -21,13 +21,15 @@ for(const kind of ['child','hannah','seal','guardian','orville']){
   assert(b.duration>1);assert(b.getChannelData(0).some(v=>Math.abs(v)>.05));assert(b.getChannelData(0).every(Number.isFinite));
 }
 run('updateInteriorAudio({x:2,y:9.65,z:0})');
-assert(run('interiorSound.level>0'));assert.equal(run('interiorApproachKey'),'child');
+assert.equal(run('interiorSound.level'),0);assert.equal(run('interiorApproachKey'),'child');
 audioContext.currentTime=2;run('updateInteriorAudio({x:2,y:9.65,z:0})');assert(run('interiorApproachVoice!==null'));
 run("npcConversation={lines:[['Child','','Hello'],['Child','','Again']],index:0,proximity:{anchor:{x:4,y:9.65,z:0},range:5}}");
 run('updateInteriorAudio({x:3,y:9.65,z:0})');assert.equal(run('interiorApproachVoice'),null);assert(run('interiorSpeechVoice!==null'));
 const before=started;run('updateInteriorAudio({x:3,y:9.65,z:0})');assert.equal(started,before);
 run('npcConversation.index=1;updateInteriorAudio({x:3,y:9.65,z:0})');assert(started>before);
 run("npcConversation=null;friendlyGhosts[1].stage='watch';updateInteriorAudio({x:3,y:25.65,z:0})");assert.equal(run('interiorApproachVoice'),null);assert.equal(run('interiorSpeechVoice'),null);
+run('updateInteriorAudio({x:0,y:42.15,z:0})');assert(run('interiorSound.level>0'));
+run('updateInteriorAudio({x:0,y:33.65,z:0})');assert.equal(run('interiorSound.level'),0);
 run('playerInside=false;updateInteriorAudio({x:40,y:1.65,z:0})');assert.equal(run('interiorSound.level'),0);
 run('playerInside=true;updateInteriorAudio({x:3,y:9.65,z:0});muteInteriorAudio()');assert.equal(run('interiorSound.level'),0);
 assert(stopped>0);
