@@ -8,6 +8,7 @@ run(`
     const movementKeys=new Set();
     const element=()=>({style:{},hidden:true,attrs:{},setAttribute(key,...values){this.attrs[key]=values}});
     finalMonster=element();finalOrville=element();finalBeacon=element();finalBeam=element();
+    let lantern=element();
     finalGoo=element();finalOverlay=element();finalPanel=element();
     finalComic=element();finalComicArt=element();finalComicCaption=element();
     finalMask=element();finalBlanket=element();finalTeddy=element();finalEyes=[element(),element()];
@@ -27,24 +28,32 @@ run(`
     finalBossState='fight';
     beginFinalFall();
 `);
-assert(run('finalBeaconLit && finalBeacon.attrs.visible[0] && finalBossCinematicActive()'));
-clock=949;run('updateFinalBoss({})');
+assert(run('!finalBeaconLit && finalMonster.attrs.visible[0] && finalBossCinematicActive()'));
+const fallDuration=run('finalFallDuration');
+clock=350;run('updateFinalBoss({})');
+assert(run('finalBeaconLit && finalMonster.attrs.visible[0] && !finalGoo.attrs.visible[0]'));
+clock=1100;run('updateFinalBoss({})');
+assert(run('finalMonster.attrs.scale[0].y<.65 && finalGoo.attrs.visible[0]'));
+assert(run('camera.x===finalFallStart.x && camera.z===finalFallStart.z && camera.y===finalFallStart.y'));
+clock=2500;run('updateFinalBoss({})');
+assert(run('!finalMonster.attrs.visible[0] && finalGoo.attrs.scale[0].x>3 && camera.z===finalFallStart.z'));
+clock=3649;run('updateFinalBoss({})');
 assert(run('camera.z<-12 && camera.y>42 && Math.hypot(camera.x,camera.z)>12'));
-assert(run('Math.abs(gravity.floorY-(camera.y-playerEyeHeight))<1e-8'));
-clock=2300;run('updateFinalBoss({})');
-assert(run('camera.y<23 && camera.z<-16 && direction.y<-.5'));
-clock=2700;run('updateFinalBoss({})');
+assert(run('coordinates.length===1 && gravity.floorY===finalRoomY && direction.z>0'));
+clock=5050;run('updateFinalBoss({})');
+assert(run('camera.y<23 && camera.z<-16 && direction.y<-.5 && coordinates.length===1'));
+clock=fallDuration;run('updateFinalBoss({})');
 assert(run('finalBossState==="fallComic" && !finalComic.hidden && finalComicSequence.index===0'));
 assert.equal(run('finalComicArt.style.backgroundPosition'),'0% 0%');
 for(const [i,position] of [[1,'100% 0%'],[2,'0% 50%'],[3,'100% 50%']]){
-    clock=2700+i*3800+400;run('updateFinalBoss({})');
+    clock=fallDuration+i*3800+400;run('updateFinalBoss({})');
     assert.equal(run('finalComicSequence.index'),i);
     assert.equal(run('finalComicArt.style.backgroundPosition'),position);
 }
-clock=2700+4*3800;run('updateFinalBoss({})');
+clock=fallDuration+4*3800;run('updateFinalBoss({})');
 assert(run('finalBossState==="ghostWake" && finalComic.hidden && finalBeaconLit && finalPanel.hidden && !playerInside'));
 assert(!els.arrivalCover.hidden);
-assert(run('finalReunion.length===4 && finalReunion.every(g=>!g.sprite.withScarf)'));
+assert(run('finalReunion.length===4 && finalReunion.every(g=>!g.sprite.withScarf) && !lantern.attrs.visible[0] && finalBossGhostReunion()'));
 assert(run('finalReunion.map(g=>g.kind).join(",")==="child,hannah,orville,seal"'));
 assert(run('Math.abs(coordinates.at(-1).y-1.6)<1e-8 && coordinates.at(-1).z<-20'));
 clock+=2500;run('updateFinalBoss({})');assert(!els.arrivalCover.hidden);
@@ -72,12 +81,12 @@ assert(els.inventoryHUD.hidden);
 assert(fs.readFileSync('sewing.css','utf8').includes('#finalPanel.peaceful {background:none;pointer-events:none'));
 assert(run('finalBossHasEnded()'));run('finalBossState="ghostEnding"');
 assert(run('!finalBossIsPeaceful() && finalBossLocksMovement() && finalBossCinematicActive()'));
-console.log('PASS: restored beacon in both paths, scripted push beyond balcony and fall, four revenge panels, two mercy panels, ghost return and peaceful epilogue');
+console.log('PASS: restored beacon in both paths, visible beacon and monster collapse, stationary buildup, optical push beyond balcony and uninterrupted fall, four revenge panels, two mercy panels, ghost return and peaceful epilogue');
 
 // The fallback still opens and progresses the comic if the 3D draw loop stops.
 run('finalBossState="fight";beginFinalFall()');
 assert.equal(typeof watchdog,'function');
-clock+=2820;watchdog();
+clock+=fallDuration+120;watchdog();
 assert(run('finalBossState==="fallComic" && !finalComic.hidden'));
 assert.equal(watchdog,null);
 clock+=4*3800;[...timers.values()][0]();

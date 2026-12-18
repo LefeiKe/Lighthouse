@@ -270,6 +270,16 @@ function updateLighting(position) {
         lanternCamera = camera;
     }
 
+    // The wharfman is a ghost now: no physical lantern occluding the child.
+    const ghostReunion=typeof finalBossGhostReunion==='function' && finalBossGhostReunion();
+    lantern.setAttribute('visible',!ghostReunion);
+    if(ghostReunion){
+        lanternGlow.setAttribute('light','intensity',0);
+        document.querySelector('#ambientLight').setAttribute('light','intensity',.24);
+        document.querySelector('#moonLight').setAttribute('light','intensity',.20);
+        return;
+    }
+
     // Subtle flicker and natural lantern sway.
     let t = millis() / 1000;
     lantern.setAttribute('position', {

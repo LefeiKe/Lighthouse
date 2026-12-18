@@ -17,7 +17,8 @@ let finalBeaconLit=false,finalFallCameraPosition=null,finalFallCameraDirection=n
 let finalReunion=[],finalWakeAt=0,finalWakeTimer=null,finalFallTimer=null;
 let finalComic,finalComicArt,finalComicCaption,finalComicSequence=null;
 let finalFallWatchdog=null,finalComicTimer=null;
-const finalPushDuration=950,finalFallDuration=2700;
+const finalCollapseDuration=2600,finalPushDuration=1050,finalDropDuration=1800;
+const finalFallDuration=finalCollapseDuration+finalPushDuration+finalDropDuration;
 const finalComicDuration=3800;
 const finalComicFrames={
     revenge:[
@@ -262,9 +263,13 @@ function fightFinalMonster(){
         startCombat({
             level:3,boss:true,origin:finalArenaOrigin,arena:true,
             onWin:()=>{
-                // The creature no longer obscures the lens: restore light before
-                // revealing the lantern room and the consequences of the fight.
-                relightFinalBeacon();
+                // Return facing the wounded monster, before the collapse, so
+                // relighting and the spreading pool happen visibly on screen.
+                finalMonster.setAttribute('visible',true);
+                finalMonster.setAttribute('scale',{x:1,y:1,z:1});
+                finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+2.8,z:finalCreatureAnchor.z});
+                faceFinalMonsterTowardOrville();
+                finalGoo.setAttribute('visible',false);
                 moveInsideLighthouse({x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z});
                 aimGuardianTransition({x:-finalCombatOrigin.x,y:0,z:-finalCombatOrigin.z});
                 afterGuardianReveal(beginFinalFall);
@@ -295,12 +300,17 @@ function beginFinalFall(){
         if(finalFallWatchdog!==null)clearTimeout(finalFallWatchdog);
         finalFallWatchdog=setTimeout(enterRevengeComic,finalFallDuration+120);
     }
-    relightFinalBeacon();
-    finalMonster.setAttribute('visible',false);
-    finalGoo.setAttribute('visible',true);
+    // The player remains inside, facing the wounded monster. Reveal the
+    // beacon only after the room has faded in; the pool starts small.
+    finalMonster.setAttribute('visible',true);
+    finalMonster.setAttribute('scale',{x:1,y:1,z:1});
+    finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+2.8,z:finalCreatureAnchor.z});
+    faceFinalMonsterTowardOrville();
+    finalGoo.setAttribute('visible',false);
+    finalGoo.setAttribute('scale',{x:.35,y:.6,z:.35});
     finalFallStart={x:finalCombatOrigin.x,y:finalRoomY+playerEyeHeight,z:finalCombatOrigin.z};
     finalFallCameraPosition={...finalFallStart};
-    finalFallCameraDirection={...finalWindowDirection,y:0};
+    finalFallCameraDirection={x:finalCreatureAnchor.x-finalFallStart.x,y:.18,z:finalCreatureAnchor.z-finalFallStart.z};
     // Drive the push from an independent clock as well as the normal draw loop.
     // Camera ownership persists until the comic completely covers the scene.
     if(typeof setInterval==='function'){
@@ -312,15 +322,18 @@ function beginFinalFall(){
     movementKeys.clear();
     if(document.pointerLockElement)document.exitPointerLock();
     finalOverlay.style.background='#172d28';
-    finalOverlay.style.opacity='.12';
-    moveFinalFallCamera(finalFallStart,finalFallCameraDirection);
+    finalOverlay.style.opacity='0';
+    moveFinalFallCamera(finalFallStart,finalFallCameraDirection,true);
 }
 
-function moveFinalFallCamera(position,direction){
+function moveFinalFallCamera(position,direction,commitPlayer=false){
     finalFallCameraPosition=position;finalFallCameraDirection=direction;
-    // The authored trajectory owns gravity until the comic covers the scene.
-    world.setGravity({strength:.005,maxFallSpeed:.15,floorY:position.y-playerEyeHeight,stepHeight:.5});
-    world.setUserPosition(position.x,position.y,position.z);
+    // The flight is an optical-camera animation, not repeated physics
+    // teleports. Commit the real player only at the start and the reunion.
+    if(commitPlayer){
+        world.setGravity({strength:.005,maxFallSpeed:.15,floorY:position.y-playerEyeHeight,stepHeight:.5});
+        world.setUserPosition(position.x,position.y,position.z);
+    }
     syncTeleportCameraPosition(position);
     faceTeleportDirection(direction);
 }
@@ -330,38 +343,64 @@ function enterRevengeComic(){
     if(finalFallWatchdog!==null){clearTimeout(finalFallWatchdog);finalFallWatchdog=null;}
     if(finalFallTimer!==null){clearInterval(finalFallTimer);finalFallTimer=null;}
     finalBossState='fallComic';
+    relightFinalBeacon();
+    finalMonster.setAttribute('visible',false);
     finalOverlay.style.opacity='1';
     startFinalComic('revenge',finishGhostEnding);
 }
 
 function updateFinalFall(elapsed){
     if(elapsed>=finalFallDuration){
-        // Complete the visible trajectory even when a slow frame skips its end.
+        // Complete the optical trajectory before the comic covers the view.
         moveFinalFallCamera({x:finalWindowDirection.x*25,y:1.65,z:finalWindowDirection.z*25},
-            {x:finalWindowDirection.x*.35,y:-1,z:finalWindowDirection.z*.35});
+            {x:-finalWindowDirection.x*.35,y:-1,z:-finalWindowDirection.z*.35});
         enterRevengeComic();return;
     }
-    const spread=1+Math.min(5,elapsed/170);
-    finalGoo.setAttribute('scale',{x:spread,y:Math.min(4,1+elapsed/250),z:spread});
-    // Rapid push through the open bay, then immediate downward acceleration.
-    // There is no slow floating segment between the window and the comic.
-    if(elapsed<finalPushDuration){
-        const t=Math.max(0,Math.min(1,elapsed/finalPushDuration)),e=t*t;
+    const inward={x:-finalWindowDirection.x,y:.12,z:-finalWindowDirection.z};
+    if(elapsed<finalCollapseDuration){
+        // 0–2.6 s: show the beacon relighting and the sea monster visibly
+        // sinking into an expanding, low-lying puddle. No player displacement.
+        if(elapsed>=300 && !finalBeaconLit)relightFinalBeacon();
+        const melt=Math.max(0,Math.min(1,(elapsed-250)/1250));
+        const smooth=melt*melt*(3-2*melt);
+        finalMonster.setAttribute('scale',{x:1+.35*smooth,y:1-.94*smooth,z:1+.35*smooth});
+        finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+.20+2.60*(1-smooth),z:finalCreatureAnchor.z});
+        finalMonster.setAttribute('visible',melt<1);
+        const pooled=elapsed>=480;
+        finalGoo.setAttribute('visible',pooled);
+        const spread=Math.max(.35,Math.min(3.45,.35+(elapsed-480)/1800*3.1));
+        finalGoo.setAttribute('scale',{x:spread,y:.74,z:spread});
+        // As the goo nears the player, glance down to show it on the floor.
+        moveFinalFallCamera(finalFallStart,{x:inward.x,y:.16-.50*smooth,z:inward.z});
+        return;
+    }
+    // 2.6–3.65 s: thrown backwards through the opening and over the balcony.
+    // Keep the collapsing monster and receding light in view.
+    const flight=elapsed-finalCollapseDuration;
+    finalMonster.setAttribute('visible',false);
+    finalGoo.setAttribute('visible',true);
+    if(flight<finalPushDuration){
+        const t=Math.max(0,Math.min(1,flight/finalPushDuration)),e=t*t;
+        finalGoo.setAttribute('scale',{x:3.45+t*3,y:.74+.5*Math.sin(t*Math.PI),z:3.45+t*3});
         moveFinalFallCamera({
             x:finalFallStart.x+(finalWindowDirection.x*14.3-finalFallStart.x)*e,
             y:finalFallStart.y+.5*Math.sin(t*Math.PI),
             z:finalFallStart.z+(finalWindowDirection.z*14.3-finalFallStart.z)*e
-        },{x:finalWindowDirection.x,y:-.12*t,z:finalWindowDirection.z});
-    }else{
-        const t=Math.min(1,(elapsed-finalPushDuration)/(finalFallDuration-finalPushDuration));
-        moveFinalFallCamera({
-            x:finalWindowDirection.x*(14.3+10.7*t),
-            y:finalFallStart.y-(finalFallStart.y-1.65)*(.12*t+.88*t*t),
-            z:finalWindowDirection.z*(14.3+10.7*t)
-        },{x:finalWindowDirection.x*.8,y:-.18-1.35*t,z:finalWindowDirection.z*.8});
-        finalOverlay.style.background='#081924';
-        finalOverlay.style.opacity=String(Math.max(.12,Math.min(1,(t-.68)/.32)));
+        },{x:inward.x,y:-.34+.48*t,z:inward.z});
+        finalOverlay.style.background='#172d28';
+        finalOverlay.style.opacity=String(.16*Math.sin(t*Math.PI));
+        return;
     }
+    // 3.65–5.45 s: continue straight into accelerated downward flight.
+    // No ordinary movement, collision, or floor gravity can stop this pose.
+    const t=Math.min(1,(flight-finalPushDuration)/finalDropDuration);
+    moveFinalFallCamera({
+        x:finalWindowDirection.x*(14.3+10.7*t),
+        y:finalFallStart.y-(finalFallStart.y-1.65)*(.12*t+.88*t*t),
+        z:finalWindowDirection.z*(14.3+10.7*t)
+    },{x:inward.x*(1-.65*t),y:.14-1.45*t,z:inward.z*(1-.65*t)});
+    finalOverlay.style.background='#081924';
+    finalOverlay.style.opacity=String(Math.max(0,Math.min(1,(t-.80)/.20)));
 }
 
 function finishPeacefulEnding(){
@@ -425,7 +464,8 @@ function finishGhostEnding(){
     const position={x,y:groundHeight(x,z)+playerEyeHeight,z};
     playerInside=false;
     buildFinalReunion(document.getElementById('VRScene'),position);
-    moveFinalFallCamera(position,{x:0,y:.06,z:1});
+    moveFinalFallCamera(position,{x:0,y:.06,z:1},true);
+    if(typeof lantern!=='undefined' && lantern)lantern.setAttribute('visible',false);
     if(typeof updateLighting==='function')updateLighting(position);
     finalWakeAt=millis();
     if(typeof setInterval==='function'){
@@ -455,6 +495,7 @@ function finalBossLocksMovement(){
     return !['waiting','creatureDialogue','fight','peacefulEnding'].includes(finalBossState);
 }
 function finalBossIsPeaceful(){return finalBossState==='peacefulEnding';}
+function finalBossGhostReunion(){return ['ghostWake','ghostEnding'].includes(finalBossState);}
 function finalBossHasEnded(){
     return finalBossState==='peacefulEnding'||finalBossState==='ghostEnding';
 }
