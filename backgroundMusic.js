@@ -2,6 +2,7 @@
 const backgroundMusicTracks = {
     piano: {file:'sounds/leberch-background-piano-loop-589657.mp3', volume:.24},
     battle: {file:'sounds/melodyayresgriffiths-buccaneer-swashbuckler-pirate-instrumental-high-seas-adventure-132858.mp3', volume:.38},
+    guardian: {file:'sounds/melodyayresgriffiths-buccaneer-swashbuckler-pirate-instrumental-high-seas-adventure-132858.mp3', volume:.19},
     peace: {file:'sounds/lux-aeterna-ghost-ambient-music-567683.mp3', volume:.30},
     ghost: {file:'sounds/tim_kulig_free_music-ancient-basement-136671.mp3', volume:.30}
 };
@@ -9,10 +10,11 @@ const backgroundMusicVoices = new Map();
 let backgroundMusicReady=false, backgroundMusicLastTick=0;
 
 // Keep the music linked to the story, rather than restarting it every frame.
-function chooseBackgroundMusic(state, opening, orvilleNearby){
+function chooseBackgroundMusic(state, opening, orvilleNearby, guardianBattle=false){
     if(['reason','peaceComic','peacefulEnding'].includes(state))return 'peace';
     if(['fallComic','ghostWake','ghostEnding'].includes(state))return 'ghost';
     if(state==='fight')return 'battle';
+    if(guardianBattle)return 'guardian';
     if(state==='orvilleDialogue' || (state==='waiting' && orvilleNearby))return 'piano';
     if(state==='waiting' && opening)return 'piano';
     return null;
@@ -27,7 +29,8 @@ function currentBackgroundMusic(){
         nearby=Math.abs(p.y-playerEyeHeight-finalRoomY)<1.5 &&
             Math.hypot(p.x-finalOrvilleAnchor.x,p.z-finalOrvilleAnchor.z)<12;
     }
-    return chooseBackgroundMusic(finalBossState,opening,nearby);
+    const guardianBattle=Boolean(combatBattle?.arena && !combatBattle.boss);
+    return chooseBackgroundMusic(finalBossState,opening,nearby,guardianBattle);
 }
 
 function startBackgroundMusicVoice(voice, retry=false){
