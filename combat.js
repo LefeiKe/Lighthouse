@@ -362,6 +362,7 @@ function launchCombatGoo(battle,position) {
     const speed=battle.boss?5.2:battle.level>1?3.45:2.9;
     battle.goo.push({mesh,velocity:direction.multiplyScalar(speed),age:0});
     battle.launched++;
+    if(typeof playGameSound==='function')playGameSound('goo-whoosh',.72,.94+Math.random()*.14);
 }
 
 function removeCombatProjectile(battle, list, index) {

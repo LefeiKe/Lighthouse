@@ -114,6 +114,7 @@ function setup() {
     setupRain();
     setupCoastalAtmosphere();
     setupCoastalAudio();
+    setupBackgroundMusic();
 
 }
 
@@ -138,6 +139,8 @@ function draw() {
         spawnInitialized = true;
         position=world.getUserPosition();
     }
+    updateMonsterAudio(position);
+    updateInteriorAudio(position);
     // The ending's authored camera trajectory must not be pulled back onto
     // a tower surface by ordinary walking or gravity updates.
     if(finalBossCinematicActive()){

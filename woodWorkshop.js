@@ -71,6 +71,7 @@ function tryWoodChop(){
     game.result=woodChopHits(game.marker,game.target)?'hit':'miss';
     game.resultAt=now;
     if(game.result==='hit'){
+        if(typeof playGameVariant==='function')playGameVariant('chop',1.4,.95+Math.random()*.1);
         woodChops++;
         game.completed=woodChops===woodChopGoal;
     }
