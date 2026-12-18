@@ -261,6 +261,7 @@ function turnWatchroomDiaryPage(direction){
     flip.hidden=false;
     // Start the new leaf underneath the turning old one.
     watchroomDiaryTurning=true;
+    if(typeof playGameSound==='function')playGameSound('page-turn',1.1);
     watchroomDiaryPage=next;
     renderWatchroomDiaryPage();
     void flip.offsetWidth;

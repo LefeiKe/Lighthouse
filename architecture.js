@@ -538,7 +538,9 @@ function updateTowerMotion(position){
         let startX=position.x,startZ=position.z;
         world.setUserPosition(current.x,current.y,current.z);
         let actual=world.getUserPosition();
-        recordWalkingDistance(Math.hypot(actual.x-startX,actual.z-startZ));
+        const travelled=Math.hypot(actual.x-startX,actual.z-startZ);
+        recordWalkingDistance(travelled);
+        if(typeof updateWalkingAudio==='function' && travelled<2)updateWalkingAudio(travelled,actual,onStairs,side);
         // Only update the side when the movement API actually accepted the crossing.
         if(Math.hypot(actual.x-current.x,actual.z-current.z)<0.15)playerInside=side;
         return actual;

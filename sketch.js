@@ -152,6 +152,7 @@ function draw() {
         updateLighting(developerSpawnPending.position);
         if(updateDeveloperSpawn())return;
     }
+    updateMonsterAudio(position);
     // The ending's authored camera trajectory must not be pulled back onto
     // a tower surface by ordinary walking or gravity updates.
     if(finalBossCinematicActive()){
