@@ -84,18 +84,19 @@ function setupFinalBoss() {
     // Eight thicker arms curl outward almost to the lantern-room windows.
     // Morph back to the original tubes as the creature settles into sleep.
     for(let i=0;i<8;i++){
-        const sleeping=finalTentaclePoints(i,false),awake=finalTentaclePoints(i,true);
+        const sleeping=finalTentaclePoints(i,false),awake=finalTentaclePoints(i,true),curled=finalTentacleCurlPoints(i);
         const curve=points=>new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p.x,p.y,p.z)));
         const tube=new T.TubeGeometry(curve(sleeping),20,.19,7,false);
         const expanded=new T.TubeGeometry(curve(awake),20,finalTentacleAwakeRadius,7,false);
-        tube.morphAttributes.position=[expanded.attributes.position];
-        tube.morphAttributes.normal=[expanded.attributes.normal];
+        const moving=new T.TubeGeometry(curve(curled),20,finalTentacleAwakeRadius,7,false);
+        tube.morphAttributes.position=[expanded.attributes.position,moving.attributes.position];
+        tube.morphAttributes.normal=[expanded.attributes.normal,moving.attributes.normal];
         const holder=finalShape(finalMonster,'a-entity',{});
         const mesh=new T.Mesh(tube,new T.MeshStandardMaterial({color:finalTentacleColor(i),roughness:.65}));
         holder.setObject3D('mesh',mesh);
         const awakeTip=awake.at(-1),sleepingTip=sleeping.at(-1);
         const tip=finalSoftShape(finalMonster,awakeTip.x,awakeTip.y,awakeTip.z,finalTentacleAwakeTip,finalTentacleAwakeTip,finalTentacleAwakeTip,finalCreatureSkin);
-        finalTentacles.push({mesh,tip,awakeTip,sleepingTip});
+        finalTentacles.push({mesh,tip,awakeTip,sleepingTip,curledTip:curled.at(-1),index:i});
         // Include the expanded geometry when evaluating visibility.
         mesh.frustumCulled=false;
     }
@@ -190,14 +191,42 @@ function finalTentaclePoints(index,awake){
     }
     return points;
 }
-function setFinalTentacleExpansion(amount){
-    for(const {mesh,tip,awakeTip,sleepingTip} of finalTentacles){
-        mesh.morphTargetInfluences[0]=amount;
+// Curl each arm a little from its fixed base, with a tiny lift at the tip.
+// The radial reach is unchanged, so the arms stay inside the lantern room.
+function finalTentacleCurlPoints(index){
+    return finalTentaclePoints(index,true).map((p,j)=>{
+        const t=j/7,angle=(index%2?1:-1)*.10*t*t;
+        return {x:p.x*Math.cos(angle)-p.z*Math.sin(angle),
+            y:p.y+.065*t*t,z:p.x*Math.sin(angle)+p.z*Math.cos(angle)};
+    });
+}
+function finalTentacleMotion(now,index){
+    const frequency=.00125+(index%3)*.00017;
+    return .5+.5*Math.sin(now*frequency+index*1.83);
+}
+function setFinalTentacleExpansion(amount,now=null,motion=1){
+    for(const {mesh,tip,awakeTip,sleepingTip,curledTip,index} of finalTentacles){
+        const curl=now===null || !curledTip?0:motion*finalTentacleMotion(now,index);
+        // Blend the two awake shapes while preserving the separate sleep morph.
+        mesh.morphTargetInfluences[0]=amount*(1-curl);
+        mesh.morphTargetInfluences[1]=amount*curl;
         const mix=(a,b)=>a+(b-a)*amount;
-        tip.setAttribute('position',{x:mix(sleepingTip.x,awakeTip.x),y:mix(sleepingTip.y,awakeTip.y),z:mix(sleepingTip.z,awakeTip.z)});
+        const curlAxis=axis=>awakeTip[axis]+((curledTip||awakeTip)[axis]-awakeTip[axis])*curl;
+        tip.setAttribute('position',{x:mix(sleepingTip.x,curlAxis('x')),y:mix(sleepingTip.y,curlAxis('y')),z:mix(sleepingTip.z,curlAxis('z'))});
         const radius=.2+.1*amount;
         tip.setAttribute('scale',{x:radius,y:radius,z:radius});
     }
+}
+function breatheFinalMonster(now,strength=1){
+    if(!finalMonsterHead)return;
+    // A roughly five-second asymmetric breath, small enough that the beacon
+    // and floor-aligned arms never bob with the head.
+    const wave=Math.sin(now*.0012),breath=(wave*.8+Math.sin(now*.0024-.4)*.2)*strength;
+    finalMonsterHead.setAttribute('scale',{x:1+.026*breath,y:1+.018*breath,z:1+.033*breath});
+}
+function animateFinalMonsterIdle(now){
+    breatheFinalMonster(now);
+    setFinalTentacleExpansion(1,now);
 }
 function settleFinalMonster(progress){
     const t=Math.max(0,Math.min(1,progress)),e=t*t*(3-2*t);
@@ -206,12 +235,14 @@ function settleFinalMonster(progress){
         y:mix(finalMonsterVerticalScale,finalSleepingVerticalScale),z:mix(finalMonsterScale,finalSleepingScale)});
     finalMonster.setAttribute('position',{x:mix(finalCreatureAnchor.x,finalSleepingPosition.x),
         y:mix(finalRoomY+finalMonsterHeight,finalSleepingPosition.y),z:mix(finalCreatureAnchor.z,finalSleepingPosition.z)});
-    setFinalTentacleExpansion(1-e);
+    setFinalTentacleExpansion(1-e,millis(),1-e);
+    breatheFinalMonster(millis(),1-e);
     if(finalMonsterHead)finalMonsterHead.setAttribute('rotation',{x:finalAwakeHeadPitch*(1-e),y:0,z:0});
 }
 function resetFinalMonsterPose(){
     finalMonster.setAttribute('scale',{x:finalMonsterScale,y:finalMonsterVerticalScale,z:finalMonsterScale});
     setFinalTentacleExpansion(1);
+    breatheFinalMonster(0,0);
     if(finalMonsterHead)finalMonsterHead.setAttribute('rotation',{x:finalAwakeHeadPitch,y:0,z:0});
     finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+finalMonsterHeight,z:finalCreatureAnchor.z});
 }
@@ -698,6 +729,9 @@ function updateFinalBoss(position){
         }
     }
     const onLanternFloor=Math.abs(position.y-playerEyeHeight-finalRoomY)<1.3 && Math.hypot(position.x,position.z)<11;
+    if(onLanternFloor && ['creatureWaiting','creatureDialogue','choice','retry'].includes(finalBossState)){
+        animateFinalMonsterIdle(now);
+    }
     if(finalBossState==='waiting'){
         if(finalLensGoo){
             const swell=1+Math.sin(now*.0015)*.018;
@@ -744,6 +778,7 @@ function updateFinalBoss(position){
             showFinalPanel('The teddy bear','You give the creature the teddy bear. Its tentacles relax and the lantern is uncovered.');
         }
         if(finalSequenceStep===2)settleFinalMonster((elapsed-4800)/2500);
+        else animateFinalMonsterIdle(now);
         if(elapsed>=7300 && finalSequenceStep===2)finishPeacefulEnding();
     }
 }

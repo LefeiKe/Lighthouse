@@ -77,7 +77,7 @@ clock=start+4900;run('updateFinalBoss({})');assert(run('finalTeddy.attrs.visible
 clock=start+6050;run('updateFinalBoss({})');
 assert(run('finalMonster.attrs.scale[0].x>1.5 && finalMonster.attrs.scale[0].x<2.05 && finalTentacles[0].mesh.morphTargetInfluences[0]===.5 && finalMonsterHead.attrs.rotation[0].x===16'));
 clock=start+7400;run('updateFinalBoss({})');
-assert(run('finalMonster.attrs.scale[0].x===1.5 && finalMonster.attrs.scale[0].y===.8 && finalMonster.attrs.position[0].x===4.6 && finalTentacles[0].mesh.morphTargetInfluences[0]===0 && finalTentacles[0].tip.attrs.scale[0].x===.2 && finalMonsterHead.attrs.rotation[0].x===0'));
+assert(run('finalMonster.attrs.scale[0].x===1.5 && finalMonster.attrs.scale[0].y===.8 && finalMonster.attrs.position[0].x===4.6 && finalTentacles[0].mesh.morphTargetInfluences[0]===0 && finalTentacles[0].tip.attrs.scale[0].x===.2 && finalMonsterHead.attrs.rotation[0].x===0 && finalMonsterHead.attrs.scale[0].x===1 && finalMonsterHead.attrs.scale[0].y===1'));
 assert(run('Math.hypot(finalTentaclePoints(0,true).at(-1).x,finalTentaclePoints(0,true).at(-1).z)*finalMonsterScale>6.7'));
 assert(run('Math.abs(Math.hypot(finalTentaclePoints(0,false).at(-1).x,finalTentaclePoints(0,false).at(-1).z)*finalSleepingScale-4.62)<1e-6'));
 assert(run('finalBossState==="peaceComic" && finalBeaconLit && finalComicSequence.index===0'));

@@ -25,6 +25,7 @@ run(`
     function finishConversation(){const done=dialogue.onComplete;dialogue=null;done()}
     let player={x:finalWindowDirection.x*4.6,y:42.15,z:finalWindowDirection.z*4.6};
     finalOrvilleTarget={enabled:false};
+    for(let i=0;i<8;i++)finalTentacles.push({mesh:{morphTargetInfluences:[1,0]},tip:element(true),awakeTip:finalTentaclePoints(i,true).at(-1),sleepingTip:finalTentaclePoints(i,false).at(-1),curledTip:finalTentacleCurlPoints(i).at(-1),index:i});
     updateFinalBoss({...player,y:33.65});
     if(finalOrville.object3D.visible)throw Error('Orville must remain hidden downstairs');
     updateFinalBoss(player);
@@ -62,5 +63,13 @@ assert(run('conversations.length===1'));assert.equal(prompt.textContent,'Turn ar
 facing={x:-.38,z:.92};run('updateFinalBoss(player)');
 assert(run('finalBossState==="creatureDialogue" && !finalBossLocksMovement() && !finalOrville.attrs.visible'));
 assert(run('conversations.length===2 && conversations[1].every(line=>line[0]==="Creature") && dialogue.proximity.id==="final-creature"'));
+const previous=run('finalMonsterHead.attrs.scale.x');
+const arm=run('finalTentacles[0].mesh.morphTargetInfluences[1]');
+clock=6200;run('updateFinalBoss(player)');
+assert(run('finalMonsterHead.attrs.scale.x')!==previous);
+assert(run('finalTentacles[0].mesh.morphTargetInfluences[1]')!==arm);
+assert(run('finalTentacles[0].mesh.morphTargetInfluences[1]!==finalTentacles[1].mesh.morphTargetInfluences[1]'));
+assert(run('finalTentacles.every(t=>Math.abs(t.mesh.morphTargetInfluences[0]+t.mesh.morphTargetInfluences[1]-1)<1e-8)'));
+assert(run('finalTentacles.every(t=>Math.abs(Math.hypot(t.awakeTip.x,t.awakeTip.z)-Math.hypot(t.curledTip.x,t.curledTip.z))<1e-8)'));
 run('finishConversation()');assert(run('finalBossState==="choice" && finalBossLocksMovement()'));
 console.log('PASS: locked camera and movement, solitary forgiving Orville, fade, growl, turn-to-reveal creature and choice');
