@@ -127,7 +127,7 @@ const friendlyIntroductions={
         ['Seal','frightened','No. I don’t want to remember that part.'],
         ['Seal','frightened','I just want to hear my family once more.'],
         ['Seal','pleading','Can you help me remember my family’s calls?'],
-        ['Seal','softly','There are four bells by the stairs.']
+        ['Seal','softly','There are five bells by the stairs.']
     ]
 };
 

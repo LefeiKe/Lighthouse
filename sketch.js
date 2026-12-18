@@ -65,20 +65,8 @@ function setup() {
     applyStoneMaterial(towerBase, 40, 2, true);
     setupOpeningStory();
     
-    let tower = new AFrameP5.Cone({
-        radiusBottom: 11.7,
-        radiusTop: 9,
-        height: 36,
-        x: 0, y: 22, z: 0,
-        asset: 'stoneWall',
-        repeatX: 40, repeatY: 18,
-        red: 255, green: 255, blue: 255,
-        openEnded: true,
-        side: 'double',
-        segmentsRadial: 128
-    });
-    world.add(tower);
-    applyStoneMaterial(tower, 40, 18, true);
+    // Tapered tower wall with real watchroom window openings.
+    buildTowerWall();
 
     // Balcony and its stair opening are built with the other floors.
 
@@ -148,11 +136,27 @@ function draw() {
         faceTeleportDirection({x:0,y:0,z:-1});
         setupTowerMovement();
         spawnInitialized = true;
+        position=world.getUserPosition();
     }
-    updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open);
+    // The ending's authored camera trajectory must not be pulled back onto
+    // a tower surface by ordinary walking or gravity updates.
+    if(finalBossCinematicActive()){
+        updateFinalBoss(world.getUserPosition());
+        return;
+    }
+    updateStoveAudio(position,guardianTransitionActive() || combatActive() || !openingCinematicComplete);
+    updateNPCDialogue(millis(),position,!guardianTransitionActive() && !combatActive() && !teddyWorkshopActive() && !woodWorkshopActive() && !document.getElementById("keeperNote").open && !document.getElementById("watchroomJournal")?.open);
     updateWoodWorkshop();
     if(woodWorkshopActive())return;
     if(updateGuardianTransition())return;
+    // Combat movement bypasses ordinary tower, boat, and dialogue constraints.
+    if(combatBattle?.arena){
+        world.setGravity({strength:.005,maxFallSpeed:.15,floorY:combatBattle.origin.y,stepHeight:.5});
+        position=updateCombatMovement(combatBattle);
+        updateCoastalAudio(position);
+        updateCombat(position);
+        return;
+    }
     position = world.getUserPosition();
     position = updateBoatArrival(position);
     if(updateOpeningCinematic()){
@@ -168,22 +172,26 @@ function draw() {
     }
     position = updateTowerMotion(position);
     updateCoastalAudio(position);
-    if(combatBattle && combatBattle.arena){
-        updateCombat(position);
-        if(combatBattle && combatBattle.arena){
-            world.setGravity({strength:0.005,maxFallSpeed:0.15,floorY:combatBattle.origin.y,stepHeight:0.5});
+    if(!finalBossIsPeaceful()){
+        position = updateOpeningStory(position);
+        if(boatArrival?.docked && boatDeck && onBoatDeck(position.x,position.z) &&
+            Math.abs(position.y-playerEyeHeight-boatDeck.y)<0.7){
+            document.getElementById('storyPrompt').textContent='Walk across the plank to the dock.';
         }
-        return;
+        updateGhosts(position);
+        const guardianPrompt=document.getElementById('storyPrompt').textContent;
+        if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
+        if(!combatActive())updateFriendlyGhostVisuals(position);
+        if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
+        if(guardianPrompt.startsWith('The vengeful ghost blocks your way.'))document.getElementById('storyPrompt').textContent=guardianPrompt;
+        updateWatchroomThoughts(position);
+        renderStoryInstruction();
+    }else{
+        // Free exploration after the story: no repeat encounters or prompts.
+        document.getElementById('storyPrompt').textContent='';
+        document.getElementById('storyMessage').hidden=true;
+        updateFriendlyGhostVisuals(position);
     }
-    position = updateOpeningStory(position);
-    if(boatArrival?.docked && boatDeck && onBoatDeck(position.x,position.z) &&
-        Math.abs(position.y-playerEyeHeight-boatDeck.y)<0.7){
-        document.getElementById('storyPrompt').textContent='Walk across the plank to the dock.';
-    }
-    updateGhosts(position);
-    if(guardianTransitionActive() || (combatBattle && combatBattle.arena))return;
-    if(!combatActive())updateFriendlyGhostVisuals(position);
-    if(!combatActive() && !teddyWorkshopActive() && !npcDialogueActive())updateFriendlyGhosts(position);
     updateFinalBoss(position);
     updateCombat(position);
     // An encounter may relocate the player during this frame.
@@ -217,7 +225,8 @@ function updateLighting(position) {
         lantern = document.createElement('a-entity');
         lantern.setAttribute('position', {x: 0.34, y: -0.30, z: -0.60});
 
-        // Small brass lantern built from basic shapes.
+        // The earlier primitive lantern is only a fallback while the gas model loads.
+        const fallback=storyPart(lantern,'a-entity',{});
         let parts = [
             ['a-cylinder', {radius: 0.105, height: 0.035, position: '0 -0.13 0', color: '#554331'}],
             ['a-cylinder', {radius: 0.105, height: 0.035, position: '0 0.13 0', color: '#554331'}],
@@ -233,8 +242,10 @@ function updateLighting(position) {
         for (let [type, attributes] of parts) {
             let part = document.createElement(type);
             for (let key in attributes) part.setAttribute(key, attributes[key]);
-            lantern.appendChild(part);
+            fallback.appendChild(part);
         }
+
+        mountLanternModel(lantern,'gas_lantern',.40,fallback,{lit:true});
 
         lanternGlow = document.createElement('a-entity');
         lanternGlow.setAttribute('light', {
@@ -246,6 +257,16 @@ function updateLighting(position) {
     if (lanternCamera !== camera) {
         camera.appendChild(lantern);
         lanternCamera = camera;
+    }
+
+    // The wharfman is a ghost now: no physical lantern occluding the child.
+    const ghostReunion=typeof finalBossGhostReunion==='function' && finalBossGhostReunion();
+    lantern.setAttribute('visible',!ghostReunion);
+    if(ghostReunion){
+        lanternGlow.setAttribute('light','intensity',0);
+        document.querySelector('#ambientLight').setAttribute('light','intensity',.24);
+        document.querySelector('#moonLight').setAttribute('light','intensity',.20);
+        return;
     }
 
     // Subtle flicker and natural lantern sway.
@@ -262,10 +283,24 @@ function updateLighting(position) {
     let indoors = radius < wallRadius && position.y < 48;
     interiorLight = lerp(interiorLight, indoors ? 1 : 0, 0.06);
     const lightning=updateCoastalAtmosphere(position,t);
+    if(finalBossIsPeaceful()){
+        const ambient=document.querySelector('#ambientLight'),sun=document.querySelector('#moonLight');
+        const dawn=peacefulDawnAmount();
+        const tint=(a,b)=>'#'+coastalColorBlend(a,b,dawn).toString(16).padStart(6,'0');
+        ambient.setAttribute('light','color',tint(0x7289a4,0xd5e1ef));
+        ambient.setAttribute('light','intensity',lerp(lerp(.105,.005,interiorLight),lerp(.8,.48,interiorLight),dawn));
+        sun.setAttribute('light','color',tint(0x8ca9c8,0xffddac));
+        sun.setAttribute('light','intensity',lerp(lerp(.17,0,interiorLight),lerp(1.45,.65,interiorLight),dawn));
+        lanternGlow.setAttribute('light','intensity',lerp(lanternIntensity,lerp(0,1.6,interiorLight),dawn));
+        return;
+    }
     lanternGlow.setAttribute('light','intensity',lanternIntensity*coastalLanternFlicker(t,1-coastalAtmosphere.strength,noise));
     lanternGlow.setAttribute('light', 'distance', lerp(outdoorLanternRange, lanternRange, interiorLight));
-    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.105, 0.005, interiorLight));
-    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.17, 0, interiorLight)+lightning*.34);
+    // A little exterior moonlight becomes visible when standing at a watchroom
+    // window, without brightening the rest of the tower.
+    const windowLight=watchroomWindowProximity(position);
+    document.querySelector('#ambientLight').setAttribute('light', 'intensity', lerp(0.105, 0.005, interiorLight)+windowLight*.035);
+    document.querySelector('#moonLight').setAttribute('light', 'intensity', lerp(0.17, 0, interiorLight)+windowLight*.12+lightning*.34);
 }
 
 // Shared coastline profile for the visible terrain and player gravity.
@@ -397,11 +432,18 @@ function addIslandTerrain() {
     scene.appendChild(deep);
 }
 
+let oceanMotionAt=null,oceanMotionTime=0;
 function updateOcean() {
     if (!ocean) return;
     let mesh = ocean.getObject3D('mesh');
     if (!mesh || !mesh.material) return;
-    let t = millis() / 1000;
+    const now=millis()/1000;
+    const dawn=typeof peacefulDawnAmount==='function'?peacefulDawnAmount():0;
+    oceanMotionTime=oceanMotionAt===null?now:oceanMotionTime+Math.max(0,Math.min(.1,now-oceanMotionAt))*(1-.72*dawn);
+    oceanMotionAt=now;
+    const t=oceanMotionTime;
+    if(mesh.material.normalScale)mesh.material.normalScale.setScalar(1-.68*dawn);
+    mesh.material.roughness=.48-.2*dawn;
     // Positive V offsets carry the ripples inward toward the shoreline.
     if (mesh.material.map) mesh.material.map.offset.set(t * 0.004, t * 0.012);
     if (mesh.material.normalMap) mesh.material.normalMap.offset.set(-t * 0.006, t * 0.018);

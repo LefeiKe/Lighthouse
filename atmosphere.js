@@ -58,10 +58,12 @@ function setupCoastalAtmosphere(){
 function updateCoastalAtmosphere(position,time=millis()/1000){
     if(!coastalAtmosphere)return 0;
     const state=coastalAtmosphere;
+    const peaceful=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
+    const dawn=peaceful?(typeof peacefulDawnAmount==='function'?peacefulDawnAmount():1):0;
     const outdoors=!playerInside && position.y<7;
     const dt=state.last===null?.016:Math.max(0,Math.min(.1,time-state.last));
     state.last=time;
-    state.strength=coastalAtmosphereBlend(state.strength,outdoors,dt);
+    state.strength=peaceful?(outdoors?1-dawn:0):coastalAtmosphereBlend(state.strength,outdoors,dt);
     if(state.strength>.02){
         const d=coastalFogDistances(state.strength,time);
         state.fog.near=d.near;state.fog.far=d.far;
@@ -77,7 +79,7 @@ function updateCoastalAtmosphere(position,time=millis()/1000){
         const near=Math.max(0,Math.min(1,(distance-3)/6));
         sprite.material.opacity=.115*state.strength*near;
     }
-    if(!outdoors){
+    if(!outdoors || peaceful){
         state.flashAt=null;state.lightning=0;
     }else{
         if(state.flashAt===null || time>state.flashAt+1.8)
@@ -85,7 +87,9 @@ function updateCoastalAtmosphere(position,time=millis()/1000){
         state.lightning=stormLightning(time,state.flashAt);
     }
     const sky=document.getElementById('gameSky')?.getObject3D?.('mesh');
-    if(state.skyBase && sky?.material?.color){
+    if(peaceful && sky?.material?.color){
+        sky.material.color.set(coastalColorBlend(0x131c28,0xffffff,dawn));
+    }else if(state.skyBase && sky?.material?.color){
         sky.material.color.copy(state.skyBase).lerp(state.skyFlash,state.lightning*.48);
     }
     return state.lightning;
@@ -97,4 +101,14 @@ function coastalLanternFlicker(time,interior,noiseFn){
     const calm=.92+noiseFn(time*4)*.16;
     const wind=.84+noiseFn(time*5.2)*.23-Math.pow(1-noiseFn(time*.75+11),3)*.15;
     return wind+(calm-wind)*interior;
+}
+
+// Blend sRGB sky and light tints without mutating their original textures.
+function coastalColorBlend(from,to,t){
+    let result=0;
+    for(const shift of [16,8,0]){
+        const a=(from>>shift)&255,b=(to>>shift)&255;
+        result|=Math.round(a+(b-a)*t)<<shift;
+    }
+    return result;
 }

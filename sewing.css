@@ -75,9 +75,79 @@ body.wood-playing #storyHUD {visibility:hidden}
 
 /* Black cinematic prologue; the 3D world fades in only after narration. */
 #arrivalCover {position:fixed;inset:0;z-index:1100;background:#000;opacity:1;display:grid;place-items:center}
-#arrivalCover[hidden],#arrivalText[hidden] {display:none}
+#arrivalCover[hidden],#arrivalText[hidden],#arrivalWake[hidden] {display:none}
+#arrivalWake {position:absolute;bottom:12%;border:0;background:none;color:#bdb6ac;font:18px Georgia,serif;padding:12px;cursor:pointer;animation:wake-prompt .65s ease-out both}
+#arrivalWake:hover,#arrivalWake:focus-visible {color:#eee7d9;outline:none;text-decoration:underline;text-underline-offset:5px}
+@keyframes wake-prompt {from{opacity:0}to{opacity:1}}
 #arrivalText {margin:0;width:min(760px,82vw);text-align:center;color:#eee7d9;font:clamp(19px,2.5vw,27px)/1.65 Georgia,serif;font-weight:normal;text-wrap:balance}
 
 /* A feathered, naturally curved waking-eye mask. */
 #arrivalEyeMask {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #arrivalEyeMask[hidden] {display:none}
+
+/* Quiet, readable combat UI: one boss health bar and a compact reload indicator. */
+#combatHUD {position:fixed;inset:0;pointer-events:none;z-index:90;color:#e7e0cf;font:14px Georgia,serif;text-shadow:0 1px 7px #000}
+#combatStatus {position:absolute;top:5%;left:50%;transform:translateX(-50%);width:min(440px,58vw)}
+.combat-title {display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:0 2px 8px;font-size:15px;letter-spacing:.045em}
+#combatEnemyValue {font-size:13px;font-variant-numeric:tabular-nums;color:#d1c0a4}
+#combatEnemyTrack {height:6px;background:#382427;border:1px solid #81675c;overflow:hidden;box-shadow:0 2px 12px #0009}
+#combatEnemyBar {height:100%;background:linear-gradient(90deg,#744447,#b16d65);transition:width .15s linear,background .15s}
+#combatEnemyBar.combat-damaged {background:#e8a28d}
+#combatPlayerPips {position:absolute;bottom:8%;left:4%;font-size:19px;letter-spacing:4px;color:#dcbd8f}
+#combatCrosshair {position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%);border:1px solid #eee1c2b0;border-radius:50%;box-shadow:0 0 5px #000;display:none}
+#combatReload {position:absolute;left:50%;bottom:11%;transform:translateX(-50%);width:106px;text-align:center;font-size:11px;color:#d6c7a7}
+#combatReloadTrack {height:3px;background:#453e31;margin-bottom:6px}
+#combatReloadFill {height:100%;background:#c6a86c;width:100%}
+#combatInstructions {position:absolute;bottom:4%;left:10%;right:10%;text-align:center;font-size:13px;color:#d3c6ac}
+#combatHitFlash {position:absolute;inset:0;box-shadow:inset 0 0 120px 20px #a04435;opacity:0}
+body.combat-playing #inventoryHUD {opacity:.45}
+
+/* Cinematic last-room choices, without an opaque dialogue box. */
+#finalPanel[hidden] {display:none}
+#finalPanel {position:fixed;z-index:50;bottom:0;left:0;width:100%;box-sizing:border-box;padding:45px max(7%,20px) 6vh;background:linear-gradient(transparent,rgba(5,9,11,.88) 52%,#05090bed);color:#e8ddc5;text-align:center;font:17px/1.55 Georgia,serif;text-shadow:0 2px 10px #000}
+#finalHeading {font-size:clamp(22px,3vw,32px);font-weight:normal;letter-spacing:.04em;margin:0 0 12px;color:#e9d3a6}
+#finalText {max-width:660px;margin:0 auto;color:#d7cdb9}
+#finalText:empty {display:none}
+#finalActions {display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:20px}
+.final-action {font:16px Georgia,serif;letter-spacing:.025em;color:#eddfc0;border:1px solid #9782638c;border-radius:2px;background:#1a201fe8;padding:12px 24px;min-width:172px;cursor:pointer;transition:background .18s,border-color .18s}
+.final-action:hover,.final-action:focus-visible {background:#353b31;border-color:#d0bb8e;outline:none}
+.final-action:last-child:not(:first-child) {color:#dfb7a8;background:#302020d9;border-color:#9d71668c}
+.final-action:last-child:not(:first-child):hover {background:#51342d;border-color:#cf9a88}
+
+
+/* The new keeper may keep exploring; only the replay button captures input. */
+#finalPanel.peaceful {background:none;pointer-events:none;padding:12px max(7%,20px) 3vh;text-shadow:0 1px 3px #172029,0 2px 8px #172029,0 0 12px #172029}
+#finalPanel.peaceful #finalHeading {color:#fff5d7;text-shadow:0 2px 5px #172029,0 0 12px #172029}
+#finalPanel.peaceful #finalText {color:#fff9e9}
+#finalPanel.peaceful .final-action {pointer-events:auto}
+
+/* Illustrated comic panels: the same lightweight atlas serves both endings. */
+#finalComic[hidden] {display:none}
+#finalComic {position:fixed;inset:0;z-index:1200;background:#050708;display:grid;place-items:center;overflow:hidden;color:#e8ddc5;font-family:Georgia,serif}
+.final-comic-page {width:min(1100px,92vw,145vh);display:flex;flex-direction:column;align-items:center;gap:clamp(16px,4vh,40px)}
+#finalComicArt {width:100%;aspect-ratio:9/4;background:#080c0e url('images/ending-comic.webp') no-repeat;background-size:200% 300%;border:1px solid #998165;box-shadow:0 0 50px #000;box-sizing:border-box}
+#finalComicCaption {margin:0;max-width:85%;text-align:center;font-size:clamp(16px,2.3vw,24px);line-height:1.45;text-shadow:0 2px 7px #000;min-height:2.9em}
+
+
+/* Orville's optional diary: actual textured leaves over a dark binding. */
+#watchroomJournal {width:min(485px,92vw);padding:12px;border:0;max-height:95dvh;background:transparent;color:#392b20;overflow:auto;box-sizing:border-box}
+#watchroomJournal::backdrop {background:rgba(0,0,0,.84)}
+.diary-book {position:relative;isolation:isolate;perspective:1300px;padding:7px 9px 8px 13px;border-radius:5px 10px 10px 5px;background:linear-gradient(90deg,#231b17,#5c4432 4%,#3b2c22 12%,#473225);box-shadow:0 8px 42px #000c,4px 0 0 #3c2b20}
+.diary-page {position:relative;box-sizing:border-box;width:100%;height:min(565px,72dvh);min-height:300px;padding:clamp(24px,4vw,46px) clamp(24px,5vw,44px);background:#e9cd9b url('images/keeper-paper.webp') center / 100% 100% no-repeat;border-radius:2px 4px 4px 2px;box-shadow:inset 11px 0 18px -11px #624625,3px 3px 0 #bda47e,5px 5px 0 #8e7756;font:clamp(17px,2.1vw,20px)/1.65 Georgia,serif;overflow:auto}
+.diary-page h2 {margin:0 0 30px;color:#694d35;font:italic 24px Georgia,serif}
+.diary-page p {margin:0 0 20px;text-wrap:pretty}
+.diary-page.diary-late {background-image:radial-gradient(ellipse at 100% 88%,#81674636,transparent 40%),url('images/keeper-paper.webp')}
+.diary-page.diary-interrupted p:last-child {line-height:1.55;transform:rotate(-.6deg);transform-origin:left}
+.diary-page.diary-interrupted p:last-child::after {content:'';display:inline-block;width:42px;height:2px;margin-left:2px;background:linear-gradient(90deg,#4a3525,transparent);transform:translateY(4px) rotate(12deg);transform-origin:left}
+.diary-flip[hidden] {display:none}
+.diary-flip {position:absolute;inset:7px 9px 8px 13px;width:auto;min-height:0;height:auto;z-index:2;pointer-events:none;backface-visibility:hidden;will-change:transform,opacity}
+.diary-flip.turn-forward {transform-origin:left center;animation:diary-forward .42s cubic-bezier(.45,.1,.4,1) forwards}
+.diary-flip.turn-back {transform-origin:right center;animation:diary-back .42s cubic-bezier(.45,.1,.4,1) forwards}
+@keyframes diary-forward {0%{transform:rotateY(0);opacity:1}75%{opacity:1}100%{transform:rotateY(-105deg);opacity:0}}
+@keyframes diary-back {0%{transform:rotateY(0);opacity:1}75%{opacity:1}100%{transform:rotateY(105deg);opacity:0}}
+.diary-controls {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 0}
+.diary-controls button {padding:7px 9px;background:#231c17df;border:1px solid #897052;border-radius:2px;color:#e6d0a8;font:14px Georgia,serif;cursor:pointer}
+.diary-controls button:disabled {opacity:.28;cursor:default}
+.diary-controls button:not(:disabled):hover,.diary-controls button:focus-visible {background:#45372a;outline:1px solid #d6b785}
+#watchroomJournalClose {border-color:#66543f;color:#d4c3a5}
+@media(prefers-reduced-motion:reduce){.diary-flip.turn-forward,.diary-flip.turn-back {animation-duration:.01ms}}

@@ -21,3 +21,17 @@ assert(Math.abs(yaw.rotation.y+Math.PI/2)<1e-9);
 run('faceTeleportDirection({x:0,y:1,z:-1})');
 assert(Math.abs(pitch.rotation.x-Math.PI/4)<1e-9);
 console.log('PASS: teleport explicitly updates camera rotation and look-controls yaw and pitch');
+
+Vector.prototype.copy=function(v){Object.assign(this,v);return this};
+Vector.prototype.add=function(v){this.x+=v.x;this.y+=v.y;this.z+=v.z;return this};
+Vector.prototype.sub=function(v){this.x-=v.x;this.y-=v.y;this.z-=v.z;return this};
+Vector.prototype.distanceTo=function(v){return Math.hypot(this.x-v.x,this.y-v.y,this.z-v.z)};
+const position=new Vector(3,42,4);
+object.position=position;
+object.getWorldPosition=out=>out.copy(position);
+camera.getWorldPosition=out=>out.copy(position);
+run('syncTeleportCameraPosition({x:0,y:1001.65,z:0})');
+assert.equal(position.x,0);assert.equal(position.y,1001.65);assert.equal(position.z,0);
+run('syncTeleportCameraPosition({x:3,y:42.15,z:4})');
+assert(Math.abs(position.y-42.15)<1e-8);
+console.log('PASS: actual camera moves immediately into and out of the arena without directional input');

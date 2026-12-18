@@ -18,6 +18,7 @@
     <script src="teddyWorkshop.js"></script>
     <script src="woodWorkshop.js"></script>
     <script src="progression.js"></script>
+    <script src="hearth.js"></script>
     <script src="friendlyGhosts.js"></script>
     <script src="combat.js"></script>
     <script src="finalBoss.js"></script>
@@ -34,7 +35,7 @@
         }
         #storyHUD { position: fixed; inset: 0; pointer-events: none; z-index: 20; font-family: Georgia, serif; color: #f0e0c5; }
         #storyMessage { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 75%; width: max-content; text-align: center; padding: 12px 20px; background: rgba(8,10,13,.82); border-radius: 4px; font-size: 19px; }
-        #storyPrompt { position: absolute; bottom: 5%; width: 100%; text-align: center; color: #d9c7a7; text-shadow: 0 1px 5px black; }
+        #storyPrompt { position: absolute; bottom: 5%; width: 100%; text-align: center; color: #d9c7a7; font-size: 14px; box-sizing: border-box; padding: 0 8%; text-shadow: 0 1px 5px black; }
         #keeperNote {
             background: transparent; border: none; outline: none;
             box-shadow: none; padding: 12px; margin: auto;
@@ -52,7 +53,7 @@
             display: flex; flex-direction: column; justify-content: center;
             align-items: center; text-align: center; gap: 1.15em;
             padding: clamp(24px, 5vw, 40px) clamp(24px, 5vw, 34px);
-            background: #e4c99b url('images/keeper-paper.svg') center / 100% 100% no-repeat;
+            background: #e4c99b url('images/keeper-paper.webp') center / 100% 100% no-repeat;
             font-family: Georgia, "Times New Roman", serif;
             font-size: clamp(16px, 2.5vw, 19px); line-height: 1.65;
             color: #392b20; transform: rotate(-0.35deg);
@@ -66,7 +67,6 @@
             font: 15px/1.4 Georgia, serif; margin: 18px 0 0;
             text-shadow: 0 2px 5px black;
         }
-        #developerModeHUD { position: fixed; top: 18px; right: 18px; z-index: 21; pointer-events:none; background:rgba(12,18,16,.88); color:#e0c68f; border:1px solid #88764d; padding:9px 13px; font:13px/1.5 Georgia,serif; text-align:right; }
     </style>
 </head>
 
@@ -78,11 +78,16 @@
 
         <a-assets id="VRAssets" timeout="30000">
             <img id="boyGhostSheet" src="images/boy_ghost_spritesheet.png">
+            <img id="hannahGhostSheet" src="images/hannah_ghost_spritesheet.png">
+            <img id="sealGhostSheet" src="images/seal_ghost_spritesheet.png">
+            <img id="orvilleGhostSheet" src="images/orville_ghost_spritesheet.png">
             <img id="vengefulGhostSheet" src="images/vengeful_ghosts_spritesheet.png">
-            <img id="keeperPaperTexture" src="images/keeper-paper.svg">
+            <img id="keeperPaperTexture" src="images/keeper-paper.webp">
             <img id="nightSky" src="images/sky2.jpg">
             <img id="beach" src="images/sand_COL.jpg">
             <img id="beachNormal" src="images/sand_NRM.jpg">
+            <img id="woodStumpArt" src="images/wood-stump.png">
+            <img id="woodLogArt" src="images/wood-log.png">
             <img id="water" src="images/water%200342.jpg">
             <img id="waterNormal" src="images/water%200342normal.jpg">
             <img id="rockGround" src="images/grayrocks.jpg">
@@ -144,7 +149,7 @@
         <div id="inventory-scarf" class="inventory-slot" hidden data-item="scarf" aria-label="Empty scarf slot"><span class="item-sprite inventory-object"></span></div>
         <div id="inventory-blanket" class="inventory-slot" hidden data-item="blanket" aria-label="Empty blanket slot"><span class="item-sprite inventory-object"></span></div>
     </div>
-    <div id="arrivalCover"><p id="arrivalText" aria-live="polite" hidden></p><svg id="arrivalEyeMask" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" hidden><defs><filter id="arrivalEyeFeather" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter></defs><path id="arrivalEyePath" fill="#000" fill-rule="evenodd" filter="url(#arrivalEyeFeather)"/></svg></div>
+    <div id="arrivalCover"><p id="arrivalText" aria-live="polite" hidden></p><button type="button" id="arrivalWake" hidden>Click to open your eyes.</button><svg id="arrivalEyeMask" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" hidden><defs><filter id="arrivalEyeFeather" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter></defs><path id="arrivalEyePath" fill="#000" fill-rule="evenodd" filter="url(#arrivalEyeFeather)"/></svg></div>
     <div id="guardianFade" hidden aria-hidden="true"></div>
     <section id="npcDialogue" hidden role="region" aria-label="Conversation">
         <div class="npc-dialogue-top"><strong id="npcSpeaker"></strong></div>
@@ -169,7 +174,7 @@
     <div id="woodOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="woodTitle">
         <section class="sewing-panel wood-panel">
             <div class="sewing-top"><h2 id="woodTitle">Split the firewood</h2><button id="woodClose" type="button">Close</button></div>
-            <p>Make 6 successful cuts. Press Space or click Chop while the marker is inside the green zone.</p>
+            <p>Make 6 successful cuts. Use Space or Chop when the marker enters the green zone.</p>
             <div class="woodProgress" id="woodProgress">0 / 6 cuts</div>
             <canvas id="woodCanvas" width="600" height="260" aria-label="A log and axe on a chopping block"></canvas>
             <div id="woodTimingBar"><div id="woodGreenZone"></div><div id="woodMarker"></div></div>
@@ -184,10 +189,21 @@
         <p>The sound grows close when the lantern's alight,</p>
         <p>and I sense something creeping around.</p>
         </div>
-        <p id="noteCloseHint">Click anywhere to close the note</p>
+        <p id="noteCloseHint">Press anywhere to close the note</p>
     </dialog>
 
-    <div id="developerModeHUD" hidden>DEVELOPER MODE · Ghost barriers off<br>Shift + G to return to normal</div>
+    <dialog id="watchroomJournal" aria-label="Orville's diary">
+        <div class="diary-book">
+            <article id="diaryPage" class="diary-page" aria-live="polite"></article>
+            <article id="diaryFlip" class="diary-page diary-flip" aria-hidden="true" hidden></article>
+        </div>
+        <nav class="diary-controls" aria-label="Diary pages">
+            <button id="watchroomJournalPrevious" type="button" aria-label="Previous page">← Previous</button>
+            <button id="watchroomJournalClose" type="button">Close diary</button>
+            <button id="watchroomJournalNext" type="button" aria-label="Next page">Next →</button>
+        </nav>
+    </dialog>
+
 </body>
 
 </html>

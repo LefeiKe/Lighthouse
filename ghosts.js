@@ -2,14 +2,6 @@
 // Each cell is 32 x 32. Rows are treated as independent animation sequences.
 let ghosts=[];
 let ghostSheet=null;
-// Development-only bypass, off by default unless explicitly requested.
-let developerMode=new URLSearchParams(window.location.search).get('dev')==='1';
-
-function setDeveloperMode(enabled){
-    developerMode=Boolean(enabled);
-    document.getElementById('developerModeHUD').hidden=!developerMode;
-    storyMessage(developerMode?'Developer mode: staircase barriers disabled.':'Developer mode off: staircase barriers restored.',2200);
-}
 let guardianLevel=0;
 let guardian=null;
 let guardianDepartureDialogue=null;
@@ -21,7 +13,7 @@ const guardianFadeSeconds=1.6;
 
 // Only upward progress through the active staircase is blocked.
 function guardianBlocksMove(from,x,z,support,inside){
-    if(developerMode || !inside || guardianLevel>=guardianFloorCount)return false;
+    if(!inside || guardianLevel>=guardianFloorCount)return false;
     const base=guardianLevel*8;
     const landing=guardianLandingHeight(guardianLevel);
     const feet=from.y-playerEyeHeight;
@@ -219,13 +211,7 @@ function setupGhosts(){
     // Stand on the turning landing, directly ahead of the ascending flight.
     guardian=new VengefulGhost(scene,stairLeft,guardianLandingHeight(0),guardianLandingZ,0);
     ghosts.push(guardian);
-    document.getElementById('developerModeHUD').hidden=!developerMode;
-    window.addEventListener('keydown',event=>{
-        if(event.code!=='KeyG' || !event.shiftKey || event.repeat || event.ctrlKey || event.metaKey || event.altKey)return;
-        if(document.querySelector('dialog[open]') || event.target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))return;
-        event.preventDefault();
-        setDeveloperMode(!developerMode);
-    });
+
 }
 
 function updateGhosts(position){
@@ -242,7 +228,7 @@ function updateGhosts(position){
     for(let ghost of ghosts){
         if(ghost.update(position,time))near=true;
     }
-    if(near && !developerMode && !combatActive()){
+    if(near && !combatActive()){
         const unfinished=guardianLevel>0 && !friendlyGhostsReady(guardianLevel);
         document.getElementById('storyPrompt').textContent=unfinished?
             guardianFloorObjective(guardianLevel):
@@ -251,3 +237,45 @@ function updateGhosts(position){
     }
 }
 
+
+
+// Margot's pixel-art sheets use separate cells, not separate image downloads.
+// Keep a per-character texture so the scarf and animation can change independently.
+const friendlySpriteSheets={
+    child:{id:'boyGhostSheet',cols:4,rows:3,width:1.32,height:1.75,frames:[0,1,2,3]},
+    hannah:{id:'hannahGhostSheet',cols:3,rows:3,width:2.25,height:2.25,frames:[0,1,2,3],scarf:[4,5,6,7]},
+    seal:{id:'sealGhostSheet',cols:4,rows:2,width:1.65,height:1.65,frames:[0,1,2,3]},
+    orville:{id:'orvilleGhostSheet',cols:4,rows:1,width:2.45,height:2.45,frames:[0,1,2,3]}
+};
+function ghostSpriteFrame(sprite,time){
+    const {config}=sprite,frames=sprite.withScarf && config.scarf?config.scarf:config.frames;
+    const frame=frames[Math.floor(time/200)%frames.length];
+    return {x:(frame%config.cols)/config.cols,y:1-(Math.floor(frame/config.cols)+1)/config.rows};
+}
+function updateGhostSprite(sprite,time){
+    if(!sprite?.texture)return;
+    const {x,y}=ghostSpriteFrame(sprite,time);
+    sprite.texture.offset.set(x,y);
+}
+function attachGhostSprite(root,kind,withScarf=false,fallback=null){
+    const config=friendlySpriteSheets[kind],sprite={config,withScarf,texture:null,mesh:null};
+    const image=document.getElementById(config.id);
+    function load(){
+        if(!image?.naturalWidth || sprite.texture)return;
+        const T=AFRAME.THREE,texture=new T.Texture(image);
+        texture.magFilter=texture.minFilter=T.NearestFilter;
+        texture.generateMipmaps=false;texture.colorSpace=T.SRGBColorSpace;
+        texture.repeat.set(1/config.cols,1/config.rows);
+        const material=new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.9,
+            side:T.DoubleSide,depthWrite:false,alphaTest:.01});
+        const mesh=new T.Mesh(new T.PlaneGeometry(config.width,config.height),material);
+        mesh.position.y=config.height/2;
+        root.setObject3D('friendlySprite',mesh);
+        sprite.texture=texture;sprite.mesh=mesh;
+        updateGhostSprite(sprite,millis());texture.needsUpdate=true;
+        if(fallback)fallback.setAttribute('visible',false);
+    }
+    if(image?.complete)load();
+    else image?.addEventListener('load',load,{once:true});
+    return sprite;
+}

@@ -59,3 +59,38 @@ run("showNPCDialogue(friendlyFarewells.teddy)");
 run("updateNPCDialogue(now,{x:100,y:100,z:100})");
 assert.strictEqual(run('npcDialogueActive()'),true);
 console.log('PASS: interrupted introductions restart at line one; completed challenge farewells do not restart');
+
+// The keeper wears the scarf until the gift line is completed, even if the conversation is interrupted.
+run('hideNPCDialogue()');
+vm.runInContext(fs.readFileSync('friendlyGhosts.js','utf8'),ctx);
+run(`
+    let gifts=[];
+    let keeper={token:'scarf',stage:'return',x:0,z:0,floor:16,root:{},scarfModel:{visible:true,setAttribute(k,v){this[k]=v}}};
+    let inventoryWorldSource=()=>null;
+    let grantToken=(token)=>gifts.push(token);
+    friendlyTalk(keeper);
+`);
+assert(run('keeper.scarfModel.visible && keeper.stage==="return" && gifts.length===0'));
+for(let i=0;i<2;i++){ctx.now+=15000;run('updateNPCDialogue(now,{x:0,y:17.65,z:0})');}
+assert(run('npcConversation.index===2 && gifts.length===0 && keeper.scarfModel.visible'));
+ctx.now+=200;run('updateNPCDialogue(now,{x:15,y:17.65,z:0})');
+assert(run('!npcDialogueActive() && gifts.length===0 && keeper.scarfModel.visible'));
+run('updateNPCDialogue(now,{x:0,y:17.65,z:0})');
+assert(run('npcConversation.index===0 && keeper.stage==="return"'));
+for(let i=0;i<3;i++){ctx.now+=15000;run('updateNPCDialogue(now,{x:0,y:17.65,z:0})');}
+assert(run('keeper.stage==="done" && !keeper.scarfModel.visible && gifts.join(",")==="scarf"'));
+run('friendlyTalk(keeper)');
+assert(run('!npcConversation.lines[0][2].includes("Take my scarf") && gifts.length===1'));
+console.log('PASS: gift waits for the keeper’s entire offer, interruption restarts, worn scarf disappears, reward is issued once');
+
+// The seal cannot grant the blanket before the farewell offer, including when interrupted.
+run('hideNPCDialogue(); let seal={token:"blanket",stage:"return",x:0,z:0,floor:24,root:{}};friendlyTalk(seal)');
+assert(run('seal.stage==="return" && gifts.join(",")==="scarf"'));
+ctx.now+=15000;run('updateNPCDialogue(now,{x:0,y:25.65,z:0})');
+assert(run('npcConversation.index===1 && gifts.join(",")==="scarf"'));
+ctx.now+=200;run('updateNPCDialogue(now,{x:12,y:25.65,z:0})');
+assert(run('!npcDialogueActive() && seal.stage==="return"'));
+run('updateNPCDialogue(now,{x:0,y:25.65,z:0})');
+for(let i=0;i<3;i++){ctx.now+=15000;run('updateNPCDialogue(now,{x:0,y:25.65,z:0})');}
+assert(run('seal.stage==="done" && gifts.join(",")==="scarf,blanket"'));
+console.log('PASS: blanket reward is deferred until the seal finishes offering it');

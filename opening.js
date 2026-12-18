@@ -19,6 +19,7 @@ let doorHinge;
 let doorAngle = 0;
 let storyTargets = [];
 let storyMessageUntil = 0;
+let storyInstructionUntil=0, storyInstructionText="";
 let openingStartedAt = null;
 const openingThoughts = [
     {text:"It has been hours since the lighthouse went dark.", duration:3400},
@@ -28,6 +29,7 @@ const openingThoughts = [
 ];
 let openingThoughtIndex = -1;
 let openingFadeAt = null;
+let openingAwaitingWake=false,openingWakeRequested=false;
 let openingCinematicComplete = false;
 const openingFadeMs = 4650;
 const openingLineFadeMs = 400;
@@ -70,6 +72,19 @@ function storyMessage(message, duration = 5000) {
     storyMessageUntil = millis() + duration;
 }
 
+// Objectives and feedback belong to the small bottom prompt, never the thought box.
+function storyInstruction(message,duration=5000){
+    storyInstructionText=message;
+    storyInstructionUntil=millis()+duration;
+    document.getElementById('storyPrompt').textContent=message;
+}
+function renderStoryInstruction(){
+    const prompt=document.getElementById('storyPrompt');
+    if(millis()<storyInstructionUntil && !prompt.textContent.startsWith('The vengeful ghost blocks your way.')){
+        prompt.textContent=storyInstructionText;
+    }
+}
+
 // A hesitant opening and two deliberately uneven waking blinks.
 function openingEyeAmount(elapsed){
     const phases=[[0,0],[850,.42],[1400,.78],[2000,.18],[2550,.89],[3050,.89],[3450,0],[3580,0],[3980,.72],[4650,1]];
@@ -81,6 +96,19 @@ function openingEyeAmount(elapsed){
         }
     }
     return 1;
+}
+
+// Focus recovers across the whole waking sequence, independently of the eyelids.
+// The canvas alone is defocused. Layer the eyelids below the 2D HUD while
+// waking, so the feathered edge cannot obscure inventory, prompts or text.
+function updateWakingFocus(elapsed){
+    const t=Math.max(0,Math.min(1,elapsed/openingFadeMs));
+    const canvas=document.getElementById('VRScene')?.canvas;
+    const cover=document.getElementById('arrivalCover');
+    if(cover)cover.style.zIndex=t>=1?'':'19';
+    if(!canvas)return;
+    const blur=18*(1-t*t*(3-2*t));
+    canvas.style.filter=t>=1?'':'blur('+blur.toFixed(2)+'px)';
 }
 
 // Weather fades in once the eyes begin to open, without dipping on each blink.
@@ -101,6 +129,26 @@ function openingEyePath(amount){
     const left=500-rx,right=500+rx;
     return outside+' M '+left+' 500 C '+(left+rx*.56)+' '+(500-ry)+' '+(right-rx*.56)+' '+(500-ry)+' '+right+' 500 C '+(right-rx*.56)+' '+(500+ry*.76)+' '+(left+rx*.56)+' '+(500+ry*.76)+' '+left+' 500 Z';
 }
+
+function requestOpeningWake(){
+    if(!openingAwaitingWake || openingWakeRequested || openingCinematicComplete)return false;
+    openingWakeRequested=true;
+    document.getElementById('arrivalWake').hidden=true;
+    document.getElementById('arrivalCover').style.cursor='';
+    return true;
+}
+
+// Accept an ordinary click anywhere on the black screen, even if the game
+// canvas (rather than the text button) receives the event. Window-level audio
+// unlocking runs before this document capture handler.
+function handleOpeningWakeInput(event){
+    if(event.type==='keydown' && !['Enter','Space'].includes(event.code))return;
+    if(event.type!=='keydown' && event.button!==undefined && event.button!==0)return;
+    if(!requestOpeningWake())return;
+    event.preventDefault();
+    event.stopPropagation();
+}
+
 
 // Narration owns the black opening screen, never the gameplay subtitle HUD.
 function updateOpeningCinematic(now=millis()){
@@ -129,12 +177,21 @@ function updateOpeningCinematic(now=millis()){
     text.style.opacity='0';
     text.hidden=true;
     if(openingFadeAt===null){
+        if(!openingWakeRequested){
+            openingAwaitingWake=true;
+            document.getElementById('arrivalWake').hidden=false;
+            cover.style.cursor='pointer';
+            return true;
+        }
+        openingAwaitingWake=false;
+        document.getElementById('arrivalWake').hidden=true;
         openingFadeAt=now;
         if(boatArrival && !boatArrival.docked && boatArrival.started===null)boatArrival.started=now;
         faceTeleportDirection({x:0,y:0,z:-1});
     }
     const elapsedReveal=now-openingFadeAt;
     const eye=openingEyeAmount(elapsedReveal);
+    updateWakingFocus(elapsedReveal);
     const mask=document.getElementById('arrivalEyeMask');
     document.getElementById('arrivalEyePath').setAttribute('d',openingEyePath(eye));
     mask.removeAttribute('hidden');
@@ -156,6 +213,9 @@ function setupOpeningStory() {
     buildKeeper(scene);
     buildDiscoveryClues(scene);
     document.addEventListener('click', storyClick);
+    for(const eventName of ['pointerdown','click','keydown']){
+        document.addEventListener(eventName,handleOpeningWakeInput,true);
+    }
     let note = document.getElementById('keeperNote');
     note.addEventListener('click', function (event) {
         event.stopPropagation();
@@ -253,7 +313,7 @@ function buildEntrance(scene) {
         } else if (keyInsertionComplete && keyTurnStarted===null && !doorUnlocked) {
             keyTurnStarted=millis();
         }
-    }, 'Click to push the door', 5);
+    }, 'Push the door', 5);
 }
 
 function buildKeeper(scene) {
@@ -286,7 +346,7 @@ function buildKeeper(scene) {
         if (document.pointerLockElement) document.exitPointerLock();
         document.getElementById('keeperNote').showModal();
         keeperNotePickedUp=true;
-    }, 'Click to pick up the note');
+    }, 'Pick up the note');
 
     let key = createKeeperKey(body,0.46,true);
     keeperKeyEntity=key;
@@ -302,7 +362,7 @@ function buildKeeper(scene) {
         key.setAttribute('visible',false);
         inventoryAcquire('key',source);
         storyMessage("His beloved lighthouse key... I'll find out what happened, my love. I promise.");
-    },'Click to pick up the brass key');
+    },'Pick up the brass key');
     keeperKeyTarget=target;
     target.enabled=false;
 }
@@ -311,7 +371,7 @@ function buildKeeper(scene) {
 function storyClick(event) {
     let scene = document.getElementById('VRScene');
     let note = document.getElementById('keeperNote');
-    if (!openingCinematicComplete || guardianTransitionActive() || note.open || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive() || combatActive() || finalBossLocksMovement() || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
+    if (!openingCinematicComplete || guardianTransitionActive() || note.open || document.getElementById('watchroomJournal')?.open || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive() || combatActive() || finalBossLocksMovement() || (typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful()) || !scene.camera || !scene.canvas || event.target !== scene.canvas) return;
     let rect = scene.canvas.getBoundingClientRect();
     let T = AFRAME.THREE;
     let pointer = document.pointerLockElement ? new T.Vector2(0,0) :
@@ -343,7 +403,7 @@ function updateOpeningStory(position) {
         storyMessage("Hold on, are those shards of glass around the side of the tower?", 5500);
     }
     if (millis()>storyMessageUntil) document.getElementById('storyMessage').hidden=true;
-    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Click to read the note again' : keeperKeyRevealed ? 'Click to pick up the brass key' : 'Click to pick up the note') : nearDoor && !doorUnlocked ? (!hasKey ? 'Click to push the door' : !keyInserted ? 'Click to insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Click to push the door' : 'Inserting the key…') : '';
+    document.getElementById('storyPrompt').textContent = nearBody ? (hasKey ? 'Read the note again' : keeperKeyRevealed ? 'Pick up the brass key' : 'Pick up the note') : nearDoor && !doorUnlocked ? (!hasKey ? 'Push the door' : !keyInserted ? 'Insert the key' : keyTurnStarted!==null ? 'Turning the key…' : keyInsertionComplete ? 'Push the door' : 'Inserting the key…') : '';
     if(keyInserted && !keyInsertionComplete){
         let t=Math.min(1,(millis()-keyInsertionStarted)/350);
         let ease=t*t*(3-2*t);
@@ -383,11 +443,13 @@ function buildDiscoveryClues(scene) {
         }
     }
     let x=corpseSite.x+0.9,z=corpseSite.z+0.8;
-    let lamp=storyPart(scene,'a-entity',{position:{x,y:groundHeight(x,z)+0.24,z},rotation:'0 0 65'});
-    storyPart(lamp,'a-cylinder',{radius:0.13,height:0.05,position:'0 -0.14 0',color:'#554331'});
-    storyPart(lamp,'a-cylinder',{radius:0.13,height:0.05,position:'0 0.14 0',color:'#554331'});
-    storyPart(lamp,'a-cylinder',{radius:0.09,height:0.23,material:'shader: flat; color: #dca16a'});
-    for (let side of [-1,1]) storyBox(lamp,side*0.10,0,0,0.025,0.25,0.025,'#44382e');
-    storyPart(lamp,'a-entity',{light:'type: point; color: #e9a66a; intensity: 3; distance: 5; decay: 2'});
+    let lamp=storyPart(scene,'a-entity',{position:{x,y:groundHeight(x,z)+.02,z}});
+    const fallback=storyPart(lamp,'a-entity',{position:'0 .22 0',rotation:'0 0 65'});
+    storyPart(fallback,'a-cylinder',{radius:0.13,height:0.05,position:'0 -0.14 0',color:'#554331'});
+    storyPart(fallback,'a-cylinder',{radius:0.13,height:0.05,position:'0 0.14 0',color:'#554331'});
+    storyPart(fallback,'a-cylinder',{radius:0.09,height:0.23,material:'shader: flat; color: #dca16a'});
+    for (let side of [-1,1]) storyBox(fallback,side*0.10,0,0,0.025,0.25,0.025,'#44382e');
+    mountLanternModel(lamp,'gas_lantern',.48,fallback,{grounded:true,tilt:65,lit:true});
+    storyPart(lamp,'a-entity',{position:'0 .22 0',light:'type: point; color: #e9a66a; intensity: 3; distance: 5; decay: 2'});
 }
 
