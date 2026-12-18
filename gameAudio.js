@@ -1,7 +1,7 @@
 // Recorded effects, decoded once through the existing weather AudioContext.
 // All source recordings and transformations are documented in AUDIO_CREDITS.md.
 const gameAudioBuffers=new Map();
-const gameAudioNames=['key-insert','door-push','page-turn','goo-whoosh','monster-growl','monster-breath','distant-snore',
+const gameAudioNames=['key-insert','door-push','bookflip','wooden-click','goo-whoosh','monster-growl','monster-breath','distant-snore',
     ...['stairs','floor','sand','chop'].flatMap(name=>Array.from({length:6},(_,i)=>name+'-'+(i+1)))];
 let gameAudioLoading=false,monsterBreathVoice=null,monsterSnoreVoice=null,nextMonsterSnore=null;
 let walkingSoundDistance=0,lastWalkingSoundTime=-Infinity,lastWalkingSoundSurface=null;
@@ -31,6 +31,27 @@ function playGameSound(name,volume=1,rate=1,loop=false){
     source.onended=()=>{source.disconnect();gain.disconnect();};
     source.start();
     return voice;
+}
+
+// Keep interaction feedback quiet and separate from physical sound effects.
+const interactionMedia=new Map();
+function playInteractionSound(name,volume){
+    if(document.hidden)return;
+    if(playGameSound(name,volume))return;
+    if(typeof Audio==='undefined')return;
+    if(!interactionMedia.has(name)){
+        const media=new Audio('audio/'+name+'.mp3');
+        media.preload='auto';interactionMedia.set(name,media);
+    }
+    const media=interactionMedia.get(name);
+    media.volume=Math.min(1,volume);
+    try{media.currentTime=0;media.play().catch(()=>{});}catch(_){}
+}
+function playInteractionClick(){playInteractionSound('wooden-click',.18);}
+function playClickableControlSound(event){
+    if(event.button!==undefined && event.button!==0)return;
+    const control=event.target?.closest?.('button:not([disabled]), a[href], [role="button"]:not([aria-disabled="true"])');
+    if(control && control.id!=='arrivalWake')playInteractionClick();
 }
 
 function stopGameVoice(voice,fade=.25){

@@ -145,6 +145,7 @@ function handleOpeningWakeInput(event){
     if(event.type==='keydown' && !['Enter','Space'].includes(event.code))return;
     if(event.type!=='keydown' && event.button!==undefined && event.button!==0)return;
     if(!requestOpeningWake())return;
+    if(typeof playInteractionClick==='function')playInteractionClick();
     event.preventDefault();
     event.stopPropagation();
 }
@@ -219,6 +220,7 @@ function setupOpeningStory() {
     let note = document.getElementById('keeperNote');
     note.addEventListener('click', function (event) {
         event.stopPropagation();
+        if(typeof playInteractionClick==='function')playInteractionClick();
         note.close();
     });
     note.addEventListener('close', revealKeeperKey);
@@ -347,6 +349,7 @@ function buildKeeper(scene) {
         if (document.pointerLockElement) document.exitPointerLock();
         document.getElementById('keeperNote').showModal();
         keeperNotePickedUp=true;
+        if(typeof playInteractionSound==='function')playInteractionSound('bookflip',.85);
     }, 'Pick up the note');
 
     let key = createKeeperKey(body,0.46,true);
@@ -388,7 +391,10 @@ function storyClick(event) {
             distance = hit.distance;
         }
     }
-    if (nearest) nearest.action();
+    if (nearest) {
+        if(typeof playInteractionClick==='function')playInteractionClick();
+        nearest.action();
+    }
 }
 
 function updateOpeningStory(position) {

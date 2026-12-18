@@ -330,6 +330,7 @@ function combatShoot(event) {
     if(battle.arena)syncTeleportCameraPosition(combatArenaPlayerPosition(battle),battle.scene);
     refreshTeleportCamera(battle.scene);
     battle.lastFire=battle.elapsed;
+    if(typeof playInteractionClick==='function')playInteractionClick();
     const pointer=document.pointerLockElement ? new T.Vector2(0,0) :
         new T.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
     const ray=new T.Raycaster();

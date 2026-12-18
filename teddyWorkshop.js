@@ -179,6 +179,7 @@ function sewingMove(direction){
     const moved=sewingSlide(sewingBoard,direction);
     if(moved.every((v,i)=>v===sewingBoard[i]))return;
     sewingBoard=moved;sewingMoves++;
+    if(typeof playInteractionSound==='function')playInteractionSound('bookflip',.38);
     const winningIndex=sewingBoard.indexOf(sewingGoal);
     if(winningIndex<0){sewingSpawn(sewingBoard);renderSewingBoard();return;}
     sewingFinished=true;

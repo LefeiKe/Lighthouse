@@ -46,4 +46,17 @@ clock=3150;run("playGameVariant=(group,vol,rate)=>played.push([group,vol,rate])"
 assert.equal(played.length,5);
 clock=3400;step(.1,true);assert.equal(played[5][0],'stairs');
 clock=3900;step(1.8,true);assert.equal(played[6][0],'stairs');
+// Click feedback is limited to active controls, not arbitrary background clicks.
+const effects=[];
+context.effects=effects;
+run("playGameSound=(name,volume)=>{effects.push([name,volume]);return true;}");
+const click=(target,button=0)=>{context.clickEvent={target,button};run('playClickableControlSound(clickEvent)');};
+click({closest:()=>null});
+click({closest:()=>({id:'sewingRestart'})},2);
+click({closest:()=>({id:'arrivalWake'})});
+assert.equal(effects.length,0);
+click({closest:()=>({id:'sewingRestart'})});
+assert.deepEqual(Array.from(effects[0]),['wooden-click',.18]);
+run("playInteractionSound('bookflip',.38)");
+assert.deepEqual(Array.from(effects[1]),['bookflip',.38]);
 console.log('Recorded audio integration checks passed.');
