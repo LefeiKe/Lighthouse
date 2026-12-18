@@ -136,7 +136,7 @@ const friendlyFarewells={
         ['Child','delighted','Oh! Henry! You saved him.'],
         ['Child','softly','I wish he and Orville could meet.'],
         ['Child','with a little smile','You know what?'],
-        ['Child','with a little smile','I’m starting to feel a bit braver. You can take Henry.'],
+        ['Child','with a little smile','I’m starting to feel a bit braver. You can take my teddy.'],
         ['Child','with a little smile','Bring him to meet Orville.'],
         ['Child','whispering','Maybe he can even keep you feeling brave up there.']
     ],
@@ -148,7 +148,7 @@ const friendlyFarewells={
     blanket:[
         ['Seal','joyfully','I remember! My family! Their calls!'],
         ['Seal','gratefully','Here. Take the blanket Orville left me.'],
-        ['Seal','quietly','And, mister? Be careful...not everyone wants to hurt you.'],
+        ['Seal','quietly','And, mister? Be careful.'],
         ['Seal','quietly','Remember: not everyone wants to hurt you.']
     ]
 };
@@ -170,7 +170,7 @@ const guardianFinalConversation=[
     ['Vengeful spirit','hesitating','Wait...those gifts...'],
     ['Vengeful spirit','voice trembling','You aren’t the one from that night.'],
     ['Vengeful spirit','ashamed','There was an awful shadow...I thought you were it.'],
-    ['Vengeful spirit','sorrowfully','Orville...he was so good to us'],
+    ['Vengeful spirit','sorrowfully','Orville...he was so good to us.'],
     ['Vengeful spirit','quietly','I couldn’t save him. Dear sir, it’s not safe up there.'],
     ['Vengeful spirit','fearfully','I heard the sound of glass cracking...then nothing.'],
     ['Vengeful spirit','warning','Tread carefully.'],
@@ -180,8 +180,8 @@ const guardianFinalConversation=[
 
 const finalIntroduction=[
     ['Orville','relieved','My love. You came.'],
-    ['Orville','voice breaking','I heard something climbing the stairs and charged it with my spear.'],
-    ['Orville','quietly','I was throw through the glass and robbed of my mortal body.'],
+    ['Orville','voice breaking','I heard something climbing the stairs and I charged it with my spear.'],
+    ['Orville','quietly','I was thrown through the glass and robbed of my mortal body.'],
     ['Orville','whispering','Avenge me. Whatever it takes. I want that thing dead.'],
     ['Orville','whispering','Kill it.'],
     ['Orville','whispering','For me.'],

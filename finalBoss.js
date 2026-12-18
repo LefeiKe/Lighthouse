@@ -356,7 +356,7 @@ function showFinalChoice(){
     finalMonster.setAttribute('visible',true);
     showFinalPanel('What will you do?',
         '',
-        [['Offer the gifts',reasonWithFinalMonster],['Fight the creature',fightFinalMonster]]);
+        [['Provide peace offerings',reasonWithFinalMonster],['Battle the creature',fightFinalMonster]]);
     finalText.style.whiteSpace='pre-line';
 }
 

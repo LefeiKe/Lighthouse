@@ -255,7 +255,7 @@ function setupProgression() {
     const scene=document.getElementById('VRScene');
     for (const [floor,clue] of [
         [0,'A trail of viscous sea goo. Someone...or something...has climbed these stairs.'],
-        [8,'The same slime is smeared across the stone.'],
+        [8,'There is sea slime smeared across the stone.'],
         [16,'Deep scratches curve along the surface.'],
         [24,'An old note: Never once has the light dimmed, not in the stormiest of winds.']
     ]) {
