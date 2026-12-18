@@ -104,6 +104,24 @@ function updateDeveloperSpawn(){
     return true;
 }
 
+// A stage jump reloads the document, so browser autoplay permission may be
+// lost. Start an ending preview inside a real click to unlock its soundtrack.
+function startDeveloperEndingPreview(stage){
+    finalBossState='developerPreview';
+    showFinalPanel('Ending preview','Start the preview to hear its soundtrack.',[
+        ['Start preview',()=>{
+            if(stage==='endingMercy'){
+                finalBossState='choice';
+                reasonWithFinalMonster();
+            }else{
+                finalBossState='fight';
+                beginFinalFall();
+            }
+            updateBackgroundMusic(true);
+        }]
+    ]);
+}
+
 function applyDeveloperStage(stage=selectedDeveloperStage()){
     if(stage==='boat'||stage==='opening')return;
     if(stage==='shore'||stage==='body'){
@@ -156,6 +174,5 @@ function applyDeveloperStage(stage=selectedDeveloperStage()){
     beginDeveloperSpawn(position,ghost && !plan.guardian && !['chop','fireplace'].includes(stage)?
         {x:ghost.x-position.x,y:0,z:ghost.z-position.z}:stage==='boss'?{x:finalWindowDirection.x,y:0,z:finalWindowDirection.z}:{x:0,y:0,z:-1},true,
         stage==='battle'?()=>{finalOrville.setAttribute('visible',false);clearFinalLensGoo();resetFinalMonsterPose();faceFinalMonsterTowardOrville();showFinalChoice();}:
-        stage==='endingMercy'?()=>{finalBossState='choice';reasonWithFinalMonster();}:
-        stage==='endingRevenge'?()=>{finalBossState='fight';beginFinalFall();}:null);
+        ['endingMercy','endingRevenge'].includes(stage)?()=>startDeveloperEndingPreview(stage):null);
 }

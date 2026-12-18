@@ -4,7 +4,7 @@ const backgroundMusicTracks = {
     battle: {file:'sounds/melodyayresgriffiths-buccaneer-swashbuckler-pirate-instrumental-high-seas-adventure-132858.mp3', volume:.38},
     guardian: {file:'sounds/melodyayresgriffiths-buccaneer-swashbuckler-pirate-instrumental-high-seas-adventure-132858.mp3', volume:.19},
     peace: {file:'sounds/lux-aeterna-ghost-ambient-music-567683.mp3', volume:.30},
-    ghost: {file:'sounds/tim_kulig_free_music-ancient-basement-136671.mp3', volume:.30}
+    ghost: {file:'sounds/tim_kulig_free_music-ancient-basement-136671.mp3', volume:.45}
 };
 const backgroundMusicVoices = new Map();
 let backgroundMusicReady=false, backgroundMusicLastTick=0;
@@ -12,7 +12,7 @@ let backgroundMusicReady=false, backgroundMusicLastTick=0;
 // Keep the music linked to the story, rather than restarting it every frame.
 function chooseBackgroundMusic(state, opening, orvilleNearby, guardianBattle=false){
     if(['reason','peaceComic','peacefulEnding'].includes(state))return 'peace';
-    if(['fallComic','ghostWake','ghostEnding'].includes(state))return 'ghost';
+    if(['fall','fallComic','ghostWake','ghostEnding'].includes(state))return 'ghost';
     if(state==='fight')return 'battle';
     if(guardianBattle)return 'guardian';
     if(state==='orvilleDialogue' || (state==='waiting' && orvilleNearby))return 'piano';
@@ -41,9 +41,10 @@ function startBackgroundMusicVoice(voice, retry=false){
         Promise.resolve(voice.media.play()).then(()=>{
             voice.pending=false;
             if(document.hidden)voice.media.pause();
-        }).catch(()=>{
+        }).catch(error=>{
             voice.pending=false;
             voice.blocked=true;
+            console.warn('Background music playback failed:', voice.media.src, error);
         });
     }catch(_){
         voice.pending=false;
@@ -102,6 +103,7 @@ function setupBackgroundMusic(){
     const unlock=()=>updateBackgroundMusic(true);
     window.addEventListener('pointerdown',unlock,true);
     window.addEventListener('keydown',unlock,true);
+    window.addEventListener('click',unlock,true);
     document.addEventListener('visibilitychange',()=>updateBackgroundMusic(!document.hidden));
     setInterval(updateBackgroundMusic,50);
 }

@@ -87,9 +87,15 @@ console.log('PASS: stage jumps bypass the boat, hold destination gravity during 
 
 for(const [stage,expected] of [['endingMercy','mercy'],['endingRevenge','revenge'],['battle','battle']]){
     t=setup('?stage='+stage);
-    t.run(`let endingPreview;finalOrville=entity;clearFinalLensGoo=()=>{};resetFinalMonsterPose=()=>{};faceFinalMonsterTowardOrville=()=>{};showFinalChoice=()=>endingPreview='battle';reasonWithFinalMonster=()=>endingPreview='mercy';beginFinalFall=()=>endingPreview='revenge';position={x:0,y:-.75,z:42};draw()`);
+    t.run(`let endingPreview,previewAction,musicUnlocked=false;let updateBackgroundMusic=retry=>musicUnlocked=retry;showFinalPanel=(h,m,options)=>previewAction=options[0][1];finalOrville=entity;clearFinalLensGoo=()=>{};resetFinalMonsterPose=()=>{};faceFinalMonsterTowardOrville=()=>{};showFinalChoice=()=>endingPreview='battle';reasonWithFinalMonster=()=>endingPreview='mercy';beginFinalFall=()=>endingPreview='revenge';position={x:0,y:-.75,z:42};draw()`);
     assert.equal(t.run('endingPreview'),undefined);
     t.run('draw();draw();draw()');
+    if(stage!=='battle'){
+        assert.equal(t.run('endingPreview'),undefined);
+        assert(t.run('typeof previewAction==="function"'));
+        t.run('previewAction()');
+        assert(t.run('musicUnlocked'));
+    }
     assert.equal(t.run('endingPreview'),expected);
 }
 console.log('PASS: both ending previews launch only after their lantern-room spawn is stable');

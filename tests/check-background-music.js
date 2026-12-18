@@ -37,11 +37,14 @@ async function tick(count){
     await tick(65);
     assert.match(media[1].file,/buccaneer/);
     assert.equal(media[1].volume,.38);
-    run("finalBossState='fallComic'");
+    run("finalBossState='fall'");
     await tick(65);
     assert.equal(media[1].paused,true);
     assert.match(media[2].file,/tim_kulig/);
-    assert.equal(media[2].volume,.30);
+    assert.equal(media[2].volume,.45);
+    run("finalBossState='fallComic'");
+    await tick(3);
+    assert.equal(media.length,3);
     run("finalBossState='ghostEnding'");
     await tick(3);
     assert.equal(media.length,3);
