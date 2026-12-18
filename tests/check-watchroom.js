@@ -1,8 +1,17 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const elements={},el=id=>elements[id]??={textContent:'',open:false,style:{},
-    showModal(){this.open=true},close(){this.open=false}};
+function makeElement(){
+    const element={textContent:'',open:false,style:{},children:[],className:'',hidden:false,attrs:{},
+        showModal(){this.open=true},close(){this.open=false},
+        replaceChildren(...children){this.children=children},appendChild(child){this.children.push(child)},
+        cloneNode(){const clone=makeElement();clone.textContent=this.textContent;return clone},
+        setAttribute(name,value){this.attrs[name]=value}
+    };
+    element.classList={add(name){element.className+=' '+name}};
+    return element;
+}
+const elements={},el=id=>elements[id]??=makeElement();
 let clock=0;
-const ctx=vm.createContext({Math,document:{getElementById:el,pointerLockElement:null},millis:()=>clock});
+const ctx=vm.createContext({Math,document:{getElementById:el,createElement:makeElement,pointerLockElement:null},millis:()=>clock});
 for(const f of ['architecture.js','opening.js','interior.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 const run=code=>vm.runInContext(code,ctx);
 
@@ -37,7 +46,7 @@ at(0,4.8,25.65);assert.equal(run('watchroomMemorySeen.size'),0);
 at(-4,0);assert.equal(run('watchroomMemorySeen.size'),0);
 at(0,4.8);assert.equal(elements.storyMessage.textContent,"This must be Orville's watchroom.");
 clock=100;at(2.4,-6.2);assert.equal(run('watchroomMemorySeen.size'),1);
-assert.equal(elements.storyPrompt.textContent,'Click to read the logbook');
+assert.equal(elements.storyPrompt.textContent,'Click to read the diary');
 clock=6000;at(2.4,-6.2);assert(elements.storyMessage.textContent.includes('handwriting'));
 clock=12000;at(2.4,-6.2);assert.equal(run('watchroomMemorySeen.size'),2);
 run('conversation=true');at(1.7,6.1);assert.equal(run('watchroomMemorySeen.size'),2);
@@ -49,3 +58,50 @@ clock=24000;at(0,-8.2);assert(elements.storyMessage.textContent.includes('wish y
 clock=30000;at(0,4.8);assert.equal(run('watchroomMemorySeen.size'),5);
 assert.equal(run('storyTargets.length'),0); // proximity itself never collects an item
 console.log('PASS: three genuine window openings, preserved safety boundary, optional journal and five non-overlapping one-time memories');
+
+
+// Seven manually turned leaves: six dates and a blank page after the last line.
+run('showWatchroomJournal()');
+assert.equal(elements.diaryPage.children[0].textContent,'October 12');
+assert(elements.watchroomJournalPrevious.disabled);
+assert.equal(run('turnWatchroomDiaryPage(-1)'),false);
+assert.equal(run('turnWatchroomDiaryPage(1)'),true);
+assert.equal(elements.diaryFlip.children[0].textContent,'October 12');
+assert.equal(elements.diaryPage.children[0].textContent,'October 13');
+assert.equal(run('turnWatchroomDiaryPage(1)'),false); // rapid clicks cannot skip a leaf
+assert(elements.diaryFlip.className.includes('turn-forward'));
+run('completeWatchroomDiaryTurn()');
+assert(elements.diaryFlip.hidden);
+for(let i=2;i<=5;i++){
+    assert(run('turnWatchroomDiaryPage(1)'));
+    assert.equal(elements.diaryPage.children[0].textContent,'October '+(12+i));
+    run('completeWatchroomDiaryTurn()');
+}
+assert(elements.diaryPage.className.includes('diary-interrupted'));
+assert(elements.diaryPage.children.at(-1).textContent.endsWith('—'));
+assert(run('turnWatchroomDiaryPage(1)'));
+run('completeWatchroomDiaryTurn()');
+assert.equal(elements.diaryPage.children.length,0);
+assert.equal(elements.diaryPage.attrs['aria-label'],'Blank page');
+assert(elements.watchroomJournalNext.disabled);
+assert.equal(run('turnWatchroomDiaryPage(1)'),false);
+assert(run('turnWatchroomDiaryPage(-1)'));
+assert(elements.diaryFlip.className.includes('turn-back'));
+run('completeWatchroomDiaryTurn()');
+elements.watchroomJournal.close();run('closeWatchroomDiary()');
+clock=36000;at(2.4,-6.2);
+assert(elements.storyMessage.textContent.includes('never finished'));
+assert(run('watchroomDiaryThoughtSeen && !watchroomDiaryThoughtPending'));
+run('showWatchroomJournal()');
+assert.equal(elements.diaryPage.children[0].textContent,'October 17');
+
+// Both the 3D paper material and the reading interfaces use the same texture.
+const html=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('sewing.css','utf8');
+assert(html.includes('id="keeperPaperTexture" src="images/keeper-paper.webp"'));
+assert(html.includes("url('images/keeper-paper.webp')"));
+assert(css.includes("url('images/keeper-paper.webp')"));
+assert(fs.existsSync('images/keeper-paper.webp'));
+for(const line of ['I have heard a clear murmuring in the night.','More than a wind storm shifting the ground.',"The sound grows close when the lantern's alight,", 'and I sense something creeping around.']){
+    assert(html.includes(line));
+}
+console.log('PASS: animated forward/backwards diary, page bounds, interrupted entry, blank leaf, resume, one-time reaction, preserved original note and shared paper texture');

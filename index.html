@@ -54,7 +54,7 @@
             display: flex; flex-direction: column; justify-content: center;
             align-items: center; text-align: center; gap: 1.15em;
             padding: clamp(24px, 5vw, 40px) clamp(24px, 5vw, 34px);
-            background: #e4c99b url('images/keeper-paper.svg') center / 100% 100% no-repeat;
+            background: #e4c99b url('images/keeper-paper.webp') center / 100% 100% no-repeat;
             font-family: Georgia, "Times New Roman", serif;
             font-size: clamp(16px, 2.5vw, 19px); line-height: 1.65;
             color: #392b20; transform: rotate(-0.35deg);
@@ -84,7 +84,7 @@
         <a-assets id="VRAssets" timeout="30000">
             <img id="boyGhostSheet" src="images/boy_ghost_spritesheet.png">
             <img id="vengefulGhostSheet" src="images/vengeful_ghosts_spritesheet.png">
-            <img id="keeperPaperTexture" src="images/keeper-paper.svg">
+            <img id="keeperPaperTexture" src="images/keeper-paper.webp">
             <img id="nightSky" src="images/sky2.jpg">
             <img id="beach" src="images/sand_COL.jpg">
             <img id="beachNormal" src="images/sand_NRM.jpg">
@@ -194,15 +194,16 @@
         <p id="noteCloseHint">Press anywhere to close the note</p>
     </dialog>
 
-    <dialog id="watchroomJournal" aria-labelledby="watchroomJournalTitle">
-        <div class="watchroom-paper">
-            <h2 id="watchroomJournalTitle">Orville's watch log</h2>
-            <p>The light has been working perfectly, yet something seems troubled beneath the waves.</p>
-            <p>Last night, I heard something climbing the stairs.</p>
-            <p>I don't think it understands what the light is for. Perhaps it has forgotten what darkness feels like.</p>
-            <p>Tonight, the sounds are closer.</p>
-            <button id="watchroomJournalClose" type="button">Close the logbook</button>
+    <dialog id="watchroomJournal" aria-label="Orville's diary">
+        <div class="diary-book">
+            <article id="diaryPage" class="diary-page" aria-live="polite"></article>
+            <article id="diaryFlip" class="diary-page diary-flip" aria-hidden="true" hidden></article>
         </div>
+        <nav class="diary-controls" aria-label="Diary pages">
+            <button id="watchroomJournalPrevious" type="button" aria-label="Previous page">← Previous</button>
+            <button id="watchroomJournalClose" type="button">Close diary</button>
+            <button id="watchroomJournalNext" type="button" aria-label="Next page">Next →</button>
+        </nav>
     </dialog>
 
     <details id="developerStages">

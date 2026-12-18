@@ -112,11 +112,74 @@ const watchroomMemories=[
     {id:'window',window:true,text:"The sea looks so different from up here. I wish you were still here, Orville."}
 ];
 
+// Daily entries, with an abruptly interrupted final entry and a blank leaf.
+const watchroomDiaryEntries=[
+    {date:'October 12',paragraphs:["The sea was unusually calm this morning. Three fishing boats passed the island before noon. Spent most of the afternoon cleaning the lantern glass. A rather uneventful day."]},
+    {date:'October 13',paragraphs:["Received a fresh supply of lamp oil. I ought to write a letter to my favorite lantern maker. It's been far too long since our last visit."]},
+    {date:'October 14',paragraphs:["Made myself a cup of tea and watched the rain from the usual window. I could have sworn I heard a child laughing downstairs. Strange how familiar this lonely place has become."]},
+    {date:'October 15',paragraphs:["Found seawater on the staircase this morning. All the windows were closed, and I haven't been outside since yesterday. Perhaps the storm was worse than I thought."]},
+    {date:'October 16',paragraphs:["Hardly slept last night. There was a low murmuring beneath the waves whenever the lantern passed over the water. It almost sounded like someone crying.","I wonder what the sea looks like to those who live beneath it."]},
+    {date:'October 17',interrupted:true,paragraphs:["Something is on the stairs.","I can hear it getting closer. The lantern is still burning. I should go upstairs and make sure that—"]},
+    {date:null,paragraphs:[]}
+];
+let watchroomDiaryPage=0,watchroomDiaryTurning=false,watchroomDiaryTimer=null;
+let watchroomDiaryLastRead=false,watchroomDiaryThoughtPending=false,watchroomDiaryThoughtSeen=false;
+
+function updateWatchroomDiaryControls(){
+    document.getElementById('watchroomJournalPrevious').disabled=watchroomDiaryTurning || watchroomDiaryPage===0;
+    document.getElementById('watchroomJournalNext').disabled=watchroomDiaryTurning || watchroomDiaryPage===watchroomDiaryEntries.length-1;
+}
+function renderWatchroomDiaryPage(){
+    const entry=watchroomDiaryEntries[watchroomDiaryPage],page=document.getElementById('diaryPage');
+    page.replaceChildren();
+    page.className='diary-page'+(watchroomDiaryPage>=3?' diary-late':'')+(entry.interrupted?' diary-interrupted':'');
+    page.setAttribute('aria-label',entry.date||'Blank page');
+    if(entry.date){
+        const date=document.createElement('h2');date.textContent=entry.date;page.appendChild(date);
+        for(const paragraph of entry.paragraphs){
+            const p=document.createElement('p');p.textContent=paragraph;page.appendChild(p);
+        }
+    }
+    if(entry.interrupted)watchroomDiaryLastRead=true;
+    page.scrollTop=0;
+    updateWatchroomDiaryControls();
+}
+function completeWatchroomDiaryTurn(){
+    if(watchroomDiaryTimer!==null){clearTimeout(watchroomDiaryTimer);watchroomDiaryTimer=null;}
+    watchroomDiaryTurning=false;
+    const flip=document.getElementById('diaryFlip');
+    flip.hidden=true;
+    flip.className='diary-page diary-flip';
+    updateWatchroomDiaryControls();
+}
+function turnWatchroomDiaryPage(direction){
+    const next=watchroomDiaryPage+direction;
+    if(watchroomDiaryTurning || next<0 || next>=watchroomDiaryEntries.length)return false;
+    const page=document.getElementById('diaryPage'),flip=document.getElementById('diaryFlip');
+    flip.replaceChildren(...Array.from(page.children,child=>child.cloneNode(true)));
+    flip.className=page.className+' diary-flip';
+    flip.hidden=false;
+    // Start the new leaf underneath the turning old one.
+    watchroomDiaryTurning=true;
+    watchroomDiaryPage=next;
+    renderWatchroomDiaryPage();
+    void flip.offsetWidth;
+    flip.classList.add(direction>0?'turn-forward':'turn-back');
+    if(typeof setTimeout==='function')watchroomDiaryTimer=setTimeout(completeWatchroomDiaryTurn,500);
+    return true;
+}
+function closeWatchroomDiary(){
+    completeWatchroomDiaryTurn();
+    movementKeys.clear();
+    if(watchroomDiaryLastRead&&!watchroomDiaryThoughtSeen)watchroomDiaryThoughtPending=true;
+}
 function showWatchroomJournal(){
     const journal=document.getElementById('watchroomJournal');
     if(journal.open)return;
     movementKeys.clear();
     if(document.pointerLockElement)document.exitPointerLock();
+    completeWatchroomDiaryTurn();
+    renderWatchroomDiaryPage();
     journal.showModal();
 }
 
@@ -140,7 +203,7 @@ function buildWatchroom(){
     }
     storyBox(book,0,.035,0,.035,.018,.41,'#a38b69');
     storyPart(book,'a-box',{width:.8,height:.27,depth:.65,material:'transparent: true; opacity: 0; depthWrite: false'});
-    addStoryTarget(book,showWatchroomJournal,'Read the logbook',3.1);
+    addStoryTarget(book,showWatchroomJournal,'Read Orville’s diary',3.1);
 
     // Loose chart and compass on the desk.
     const chart=storyPart(scene,'a-entity',{position:{x:1.92,y:floor+.875,z:-5.83},rotation:'0 19 0'});
@@ -180,8 +243,16 @@ function buildWatchroom(){
         smear.setAttribute('material',{color:'#304940',roughness:.25,metalness:.12});
     }
     const journal=document.getElementById('watchroomJournal');
-    journal.addEventListener('close',()=>movementKeys.clear());
+    journal.addEventListener('close',closeWatchroomDiary);
     document.getElementById('watchroomJournalClose').addEventListener('click',()=>journal.close());
+    document.getElementById('watchroomJournalPrevious').addEventListener('click',()=>turnWatchroomDiaryPage(-1));
+    document.getElementById('watchroomJournalNext').addEventListener('click',()=>turnWatchroomDiaryPage(1));
+    document.getElementById('diaryFlip').addEventListener('animationend',completeWatchroomDiaryTurn);
+    journal.addEventListener('keydown',event=>{
+        if(event.code!=='ArrowLeft'&&event.code!=='ArrowRight')return;
+        event.preventDefault();event.stopPropagation();
+        if(!event.repeat)turnWatchroomDiaryPage(event.code==='ArrowRight'?1:-1);
+    });
 }
 
 function updateWatchroomThoughts(position,now=millis()){
@@ -191,10 +262,15 @@ function updateWatchroomThoughts(position,now=millis()){
         finalBossLocksMovement() || document.getElementById('watchroomJournal')?.open)return;
     const deskDistance=Math.hypot(position.x-watchroomDesk.x,position.z-watchroomDesk.z);
     const prompt=document.getElementById('storyPrompt');
-    if(deskDistance<2.6 && !prompt.textContent)prompt.textContent='Click to read the logbook';
+    if(deskDistance<2.6 && !prompt.textContent)prompt.textContent='Click to read the diary';
     // Existing player-thought presentation, one memory at a time. Nothing
     // repeats or interrupts other story lines when the player walks away.
     if(now<storyMessageUntil)return;
+    if(watchroomDiaryThoughtPending){
+        watchroomDiaryThoughtPending=false;watchroomDiaryThoughtSeen=true;
+        storyMessage("He never finished this entry... What was so urgent?",4500);
+        return;
+    }
     for(const memory of watchroomMemories){
         if(watchroomMemorySeen.has(memory.id))continue;
         if(memory.anchor && Math.hypot(position.x-memory.anchor.x,position.z-memory.anchor.z)>memory.range)continue;

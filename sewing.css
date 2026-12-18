@@ -120,10 +120,25 @@ body.combat-playing #inventoryHUD {opacity:.45}
 #finalComicCaption {margin:0;max-width:85%;text-align:center;font-size:clamp(16px,2.3vw,24px);line-height:1.45;text-shadow:0 2px 7px #000;min-height:2.9em}
 
 
-/* Orville's optional, in-world watch log. */
-#watchroomJournal {width:min(510px,88vw);padding:0;border:0;max-height:90dvh;background:transparent;color:#392b20;overflow:auto;box-sizing:border-box}
+/* Orville's optional diary: actual textured leaves over a dark binding. */
+#watchroomJournal {width:min(485px,92vw);padding:12px;border:0;max-height:95dvh;background:transparent;color:#392b20;overflow:auto;box-sizing:border-box}
 #watchroomJournal::backdrop {background:rgba(0,0,0,.84)}
-.watchroom-paper {padding:clamp(23px,5vw,46px);background:#d9c19a url('images/keeper-paper.svg') center / 100% 100% no-repeat;font:18px/1.6 Georgia,serif;box-shadow:inset 0 0 35px #5d432d40}
-.watchroom-paper h2 {font-size:24px;font-weight:normal;text-align:center;margin:0 0 24px}
-.watchroom-paper p {margin:0 0 15px}
-#watchroomJournalClose {display:block;margin:24px auto 0;border:1px solid #98795a;background:transparent;color:#483226;padding:8px 13px;font:15px Georgia,serif;cursor:pointer}
+.diary-book {position:relative;isolation:isolate;perspective:1300px;padding:7px 9px 8px 13px;border-radius:5px 10px 10px 5px;background:linear-gradient(90deg,#231b17,#5c4432 4%,#3b2c22 12%,#473225);box-shadow:0 8px 42px #000c,4px 0 0 #3c2b20}
+.diary-page {position:relative;box-sizing:border-box;width:100%;height:min(565px,72dvh);min-height:300px;padding:clamp(24px,4vw,46px) clamp(24px,5vw,44px);background:#e9cd9b url('images/keeper-paper.webp') center / 100% 100% no-repeat;border-radius:2px 4px 4px 2px;box-shadow:inset 11px 0 18px -11px #624625,3px 3px 0 #bda47e,5px 5px 0 #8e7756;font:clamp(17px,2.1vw,20px)/1.65 Georgia,serif;overflow:auto}
+.diary-page h2 {margin:0 0 30px;color:#694d35;font:italic 24px Georgia,serif}
+.diary-page p {margin:0 0 20px;text-wrap:pretty}
+.diary-page.diary-late {background-image:radial-gradient(ellipse at 100% 88%,#81674636,transparent 40%),url('images/keeper-paper.webp')}
+.diary-page.diary-interrupted p:last-child {line-height:1.55;transform:rotate(-.6deg);transform-origin:left}
+.diary-page.diary-interrupted p:last-child::after {content:'';display:inline-block;width:42px;height:2px;margin-left:2px;background:linear-gradient(90deg,#4a3525,transparent);transform:translateY(4px) rotate(12deg);transform-origin:left}
+.diary-flip[hidden] {display:none}
+.diary-flip {position:absolute;inset:7px 9px 8px 13px;width:auto;min-height:0;height:auto;z-index:2;pointer-events:none;backface-visibility:hidden;will-change:transform,opacity}
+.diary-flip.turn-forward {transform-origin:left center;animation:diary-forward .42s cubic-bezier(.45,.1,.4,1) forwards}
+.diary-flip.turn-back {transform-origin:right center;animation:diary-back .42s cubic-bezier(.45,.1,.4,1) forwards}
+@keyframes diary-forward {0%{transform:rotateY(0);opacity:1}75%{opacity:1}100%{transform:rotateY(-105deg);opacity:0}}
+@keyframes diary-back {0%{transform:rotateY(0);opacity:1}75%{opacity:1}100%{transform:rotateY(105deg);opacity:0}}
+.diary-controls {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 0}
+.diary-controls button {padding:7px 9px;background:#231c17df;border:1px solid #897052;border-radius:2px;color:#e6d0a8;font:14px Georgia,serif;cursor:pointer}
+.diary-controls button:disabled {opacity:.28;cursor:default}
+.diary-controls button:not(:disabled):hover,.diary-controls button:focus-visible {background:#45372a;outline:1px solid #d6b785}
+#watchroomJournalClose {border-color:#66543f;color:#d4c3a5}
+@media(prefers-reduced-motion:reduce){.diary-flip.turn-forward,.diary-flip.turn-back {animation-duration:.01ms}}
