@@ -16,7 +16,7 @@ assert.equal(mode('reason',42.15),'none');
 assert.equal(mode('fall',42.15),'none');
 assert.equal(mode('peacefulEnding',42.15),'none');
 assert.equal(mode('waiting',11.65,true,false,true),'none');
-assert(Math.abs(run("walkingAudioVolume('sand',{y:1.65},false)")-.1274)<1e-9);
+assert(Math.abs(run("walkingAudioVolume('sand',{y:1.65},false)")-.5096)<1e-9);
 assert(Math.abs(run("walkingAudioVolume('sand',{y:1.65},true)")-.637)<1e-9);
 context.finalBossIsPeaceful=()=>true;
 context.peacefulDawnAmount=()=>1;

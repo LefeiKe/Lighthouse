@@ -78,7 +78,7 @@ function walkingAudioVolume(surface,position,inside){
     if(inside || position.y>=7)return base;
     const peaceful=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
     const storm=peaceful?1-(typeof peacefulDawnAmount==='function'?peacefulDawnAmount():1):1;
-    return base*(1-.8*Math.max(0,Math.min(1,storm)));
+    return base*(1-.2*Math.max(0,Math.min(1,storm)));
 }
 
 function updateWalkingAudio(distance,position,onStairs,inside){
