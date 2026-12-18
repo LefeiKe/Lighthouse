@@ -27,10 +27,10 @@ Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from emb
 - `images/teddy-stages.webp` and `images/inventory-items.webp`: original generated artwork for this project, optimized for the game UI.
 
 ## Keeper’s firewood and stove
-- [Firewood](https://sketchfab.com/3d-models/firewood-b1b610c7c588439d822e4af729c2f5bd) by [aaron_nerlich](https://sketchfab.com/xXAaronNXx), CC BY 4.0. Five separate logs, compressed textures, and rendered chopping-game artwork.
-- [Cast Iron Wood Stove](https://vinish.dev/free-3d-models/fireplaces) by vinish.dev, CC BY 4.0. Original geometry and textures preserved; flame, ember and wood meshes separated and animated in game.
+- [Firewood](https://skfb.ly/KNOH) by [aaron_nerlich](https://sketchfab.com/xXAaronNXx), CC BY 4.0. Five separate logs, compressed textures, and rendered chopping-game artwork.
+- [Cast Iron Wood Stove](https://vinish.dev/free-3d-models/) by vinish.dev, CC BY 4.0. Original geometry and textures preserved; flame, ember and wood meshes separated and animated in game.
 
-- [Fireplace scene](https://sketchfab.com/3d-models/fireplace-scene-b0d2faa768474d0eb9f223d4ed0bc6ab) by [inboundingbox](https://sketchfab.com/inboundingbox), CC BY 4.0. Coffee table and armchair isolated, centered, simplified and texture-compressed for the keeper’s study.
+- [Fireplace scene](https://skfb.ly/6S7XZ) by [inboundingbox](https://sketchfab.com/inboundingbox), CC BY 4.0. Coffee table and armchair isolated, centered, simplified and texture-compressed for the keeper’s study.
 
 ## Audio recordings
 
@@ -41,10 +41,14 @@ See [Audio credits](AUDIO_CREDITS.md) for the original recordings, creators, lic
 
 Attribution from the original GLB asset metadata. Geometry, material assignments, and source credits were retained; embedded textures were resized or recompressed for this release.
 
-- [Boat](https://sketchfab.com/3d-models/boat-5ab41b26dd914a459f029cb028ac2b2e) by [boro_den_chic](https://sketchfab.com/borodenchic), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
-- [Carpet](https://sketchfab.com/3d-models/carpet-8001f9f214f94388840f0ce40cd13937) by [Lucas Garnier](https://sketchfab.com/nocyde), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
-- [Gas Latern 01](https://sketchfab.com/3d-models/gas-latern-01-350d7bf705f745acb6630dc016840118) by [Terry Tan](https://sketchfab.com/tantantan010011), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Boat](https://skfb.ly/6UzLX) by borodenchick_art (boro_den_chic), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Carpet](https://skfb.ly/6xOvC) by [Lucas Garnier](https://sketchfab.com/nocyde), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Gas Latern 01](https://skfb.ly/6vU7L) by [Terry Tan](https://sketchfab.com/tantantan010011), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
 - [Medieval Iron Lantern – PBR 2K, CC0, Game-Ready](https://sketchfab.com/3d-models/medieval-iron-lantern-pbr-2k-cc0-game-ready-8bbd59c0b71d40a799f5bb7d87e3c013) by [Noobozkurt](https://sketchfab.com/noobozkurt), [CC0-1.0](http://creativecommons.org/publicdomain/zero/1.0/).
-- [Old desk Scene](https://sketchfab.com/3d-models/old-desk-scene-9bca78879f35438db7372814e62e924c) by [Loïc](https://sketchfab.com/loichuet1), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
-- [Rustic chair](https://sketchfab.com/3d-models/rustic-chair-77afa26a76614fc2b8ed845024af0b58) by [Araon](https://sketchfab.com/araon), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
-- [Telescope](https://sketchfab.com/3d-models/telescope-7220b6283360440fbbf8ccff08e25a7f) by [Francesco Coldesina](https://sketchfab.com/topfrank2013), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Old desk Scene](https://skfb.ly/6AxFq) by [Loïc](https://sketchfab.com/loichuet1), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Rustic chair](https://skfb.ly/TZIr) by [Araon](https://sketchfab.com/araon), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+- [Telescope](https://skfb.ly/VouR) by [Francesco Coldesina](https://sketchfab.com/topfrank2013), [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/).
+
+## Additional supplied attribution
+
+- [Antique Desk](https://skfb.ly/6SpTp) by Amatsukast, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Supplied attribution; this model is not identified as an active asset in the current release.
