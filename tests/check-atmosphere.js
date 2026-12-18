@@ -31,6 +31,11 @@ console.log('PASS: dark fog, lightweight wisps, indoor fade, outdoor return, gen
 const sky={material:{color:{set(value){this.value=value}}}};
 ctx.document.getElementById=id=>id==='gameSky'?{getObject3D:()=>sky}:{object3D:root};
 ctx.finalBossIsPeaceful=()=>true;
+ctx.peacefulDawnAmount=()=>.5;
+run('updateCoastalAtmosphere({x:0,y:1.65,z:37},6.5)');
+assert.equal(run('coastalAtmosphere.strength'),.5);
+assert(sky.material.color.value>0x131c28 && sky.material.color.value<0xffffff);
+ctx.peacefulDawnAmount=()=>1;
 run('updateCoastalAtmosphere({x:0,y:1.65,z:37},7)');
 assert.equal(sky.material.color.value,0xffffff);
 assert.equal(root.fog,null);assert.equal(root.children[0].visible,false);

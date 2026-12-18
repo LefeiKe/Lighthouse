@@ -49,6 +49,7 @@ function startCoastalAudio(){
     // Weather gets a separate bus so the rain and wind can disappear at dawn
     // without silencing the waves.
     const weather=context.createGain();weather.gain.value=1;weather.connect(master);
+    const surf=context.createGain();surf.gain.value=1;surf.connect(master);
 
     function noise(){
         const source=context.createBufferSource();
@@ -77,7 +78,7 @@ function startCoastalAudio(){
     const oceanLow=filter('lowpass',560,.55);
     const oceanGain=context.createGain();
     oceanGain.gain.value=.11;
-    ocean.connect(oceanHigh);oceanHigh.connect(oceanLow);oceanLow.connect(oceanGain);oceanGain.connect(master);
+    ocean.connect(oceanHigh);oceanHigh.connect(oceanLow);oceanLow.connect(oceanGain);oceanGain.connect(surf);
     ocean.start(0,1.7);
 
     // A quiet, distant wind bed, with slow changes in strength rather than sharp gusts.
@@ -102,7 +103,7 @@ function startCoastalAudio(){
         swell(.068,.015,windGain.gain),swell(.097,.009,windGain.gain),
         swell(.074,115,windLow.frequency)];
 
-    coastalAudio={context,master,weather,calm:false,rain,ocean,wind,buffer,swells,target:null,nextCreak:null};
+    coastalAudio={context,master,weather,surf,calm:false,dawnLevel:0,rain,ocean,wind,buffer,swells,target:null,nextCreak:null,nextGull:null};
     setCoastalVolume(coastalAudioTarget);
 }
 
@@ -110,7 +111,7 @@ function setCoastalVolume(target){
     coastalAudioTarget=target;
     if(!coastalAudio || coastalAudio.target===target)return;
     coastalAudio.target=target;
-    if(target===0)coastalAudio.nextCreak=null;
+    if(target===0){coastalAudio.nextCreak=null;coastalAudio.nextGull=null;}
     const {context,master}=coastalAudio;
     // Exponential approach avoids clicks or sudden volume changes at the door.
     const now=context.currentTime;
@@ -156,17 +157,53 @@ function playCoastalCreak(audio,presence){
     source.stop(now+duration);
 }
 
+// A few quiet, distant gull-like calls at dawn, using a short pitched
+// two-part envelope rather than another continuously looping sound.
+function playCoastalGull(audio){
+    const {context,master}=audio,now=context.currentTime;
+    for(let i=0;i<2;i++){
+        const start=now+i*.42,duration=.28+Math.random()*.12;
+        const voice=context.createOscillator(),filter=context.createBiquadFilter(),envelope=context.createGain();
+        voice.type='triangle';
+        const pitch=620+Math.random()*180;
+        voice.frequency.setValueAtTime(pitch*.8,start);
+        voice.frequency.linearRampToValueAtTime(pitch*1.35,start+duration*.36);
+        voice.frequency.linearRampToValueAtTime(pitch*.76,start+duration);
+        filter.type='lowpass';filter.frequency.value=1700;filter.Q.value=.65;
+        envelope.gain.setValueAtTime(.0001,start);
+        envelope.gain.linearRampToValueAtTime(.028,start+duration*.13);
+        envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
+        voice.connect(filter);filter.connect(envelope);envelope.connect(master);
+        voice.onended=()=>[voice,filter,envelope].forEach(node=>node.disconnect());
+        voice.start(start);voice.stop(start+duration);
+    }
+}
+
 function updateCoastalAudio(position,openingVolume=1){
     // Quantize only the opening envelope; the gain node smooths each tiny step.
     const reveal=Math.round(Math.max(0,Math.min(1,openingVolume))*64)/64;
-    const target=coastalVolume(playerInside,position,document.hidden)*reveal;
+    const calm=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
+    const dawn=calm?(typeof peacefulDawnAmount==='function'?peacefulDawnAmount():1):0;
+    const balcony=calm && position.y>40.5 && position.y<48 && !document.hidden;
+    const target=Math.max(coastalVolume(playerInside,position,document.hidden),balcony?.24:0)*reveal;
     setCoastalVolume(target);
     if(!coastalAudio || coastalAudio.context.state!=='running')return;
-    const calm=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
-    if(coastalAudio.calm!==calm){
-        coastalAudio.calm=calm;
-        coastalAudio.weather.gain.setTargetAtTime(calm?0:1,coastalAudio.context.currentTime,.45);
+    coastalAudio.calm=calm;
+    const level=Math.round(dawn*32)/32;
+    if(coastalAudio.dawnLevel!==level){
+        coastalAudio.dawnLevel=level;
+        const now=coastalAudio.context.currentTime;
+        coastalAudio.surf.gain.setTargetAtTime(1-.45*level,now,.45);
+        coastalAudio.weather.gain.setTargetAtTime(1-level,now,.45);
     }
+    if(calm && target && dawn>.45){
+        const now=coastalAudio.context.currentTime;
+        if(coastalAudio.nextGull===null)coastalAudio.nextGull=now+1+Math.random()*2;
+        else if(now>=coastalAudio.nextGull){
+            playCoastalGull(coastalAudio);
+            coastalAudio.nextGull=now+10+Math.random()*15;
+        }
+    }else coastalAudio.nextGull=null;
     const presence=coastalDockPresence(position,typeof dock!=='undefined'?dock:null);
     if(!target || reveal<1 || presence<.08){
         coastalAudio.nextCreak=null;

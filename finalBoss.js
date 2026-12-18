@@ -35,6 +35,8 @@ let finalOrvilleDepartedAt=0,finalCreatureReadyAt=0;
 const finalOrvilleFadeDuration=1250;
 let finalMonster, finalMonsterHead, finalOrville, finalEyes = [], finalMask, finalBlanket, finalTeddy;
 let finalBeacon, finalBeam, finalGoo, finalFallStart;
+let finalDawnAt=null;
+const finalDawnDuration=8000;
 let finalBeaconLit=false,finalFallCameraPosition=null,finalFallCameraDirection=null;
 let finalReunion=[],finalWakeAt=0,finalWakeTimer=null,finalFallTimer=null;
 let finalComic,finalComicArt,finalComicCaption,finalComicSequence=null;
@@ -497,6 +499,7 @@ function finishPeacefulEnding(){
     relightFinalBeacon();
     startFinalComic('mercy',()=>{
         finalBossState='peacefulEnding';
+        finalDawnAt=millis();
         finalFallCameraPosition=null;finalFallCameraDirection=null;
         finalOverlay.style.opacity='0';
         document.getElementById('arrivalCover').hidden=true;
@@ -585,6 +588,12 @@ function finalBossLocksMovement(){
     return !['waiting','creatureDialogue','fight','peacefulEnding'].includes(finalBossState);
 }
 function finalBossIsPeaceful(){return finalBossState==='peacefulEnding';}
+function peacefulDawnAmount(now=millis()){
+    if(!finalBossIsPeaceful())return 0;
+    if(finalDawnAt===null)return 1;
+    const t=Math.max(0,Math.min(1,(now-finalDawnAt)/finalDawnDuration));
+    return t*t*(3-2*t);
+}
 function finalBossGhostReunion(){return ['ghostWake','ghostEnding'].includes(finalBossState);}
 function finalBossHasEnded(){
     return finalBossState==='peacefulEnding'||finalBossState==='ghostEnding';

@@ -29,6 +29,7 @@ const openingThoughts = [
 ];
 let openingThoughtIndex = -1;
 let openingFadeAt = null;
+let openingAwaitingWake=false,openingWakeRequested=false;
 let openingCinematicComplete = false;
 const openingFadeMs = 4650;
 const openingLineFadeMs = 400;
@@ -129,6 +130,13 @@ function openingEyePath(amount){
     return outside+' M '+left+' 500 C '+(left+rx*.56)+' '+(500-ry)+' '+(right-rx*.56)+' '+(500-ry)+' '+right+' 500 C '+(right-rx*.56)+' '+(500+ry*.76)+' '+(left+rx*.56)+' '+(500+ry*.76)+' '+left+' 500 Z';
 }
 
+function requestOpeningWake(){
+    if(!openingAwaitingWake || openingCinematicComplete)return false;
+    openingWakeRequested=true;
+    document.getElementById('arrivalWake').hidden=true;
+    return true;
+}
+
 // Narration owns the black opening screen, never the gameplay subtitle HUD.
 function updateOpeningCinematic(now=millis()){
     if(openingCinematicComplete)return false;
@@ -156,6 +164,13 @@ function updateOpeningCinematic(now=millis()){
     text.style.opacity='0';
     text.hidden=true;
     if(openingFadeAt===null){
+        if(!openingWakeRequested){
+            openingAwaitingWake=true;
+            document.getElementById('arrivalWake').hidden=false;
+            return true;
+        }
+        openingAwaitingWake=false;
+        document.getElementById('arrivalWake').hidden=true;
         openingFadeAt=now;
         if(boatArrival && !boatArrival.docked && boatArrival.started===null)boatArrival.started=now;
         faceTeleportDirection({x:0,y:0,z:-1});
@@ -184,6 +199,9 @@ function setupOpeningStory() {
     buildKeeper(scene);
     buildDiscoveryClues(scene);
     document.addEventListener('click', storyClick);
+    document.getElementById('arrivalWake').addEventListener('click',event=>{
+        event.stopPropagation();requestOpeningWake();
+    });
     let note = document.getElementById('keeperNote');
     note.addEventListener('click', function (event) {
         event.stopPropagation();

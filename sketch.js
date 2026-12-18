@@ -299,11 +299,13 @@ function updateLighting(position) {
     const lightning=updateCoastalAtmosphere(position,t);
     if(finalBossIsPeaceful()){
         const ambient=document.querySelector('#ambientLight'),sun=document.querySelector('#moonLight');
-        ambient.setAttribute('light','color','#d5e1ef');
-        ambient.setAttribute('light','intensity',lerp(.8,.48,interiorLight));
-        sun.setAttribute('light','color','#ffddac');
-        sun.setAttribute('light','intensity',lerp(1.45,.65,interiorLight));
-        lanternGlow.setAttribute('light','intensity',lerp(.0,1.6,interiorLight));
+        const dawn=peacefulDawnAmount();
+        const tint=(a,b)=>'#'+coastalColorBlend(a,b,dawn).toString(16).padStart(6,'0');
+        ambient.setAttribute('light','color',tint(0x7289a4,0xd5e1ef));
+        ambient.setAttribute('light','intensity',lerp(lerp(.105,.005,interiorLight),lerp(.8,.48,interiorLight),dawn));
+        sun.setAttribute('light','color',tint(0x8ca9c8,0xffddac));
+        sun.setAttribute('light','intensity',lerp(lerp(.17,0,interiorLight),lerp(1.45,.65,interiorLight),dawn));
+        lanternGlow.setAttribute('light','intensity',lerp(lanternIntensity,lerp(0,1.6,interiorLight),dawn));
         return;
     }
     lanternGlow.setAttribute('light','intensity',lanternIntensity*coastalLanternFlicker(t,1-coastalAtmosphere.strength,noise));
@@ -444,11 +446,18 @@ function addIslandTerrain() {
     scene.appendChild(deep);
 }
 
+let oceanMotionAt=null,oceanMotionTime=0;
 function updateOcean() {
     if (!ocean) return;
     let mesh = ocean.getObject3D('mesh');
     if (!mesh || !mesh.material) return;
-    let t = millis() / 1000;
+    const now=millis()/1000;
+    const dawn=typeof peacefulDawnAmount==='function'?peacefulDawnAmount():0;
+    oceanMotionTime=oceanMotionAt===null?now:oceanMotionTime+Math.max(0,Math.min(.1,now-oceanMotionAt))*(1-.72*dawn);
+    oceanMotionAt=now;
+    const t=oceanMotionTime;
+    if(mesh.material.normalScale)mesh.material.normalScale.setScalar(1-.68*dawn);
+    mesh.material.roughness=.48-.2*dawn;
     // Positive V offsets carry the ripples inward toward the shoreline.
     if (mesh.material.map) mesh.material.map.offset.set(t * 0.004, t * 0.012);
     if (mesh.material.normalMap) mesh.material.normalMap.offset.set(-t * 0.006, t * 0.018);
