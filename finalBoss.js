@@ -186,8 +186,12 @@ function finalTentaclePoints(index,awake){
     const a=index*Math.PI/4,points=[];
     for(let j=0;j<8;j++){
         const t=j/7,curl=a+(awake?.90:.72)*Math.sin(t*Math.PI);
-        const r=.93+(awake?2.35:2.15)*t;
-        points.push({x:Math.cos(curl)*r,y:-.5-(awake?1.78:2.08)*Math.sin(t*Math.PI/2),z:Math.sin(curl)*r});
+        // Attach under the head, below the eyes even when the face tilts down.
+        // Taper the adjustment along the arm so its reach and tip height stay unchanged.
+        const rootWeight=(1-t)*(1-t);
+        const r=.93+(awake?2.35:2.15)*t-.18*rootWeight;
+        const y=-.5-(awake?1.78:2.08)*Math.sin(t*Math.PI/2)-.68*rootWeight;
+        points.push({x:Math.cos(curl)*r,y,z:Math.sin(curl)*r});
     }
     return points;
 }
