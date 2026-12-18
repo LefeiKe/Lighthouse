@@ -117,7 +117,7 @@ function setCoastalVolume(target){
     // Exponential approach avoids clicks or sudden volume changes at the door.
     const now=context.currentTime;
     master.gain.cancelScheduledValues(now);
-    master.gain.setTargetAtTime(target,now,.65);
+    master.gain.setTargetAtTime(target*.7,now,.65);
 }
 
 // Infrequent wooden creaks suggest an old mooring shifting with the waves.
