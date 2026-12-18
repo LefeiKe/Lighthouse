@@ -142,3 +142,29 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:28px
   .teddy-art{width:140px;height:140px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::after,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Credits document: a readable, responsive companion to the showcase. */
+.credit-document{max-width:1050px}
+.credit-document-header{padding:74px 0 45px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+.credit-document-header h1{font:400 clamp(56px,9vw,94px)/1 var(--serif);letter-spacing:-.065em;margin:0 0 20px;text-shadow:none}
+.credit-document-header>p:not(.eyebrow){max-width:690px;color:var(--muted)}
+.credit-jump{display:flex;flex-wrap:wrap;gap:10px;margin-top:25px}
+.credit-document-section{padding:45px 0 54px;border-bottom:1px solid var(--line);scroll-margin-top:24px}
+.credit-document-section h2{font-size:clamp(31px,5vw,46px);margin-bottom:29px}
+.credit-document-section h3{font-size:23px;color:var(--ink);margin:32px 0 12px}
+.credit-document-section p,.credit-document-section li{color:var(--muted);font-size:15px;line-height:1.75}
+.credit-document-section ul{margin:0 0 22px;padding-left:23px}
+.credit-document-section li{margin:7px 0}
+.credit-document-section a{color:#e5c38e;text-decoration:underline;text-decoration-color:#c6a36c66;text-underline-offset:3px;overflow-wrap:anywhere}
+.credit-document-section a:hover{color:#ffdfad}
+.credit-document-section code{font-size:.86em;background:#202d36;border-radius:3px;padding:2px 5px;overflow-wrap:anywhere;color:#d6e0e4}
+.credits-table-wrap{overflow-x:auto;border:1px solid var(--line);margin:24px 0 27px;max-width:100%}
+.credits-table{width:100%;min-width:710px;border-collapse:collapse;text-align:left;font-size:14px;color:var(--muted)}
+.credits-table th,.credits-table td{padding:14px 16px;vertical-align:top;border-bottom:1px solid var(--line)}
+.credits-table th{color:var(--ink);background:#202d36;white-space:nowrap;font-weight:650}
+.credits-table td:nth-child(1){width:27%}
+.credits-table td:nth-child(2){width:19%}
+.credits-table td:nth-child(3){width:15%}
+.credits-table tr:nth-child(even) td{background:#172029}
+.credits-table tr:last-child td{border-bottom:0}
+@media(max-width:650px){.credit-document-header{padding:44px 0 26px}.credit-document-section{padding:32px 0}.credit-document-section h3{font-size:21px}.credit-jump{display:grid;grid-template-columns:1fr}.credits-table{font-size:13px}}

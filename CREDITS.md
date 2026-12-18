@@ -23,6 +23,10 @@ Poly Haven assets (CC0):
 Old bed — donnichols, CC BY 4.0. Original source link to be confirmed from embedded asset metadata.
 
 
+## Artwork
+
+Character sprites were hand-drawn by Margot. Selected illustrations and visual assets were generated using AI and adapted by Lefei.
+
 ## Sewing and inventory UI
 - `images/teddy-stages.webp` and `images/inventory-items.webp`: original generated artwork for this project, optimized for the game UI.
 
