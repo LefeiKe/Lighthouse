@@ -29,7 +29,7 @@ The lantern-room wind, dripping water, wooden creaks and character motifs/wordle
 
 ## Background music
 
-Music from Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/). Playback is looped and faded in and out to fit the scenes.
+Music from Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/). Only the four tracks below are included in the soundtrack. Playback is looped and faded in and out to fit the scenes; the original MP3s are stored in `audio/`.
 
 - [Background Piano Loop](https://pixabay.com/music/small-drama-background-piano-loop-589657/) by leberch.
 - [Buccaneer — Swashbuckler Pirate Instrumental High Seas Adventure](https://pixabay.com/music/upbeat-buccaneer-swashbuckler-pirate-instrumental-high-seas-adventure-132858/) by melodyayresgriffiths.

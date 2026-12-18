@@ -15,6 +15,10 @@ const context=vm.createContext({Audio:MockAudio,performance:{now:()=>now},docume
     finalBossState:'waiting',finalOrvilleSeen:false,world:null,combatBattle:null});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../backgroundMusic.js'),'utf8'),context);
 const run=code=>vm.runInContext(code,context);
+for(const file of run('Object.values(backgroundMusicTracks).map(t=>t.file)')){
+    assert(file.startsWith('audio/'));
+    assert(fs.existsSync(path.join(__dirname,'..',file)),file+' must exist');
+}
 async function tick(count){
     for(let i=0;i<count;i++){now+=50;run('updateBackgroundMusic()');await Promise.resolve();}
 }
@@ -37,11 +41,14 @@ async function tick(count){
     await tick(65);
     assert.match(media[1].file,/buccaneer/);
     assert.equal(media[1].volume,.38);
-    run("finalBossState='fallComic'");
+    run("finalBossState='fall'");
     await tick(65);
     assert.equal(media[1].paused,true);
     assert.match(media[2].file,/tim_kulig/);
-    assert.equal(media[2].volume,.30);
+    assert.equal(media[2].volume,.45);
+    run("finalBossState='fallComic'");
+    await tick(3);
+    assert.equal(media.length,3);
     run("finalBossState='ghostEnding'");
     await tick(3);
     assert.equal(media.length,3);
