@@ -24,7 +24,7 @@ function setupCoastalAudio(){
     window.addEventListener('pointerdown',unlock,true);
     window.addEventListener('keydown',unlock,true);
     document.addEventListener('visibilitychange',()=>{
-        if(document.hidden){setCoastalVolume(0);setStoveVolume(0);}
+        if(document.hidden){setCoastalVolume(0);setStoveVolume(0);if(typeof muteInteriorAudio==='function')muteInteriorAudio();}
     });
 }
 
