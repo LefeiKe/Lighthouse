@@ -54,7 +54,7 @@ clock=1000;run('finishConversation();updateFinalBoss(player)');
 assert(run('finalBossState==="orvilleDeparting" && !finalMonster.attrs.visible && finalBossLocksMovement()'));
 clock=2200;run('updateFinalBoss(player)');assert(run('!finalMonster.attrs.visible'));
 clock=2250;run('updateFinalBoss(player)');
-assert(run('finalBossState==="creatureWaiting" && finalMonster.attrs.scale.x===1.5 && !finalLensGoo.attrs.visible && finalMonster.attrs.visible && !finalOrville.attrs.visible && finalBossLocksMovement() && finalOrvilleLook===null && growls===1'));
+assert(run('finalBossState==="creatureWaiting" && finalMonster.attrs.scale.x===2.05 && !finalLensGoo.attrs.visible && finalMonster.attrs.visible && !finalOrville.attrs.visible && finalBossLocksMovement() && finalOrvilleLook===null && growls===1'));
 assert(look.data.enabled);
 clock=5000;run('updateFinalBoss(player)');
 assert(run('conversations.length===1'));assert.equal(prompt.textContent,'Turn around.');

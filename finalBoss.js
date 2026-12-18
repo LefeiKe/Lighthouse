@@ -9,9 +9,12 @@ const finalOrvilleAnchor={x:finalWindowDirection.x*11.0,z:finalWindowDirection.z
 let finalOrvilleSeen=false;
 let finalOrvilleLook=null,finalOrvilleLookControl=null;
 const finalCreatureAnchor={x:0,z:0};
-// The enlarged body surrounds the Fresnel lens (roughly 3.6 m across),
-// while its lowest tentacles still rest above the lantern-room floor.
-const finalMonsterScale=1.5,finalMonsterHeight=3.95;
+// Expand across the lantern room, not through its roof. Keep the previous
+// sleeping proportions and original tentacle geometry for the peaceful ending.
+const finalMonsterScale=2.05,finalMonsterVerticalScale=1.55,finalMonsterHeight=4;
+const finalSleepingScale=1.5,finalSleepingVerticalScale=.8;
+const finalSleepingPosition={x:4.6,y:finalRoomY+2.15,z:-2.1};
+const finalTentacles=[];
 let finalLensGoo=null;
 let finalOrvilleDepartedAt=0,finalCreatureReadyAt=0;
 const finalOrvilleFadeDuration=1250;
@@ -53,7 +56,7 @@ function setupFinalBoss() {
     const scene = document.getElementById('VRScene');
     finalMonster = finalShape(scene,'a-entity',{
         position:{x:finalCreatureAnchor.x,y:finalRoomY+finalMonsterHeight,z:finalCreatureAnchor.z},
-        scale:{x:finalMonsterScale,y:finalMonsterScale,z:finalMonsterScale},visible:false
+        scale:{x:finalMonsterScale,y:finalMonsterVerticalScale,z:finalMonsterScale},visible:false
     });
     const skin = '#365550';
     const T = AFRAME.THREE;
@@ -65,21 +68,25 @@ function setupFinalBoss() {
         const pupil = finalSoftShape(finalMonster,side*0.58,0.25,1.36,0.10,0.22,0.06,'#142526');
         finalEyes.push(eye,pupil);
     }
-    // Curved tentacles wrap down around the beacon's lens and into the room.
+    // Eight thicker arms curl outward almost to the lantern-room windows.
+    // Morph back to the original tubes as the creature settles into sleep.
     for(let i=0;i<8;i++){
-        const a = i * Math.PI / 4;
-        const pts = [];
-        for(let j=0;j<8;j++){
-            const t=j/7, curl=a+0.72*Math.sin(t*Math.PI);
-            const r=0.93+2.15*t;
-            pts.push(new T.Vector3(Math.cos(curl)*r,-0.5-2.08*Math.sin(t*Math.PI/2),Math.sin(curl)*r));
-        }
+        const sleeping=finalTentaclePoints(i,false),awake=finalTentaclePoints(i,true);
+        const curve=points=>new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p.x,p.y,p.z)));
+        const tube=new T.TubeGeometry(curve(sleeping),20,.19,7,false);
+        const expanded=new T.TubeGeometry(curve(awake),20,.29,7,false);
+        tube.morphAttributes.position=[expanded.attributes.position];
+        tube.morphAttributes.normal=[expanded.attributes.normal];
         const holder=finalShape(finalMonster,'a-entity',{});
-        const tube=new T.TubeGeometry(new T.CatmullRomCurve3(pts),20,0.19,7,false);
-        holder.setObject3D('mesh',new T.Mesh(tube,new T.MeshStandardMaterial({color:i%2?0x3d645d:0x45665c,roughness:0.65})));
-        const tip=pts[pts.length-1];
-        finalSoftShape(finalMonster,tip.x,tip.y,tip.z,0.2,0.2,0.2,skin);
+        const mesh=new T.Mesh(tube,new T.MeshStandardMaterial({color:i%2?0x3d645d:0x45665c,roughness:.65}));
+        holder.setObject3D('mesh',mesh);
+        const awakeTip=awake.at(-1),sleepingTip=sleeping.at(-1);
+        const tip=finalSoftShape(finalMonster,awakeTip.x,awakeTip.y,awakeTip.z,.30,.30,.30,skin);
+        finalTentacles.push({mesh,tip,awakeTip,sleepingTip});
+        // Include the expanded geometry when evaluating visibility.
+        mesh.frustumCulled=false;
     }
+    setFinalTentacleExpansion(1);
     // A scarf becomes the monster's sleep mask; toys appear during the peaceful sequence.
     finalMask=storyBox(finalMonster,0,0.25,1.32,1.8,0.53,0.32,'#9b4847');
     finalMask.setAttribute('visible',false);
@@ -161,8 +168,36 @@ function buildFinalLensGoo(scene){
 function clearFinalLensGoo(){
     if(finalLensGoo)finalLensGoo.setAttribute('visible',false);
 }
+function finalTentaclePoints(index,awake){
+    const a=index*Math.PI/4,points=[];
+    for(let j=0;j<8;j++){
+        const t=j/7,curl=a+(awake?.90:.72)*Math.sin(t*Math.PI);
+        const r=.93+(awake?2.35:2.15)*t;
+        points.push({x:Math.cos(curl)*r,y:-.5-(awake?1.78:2.08)*Math.sin(t*Math.PI/2),z:Math.sin(curl)*r});
+    }
+    return points;
+}
+function setFinalTentacleExpansion(amount){
+    for(const {mesh,tip,awakeTip,sleepingTip} of finalTentacles){
+        mesh.morphTargetInfluences[0]=amount;
+        const mix=(a,b)=>a+(b-a)*amount;
+        tip.setAttribute('position',{x:mix(sleepingTip.x,awakeTip.x),y:mix(sleepingTip.y,awakeTip.y),z:mix(sleepingTip.z,awakeTip.z)});
+        const radius=.2+.1*amount;
+        tip.setAttribute('scale',{x:radius,y:radius,z:radius});
+    }
+}
+function settleFinalMonster(progress){
+    const t=Math.max(0,Math.min(1,progress)),e=t*t*(3-2*t);
+    const mix=(a,b)=>a+(b-a)*e;
+    finalMonster.setAttribute('scale',{x:mix(finalMonsterScale,finalSleepingScale),
+        y:mix(finalMonsterVerticalScale,finalSleepingVerticalScale),z:mix(finalMonsterScale,finalSleepingScale)});
+    finalMonster.setAttribute('position',{x:mix(finalCreatureAnchor.x,finalSleepingPosition.x),
+        y:mix(finalRoomY+finalMonsterHeight,finalSleepingPosition.y),z:mix(finalCreatureAnchor.z,finalSleepingPosition.z)});
+    setFinalTentacleExpansion(1-e);
+}
 function resetFinalMonsterPose(){
-    finalMonster.setAttribute('scale',{x:finalMonsterScale,y:finalMonsterScale,z:finalMonsterScale});
+    finalMonster.setAttribute('scale',{x:finalMonsterScale,y:finalMonsterVerticalScale,z:finalMonsterScale});
+    setFinalTentacleExpansion(1);
     finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+finalMonsterHeight,z:finalCreatureAnchor.z});
 }
 function setupFinalPanel(){
@@ -403,7 +438,7 @@ function updateFinalFall(elapsed){
         if(elapsed>=300 && !finalBeaconLit)relightFinalBeacon();
         const melt=Math.max(0,Math.min(1,(elapsed-250)/1250));
         const smooth=melt*melt*(3-2*melt);
-        finalMonster.setAttribute('scale',{x:finalMonsterScale*(1+.35*smooth),y:finalMonsterScale*(1-.94*smooth),z:finalMonsterScale*(1+.35*smooth)});
+        finalMonster.setAttribute('scale',{x:finalMonsterScale*(1+.35*smooth),y:finalMonsterVerticalScale*(1-.94*smooth),z:finalMonsterScale*(1+.35*smooth)});
         finalMonster.setAttribute('position',{x:finalCreatureAnchor.x,y:finalRoomY+.26+(finalMonsterHeight-.26)*(1-smooth),z:finalCreatureAnchor.z});
         finalMonster.setAttribute('visible',melt<1);
         const pooled=elapsed>=480;
@@ -445,8 +480,7 @@ function updateFinalFall(elapsed){
 
 function finishPeacefulEnding(){
     finalBossState='peaceComic';
-    finalMonster.setAttribute('position',{x:4.6,y:finalRoomY+2.15,z:-2.1});
-    finalMonster.setAttribute('scale',{x:finalMonsterScale,y:.8,z:finalMonsterScale});
+    settleFinalMonster(1);
     relightFinalBeacon();
     startFinalComic('mercy',()=>{
         finalBossState='peacefulEnding';
@@ -687,6 +721,7 @@ function updateFinalBoss(position){
             finalTeddy.setAttribute('visible',true);
             showFinalPanel('The teddy bear','You give the creature the teddy bear. Its tentacles relax and the lantern is uncovered.');
         }
+        if(finalSequenceStep===2)settleFinalMonster((elapsed-4800)/2500);
         if(elapsed>=7300 && finalSequenceStep===2)finishPeacefulEnding();
     }
 }
