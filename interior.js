@@ -147,7 +147,18 @@ function buildFloorCarpets(){
 
 // Reuse existing furniture and a few low-poly nautical props. The watchroom
 // is atmospheric only: no additional token, puzzle, or gate.
-const watchroomDesk={x:2.4,z:-6.2};
+const watchroomDesk={x:2.4,z:-6.2,height:1.45};
+// GLB bounds: Y runs from -.81777 to +.81777; the lamp shade is
+// centered around (+.61,+.75,-.08), above the right side of the desk.
+const watchroomDeskScale=watchroomDesk.height/1.63554;
+const watchroomDeskLamp={x:.61*watchroomDeskScale,y:1.54*watchroomDeskScale,z:-.08*watchroomDeskScale};
+const watchroomDeskSurface=1.21447*watchroomDeskScale;
+// The landing is solid at z >= stairStart; keep even the outer edges of
+// the smears away from the open stairwell and the staircase railings.
+const watchroomGooTrail=[
+    {x:.9,z:4.55},{x:-.1,z:4.78},{x:-1.15,z:4.70},
+    {x:-2.2,z:4.60},{x:-3.25,z:4.48},{x:-4.3,z:4.24},{x:stairLeft,z:3.92}
+];
 const watchroomSpyglass={x:1.7,z:6.1};
 const watchroomLantern={x:7.1,z:.7};
 const watchroomMemorySeen=new Set();
@@ -236,14 +247,16 @@ function buildWatchroom(){
     put('metal_jerrycan_1k',6.0,floor,-5.2,.53,0);
     put('metal_jerrycan_1k',5.4,floor,-5.3,.48,45);
     put('wine_barrel_01_2k',watchroomLantern.x,floor,watchroomLantern.z,1.1,90);
-    const desk=put('watchroom_desk',watchroomDesk.x,floor,watchroomDesk.z,1.16,0);
+    const desk=put('watchroom_desk',watchroomDesk.x,floor,watchroomDesk.z,watchroomDesk.height,0);
     // The scanned chair faces +Z in its source model. Turn it toward the desk.
-    put('watchroom_chair',2.4,floor,-4.8,1.05,180);
+    put('watchroom_chair',2.4,floor,-4.65,1.05,180);
+    // Light the existing desk lamp, rather than adding an unrelated fixture.
+    storyPart(desk,'a-light',{position:watchroomDeskLamp,type:'point',color:'#ffc78b',intensity:3.4,distance:3.5,decay:2});
     // Allow the diary to be read from the desk even if the scan's props overlap it.
     addStoryTarget(desk,showWatchroomJournal,'Read Orville’s diary',3.1);
 
     // Open logbook: aged pages, a dark cover, central spine and ink marks.
-    const book=storyPart(scene,'a-entity',{position:{x:watchroomDesk.x-.22,y:floor+.89,z:watchroomDesk.z+.12},rotation:'0 -12 0'});
+    const book=storyPart(scene,'a-entity',{position:{x:watchroomDesk.x-.22,y:floor+watchroomDeskSurface+.025,z:watchroomDesk.z+.12},rotation:'0 -12 0'});
     storyBox(book,0,0,0,.64,.042,.44,'#463329');
     for(const side of [-1,1]){
         const page=storyBox(book,side*.15,.028,0,.285,.025,.40,'#ddc69c');
@@ -269,8 +282,9 @@ function buildWatchroom(){
     }
     storyPart(lamp,'a-torus',{position:'0 0.55 0',radius:.075,'radius-tubular':.012,color:'#665337'});
     // Scattered traces near the upper stairs, no new obstruction.
-    for(let i=0;i<7;i++){
-        const smear=storyEllipsoid(scene,-.9-i*.37,floor+.012,2.8-i*.48,.22+(i%3)*.11,.012,.35,'#304940');
+    for(const [i,point] of watchroomGooTrail.entries()){
+        const smear=storyEllipsoid(scene,point.x,floor+.01,point.z,.27+(i%3)*.09,.015,.34,'#304940');
+        smear.setAttribute('rotation',{x:0,y:18+i*13,z:0});
         smear.setAttribute('material',{color:'#304940',roughness:.25,metalness:.12});
     }
     const journal=document.getElementById('watchroomJournal');

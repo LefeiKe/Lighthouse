@@ -112,3 +112,11 @@ assert(run('floorCarpets.every((r,i)=>r.node==="SM_Carpet_0"+(i+1) && r.x-r.widt
 assert(run('furnitureModels.watchroom_desk==="models/old_desk_scene.glb" && furnitureModels.watchroom_chair==="models/rustic_chair.glb" && furnitureModels.watchroom_telescope==="models/telescope.glb"'));
 assert(run('furnitureModels.carpet_bundle==="models/carpet.glb"'));
 console.log('PASS: all four carpet components assigned to separate upper floors and new watchroom furniture paths');
+
+// Desk lamp is directly under the modeled shade and the diary stays on the
+// raised tabletop. Every goo patch is fully supported by the landing.
+assert(run('watchroomDesk.height===1.45 && watchroomDeskSurface>1 && watchroomDeskLamp.y>watchroomDeskSurface && watchroomDeskLamp.y<watchroomDesk.height'));
+assert(run('watchroomGooTrail.every(p=>p.z-.45>=stairStart && Math.hypot(p.x,p.z)+.45<towerFloorRadius(watchroomFloor))'));
+assert(run('watchroomGooTrail.at(-1).x===stairLeft'));
+assert(fs.readFileSync('interior.js','utf8').includes("position:watchroomDeskLamp,type:'point'"));
+console.log('PASS: enlarged desk, aligned lamp and diary, and solid-floor goo trail leading to upstairs flight');
