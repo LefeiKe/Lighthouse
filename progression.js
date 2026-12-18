@@ -39,6 +39,7 @@ function updateGuardianTransition(now=millis()){
         t.phase='in';t.started=now;
         overlay.style.opacity='1';
     }else if(t.phase==='in'){
+        if(t.cameraPosition)syncTeleportCameraPosition(t.cameraPosition);
         if(t.lookDirection)faceTeleportDirection(t.lookDirection);
         refreshTeleportCamera();
         overlay.style.opacity=String(1-ease(Math.min(1,age/guardianFadeMs)));
@@ -78,6 +79,25 @@ function refreshTeleportCamera(scene=document.getElementById('VRScene')){
     if(camera?.matrixWorldInverse && camera.matrixWorld){
         camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     }
+}
+
+// Some A-Frame P5 teleports update the logical player before the render camera.
+// Correct the actual optical camera in parent-local coordinates, even with no key input.
+function syncTeleportCameraPosition(position,scene=document.getElementById('VRScene')){
+    const camera=scene?.camera,entity=camera?.el,rig=entity?.object3D||camera;
+    if(!camera?.getWorldPosition || !rig?.getWorldPosition || !rig.position?.copy)return;
+    const T=AFRAME.THREE;
+    refreshTeleportCamera(scene);
+    const eye=camera.getWorldPosition(new T.Vector3());
+    const target=new T.Vector3(position.x,position.y,position.z);
+    if(eye.distanceTo(target)>.025){
+        const destination=rig.getWorldPosition(new T.Vector3()).add(target.sub(eye));
+        if(rig.parent?.worldToLocal)rig.parent.worldToLocal(destination);
+        rig.position.copy(destination);
+        entity?.setAttribute?.('position',{x:destination.x,y:destination.y,z:destination.z});
+    }
+    for(let node=camera;node&&node!==scene.object3D;node=node.parent)node.visible=true;
+    refreshTeleportCamera(scene);
 }
 
 // Synchronize both the camera entity and A-Frame look-controls. Otherwise
@@ -134,12 +154,18 @@ function moveInsideLighthouse(position) {
     world.setUserPosition(position.x, position.y, position.z);
     playerInside = true;
     walkBlend=0;walkDistance=0;
+    // Only remote-arena transitions require optical camera correction.
+    // Ordinary floor teleports leave the library in control of its camera rig.
+    if(guardianTransition){
+        guardianTransition.cameraPosition={...position};
+        syncTeleportCameraPosition(position);
+    }
     refreshTeleportCamera();
 }
 
 function respawnAtCheckpoint(fallback) {
     moveInsideLighthouse(lighthouseCheckpoint || fallback || {x:0,y:playerEyeHeight,z:5});
-    storyMessage('The last friendly spirit draws you back to safety.', 4500);
+    storyInstruction('The last friendly spirit draws you back to safety.', 4500);
 }
 
 // Only the guardian's physical landing gate restricts upward progress.
@@ -157,7 +183,7 @@ function guardianDialogueProximity(level){
 }
 
 function handleGuardianEncounter(position) {
-    if (developerMode || guardianTransitionActive() || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive()) return;
+    if (guardianTransitionActive() || guardian.departure!==null || guardianCombatPending || combatActive() || npcDialogueActive() || teddyWorkshopActive() || woodWorkshopActive()) return;
     const level=guardianLevel;
     const proximity=guardianDialogueProximity(level);
     if(level>0 && !friendlyGhostsReady(level)){

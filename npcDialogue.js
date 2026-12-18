@@ -123,7 +123,7 @@ const friendlyIntroductions={
         ['Seal','whispering','Something came out of the water...'],
         ['Seal','frightened','No. I don’t want to remember.'],
         ['Seal','pleading','Can you help me remember my family’s calls?'],
-        ['Seal','softly','There are four bells by the stairs.']
+        ['Seal','softly','There are five bells by the stairs.']
     ]
 };
 
@@ -175,7 +175,11 @@ const finalIntroduction=[
     ['Orville','relieved','You came. I was afraid you might not.'],
     ['Orville','voice breaking','I heard something climbing the stairs.'],
     ['Orville','quietly','Then it threw me through the glass.'],
-    ['Orville','whispering','It’s still here. Please... avenge me.'],
+    ['Orville','quietly','I was trying to keep it away from the light.'],
+    ['Orville','softly',"I don't think it knew what it was doing."],
+    ['Orville','gently',"I was angry at first. But I've made my peace with it."],
+    ['Orville','gently',"I don't want you to suffer the same fate."],
+    ['Orville','gently','Whatever happens, please find your own way home.'],
     ['Creature','exhausted','That light... every single night.'],
     ['Creature','wearily','It pierces the water. I haven’t slept in years.'],
     ['Creature','quietly','I wanted silence. Nothing more.'],

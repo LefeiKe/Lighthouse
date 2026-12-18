@@ -55,6 +55,134 @@ function stoneBand(scene,y,r,height) {
     });
 }
 
+// Actual openings in the fifth-storey wall. Three's cylinder azimuth is
+// measured from +Z, so the windows face the dock, east and the northern rocks.
+const watchroomFloor=32;
+const watchroomWindowBottom=33.0,watchroomWindowTop=35.65;
+const watchroomWindowHalfAngle=.115;
+const watchroomWindowAngles=[.26,Math.PI/2,Math.PI];
+function towerWallRadius(y){return 12-3*y/40;}
+function watchroomWindowLocation(theta,y=(watchroomWindowBottom+watchroomWindowTop)/2){
+    const r=towerWallRadius(y);
+    return {x:r*Math.sin(theta),y,z:r*Math.cos(theta)};
+}
+function towerWallSections(){
+    const full=2*Math.PI;
+    const sections=[{bottom:4,top:watchroomWindowBottom,start:0,span:full}];
+    let start=0;
+    for(const theta of watchroomWindowAngles){
+        const left=theta-watchroomWindowHalfAngle,right=theta+watchroomWindowHalfAngle;
+        sections.push({bottom:watchroomWindowBottom,top:watchroomWindowTop,start,span:left-start});
+        start=right;
+    }
+    sections.push({bottom:watchroomWindowBottom,top:watchroomWindowTop,start,span:full-start});
+    sections.push({bottom:watchroomWindowTop,top:40,start:0,span:full});
+    return sections;
+}
+function buildTowerWall(){
+    const T=AFRAME.THREE,scene=document.getElementById('VRScene');
+    const group=new T.Group();
+    const material=new T.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:T.DoubleSide,
+        normalScale:new T.Vector2(2,2)});
+    const loader=new T.TextureLoader();
+    for(const [id,key] of [['stoneWall','map'],['stoneNormal','normalMap'],['stoneRoughness','roughnessMap']]){
+        loader.load(document.getElementById(id).src,texture=>{
+            texture.wrapS=texture.wrapT=T.RepeatWrapping;
+            texture.repeat.set(40,18);
+            if(key==='map')texture.colorSpace=T.SRGBColorSpace;
+            material[key]=texture;material.needsUpdate=true;
+        });
+    }
+    for(const section of towerWallSections()){
+        const {bottom,top,start,span}=section;
+        const geometry=new T.CylinderGeometry(towerWallRadius(top),towerWallRadius(bottom),
+            top-bottom,Math.max(3,Math.ceil(128*span/(2*Math.PI))),1,true,start,span);
+        geometry.translate(0,(bottom+top)/2,0);
+        // Keep the original 40x18 stone tiling continuous across the bands.
+        const uv=geometry.attributes.uv;
+        for(let i=0;i<uv.count;i++){
+            uv.setXY(i,(start+uv.getX(i)*span)/(2*Math.PI),
+                (bottom-4+uv.getY(i)*(top-bottom))/36);
+        }
+        uv.needsUpdate=true;
+        group.add(new T.Mesh(geometry,material));
+    }
+    scene.object3D.add(group);
+}
+function buildWatchroomWindows(scene){
+    const height=watchroomWindowTop-watchroomWindowBottom;
+    for(const theta of watchroomWindowAngles){
+        const position=watchroomWindowLocation(theta);
+        const width=2*towerWallRadius(position.y)*Math.sin(watchroomWindowHalfAngle);
+        const frame=storyPart(scene,'a-entity',{position,rotation:{x:0,y:theta*180/Math.PI,z:0}});
+        // Deep stone jambs close the edges of the tapered stone surface, but
+        // no glass or solid back covers the opening.
+        for(const side of [-1,1]){
+            const jamb=storyBox(frame,side*(width/2+.015),0,0,.25,height+.26,.62,'#88837a');
+            jamb.setAttribute('material',{src:'#stoneWall',color:'#b2aaa0',roughness:1});
+        }
+        for(const side of [-1,1]){
+            const lintel=storyBox(frame,0,side*(height/2),0,width+.32,.24,.66,'#88837a');
+            lintel.setAttribute('material',{src:'#stoneWall',color:'#b2aaa0',roughness:1});
+        }
+        // A narrow iron mullion and sill keep the opening readable as a window.
+        architecturePart(frame,'a-box',{position:'0 0 -0.13',width:.085,height:height-.22,depth:.1},'steel',1,3);
+        architecturePart(frame,'a-box',{position:'0 -0.42 -0.13',width:width-.18,height:.07,depth:.1},'steel',3,1);
+    }
+}
+function watchroomWindowProximity(position){
+    if(Math.abs(position.y-playerEyeHeight-watchroomFloor)>1.25)return 0;
+    let distance=Infinity;
+    for(const theta of watchroomWindowAngles){
+        const window=watchroomWindowLocation(theta);
+        distance=Math.min(distance,Math.hypot(position.x-window.x,position.z-window.z));
+    }
+    return Math.max(0,Math.min(1,(3.5-distance)/2));
+}
+
+// The body is at (8,-17), so bay 6 (270–315 degrees) faces the rocks.
+const lanternBrokenBay=6;
+const lanternWindowRadius=8;
+const lanternWindowCorners=Array.from({length:8},(_,i)=>({
+    x:lanternWindowRadius*Math.cos(i*Math.PI/4),
+    z:lanternWindowRadius*Math.sin(i*Math.PI/4)
+}));
+function lanternWindowBlocksMove(from,x,z){
+    const feet=from.y-playerEyeHeight;
+    if(feet<40.15 || feet>47.25)return false;
+    for(let i=0;i<8;i++){
+        if(i===lanternBrokenBay)continue;
+        const a=lanternWindowCorners[i],b=lanternWindowCorners[(i+1)%8];
+        const rail={x1:a.x,z1:a.z,x2:b.x,z2:b.z,y1:feet,y2:feet};
+        const before=railDistance(rail,from.x,from.z,feet);
+        const after=railDistance(rail,x,z,feet);
+        if(after<.25 && (before>=.25 || after<before-1e-6))return true;
+    }
+    return false;
+}
+function addShatteredLanternGlass(pane,width){
+    const T=AFRAME.THREE,glass=new T.MeshStandardMaterial({
+        color:0xa1bac4,transparent:true,opacity:.48,roughness:.22,
+        metalness:.05,side:T.DoubleSide,depthWrite:false
+    });
+    // Jagged glass remains at the jambs and overhead, never across the passage.
+    const half=width/2-.09;
+    const triangles=[
+        [[-half,-3.1],[-half,.4],[-half+.52,-2.32]],
+        [[-half,.4],[-half,3.1],[-half+.83,2.66]],
+        [[half,-3.1],[half,-.5],[half-.74,-2.55]],
+        [[half,-.5],[half,3.1],[half-.64,1.85]],
+        [[-half,3.1],[-.65,3.1],[-1.65,2.35]],
+        [[-.65,3.1],[.9,3.1],[.27,2.43]],
+        [[.9,3.1],[half,3.1],[1.48,2.24]]
+    ];
+    const vertices=triangles.flatMap(t=>t.flatMap(([x,y])=>[x,y,0]));
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.computeVertexNormals();
+    const shard=storyPart(pane,'a-entity',{});
+    shard.setObject3D('mesh',new T.Mesh(geo,glass));
+}
 function buildArchitecture() {
     let scene=document.getElementById('VRScene');
     // Masonry courses break up the tower silhouette.
@@ -64,7 +192,7 @@ function buildArchitecture() {
     stoneBand(scene,40.4,12.15,0.24);
 
     // Recessed-looking shuttered niches on the exterior (not wall openings).
-    for(let i=0;i<5;i++){
+    for(let i=0;i<4;i++){
         let y=7+i*6.4, a=(i*1.45+0.9);
         let r=12-3*y/40;
         let window=storyPart(scene,'a-entity',{
@@ -84,6 +212,8 @@ function buildArchitecture() {
         architecturePart(window,'a-box',{position:'0 0.55 0.20',width:0.88,height:0.07,depth:0.05},'rust');
     }
 
+    buildWatchroomWindows(scene);
+
     // Balcony railing, with a continuous pair of horizontal iron rings.
     let railR=11.65, base=40.5;
     for(let i=0;i<40;i++){
@@ -95,7 +225,7 @@ function buildArchitecture() {
     }
 
     // Metal-framed lantern room with dirty, partially broken glass.
-    let radius=8, low=40.65, high=47.25;
+    let radius=lanternWindowRadius, low=40.65, high=47.25;
     for(let i=0;i<8;i++){
         let a=i*TWO_PI/8,b=(i+1)*TWO_PI/8;
         let x1=radius*cos(a),z1=radius*sin(a),x2=radius*cos(b),z2=radius*sin(b);
@@ -104,12 +234,14 @@ function buildArchitecture() {
             position:{x:cx,y:(low+high)/2,z:cz},
             rotation:{x:0,y:degrees(atan2(z1-z2,x2-x1)),z:0}
         });
-        for(let dy of [-3.15,0,3.15]){
+        const broken=i===lanternBrokenBay;
+        for(let dy of broken?[-3.15,3.15]:[-3.15,0,3.15]){
             architecturePart(pane,'a-box',{position:{x:0,y:dy,z:0},width,height:0.13,depth:0.17},'steel',4,1);
         }
+        // Add the corner posts separately so the broken opening has no mullion.
+        architecturePart(pane,'a-box',{position:{x:-width/2,y:0,z:0},width:.15,height:6.4,depth:.2},'steel',1,4);
+        if(broken){addShatteredLanternGlass(pane,width);continue;}
         architecturePart(pane,'a-box',{position:'0 0 0',width:0.12,height:6.4,depth:0.17},'steel',1,4);
-        // One open bay faces the site where the keeper fell.
-        if(i===0) continue;
         let glass=storyPart(pane,'a-plane',{width:width-0.2,height:6.3});
         glass.setAttribute('material',{
             shader:'standard',color:'#9eafb7',transparent:true,opacity:0.16,
@@ -330,7 +462,10 @@ function testTowerMove(from,x,z,inside){
             if(r<wall-0.30)side=true;
             if(r>wall+0.30)side=false;
         }else if(inside ? (r>wall-0.30 && r>oldR+1e-8) : (r<wall+0.30 && r<oldR-1e-8))return null;
-    }else if(inside && r>11.35 && r>oldR+1e-8)return null;
+    }else if(inside){
+        if(r>11.35 && r>oldR+1e-8)return null;
+        if(lanternWindowBlocksMove(from,x,z))return null;
+    }
     if(r<12.5 && feet>=-0.2){
         for(let rail of towerRailColliders){
             let old=railDistance(rail,from.x,from.z,feet);
@@ -344,7 +479,7 @@ function testTowerMove(from,x,z,inside){
 }
 
 function updateTowerMotion(position){
-    if(guardianTransitionActive() || document.getElementById('keeperNote').open || teddyWorkshopActive() || woodWorkshopActive() || finalBossLocksMovement())return position;
+    if(guardianTransitionActive() || document.getElementById('keeperNote').open || document.getElementById('watchroomJournal')?.open || teddyWorkshopActive() || woodWorkshopActive() || finalBossLocksMovement())return position;
     let forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
     let right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
     if(!forward && !right)return position;
@@ -358,17 +493,6 @@ function updateTowerMotion(position){
     let onStairs=stairFlights.some(f=>Math.abs(position.x-f.x)<stairWidth/2+0.1 && position.z>=Math.min(f.z0,f.z1)-0.1 && position.z<=Math.max(f.z0,f.z1)+0.1 && position.y-playerEyeHeight>=f.y0-0.5 && position.y-playerEyeHeight<=f.y1+0.5);
     let scale=(onStairs?stairSpeed:walkSpeed)*Math.min(deltaTime,100)/1000/Math.hypot(forward,right);
     let dx=(fx*forward-fz*right)*scale,dz=(fz*forward+fx*right)*scale;
-    // The dark arena has its own flat ground and bounds, independent of all tower colliders.
-    if(combatBattle && combatBattle.arena){
-        let x=position.x,z=position.z;
-        if(!combatBlocksMove(position,x+dx,z+dz)){x+=dx;z+=dz;}
-        else{
-            if(!combatBlocksMove(position,x+dx,z))x+=dx;
-            if(!combatBlocksMove(position,x,z+dz))z+=dz;
-        }
-        world.setUserPosition(x,combatBattle.origin.y+playerEyeHeight,z);
-        return world.getUserPosition();
-    }
     let steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/0.08));
     let current={x:position.x,y:position.y,z:position.z};
     let side=playerInside;
@@ -438,6 +562,19 @@ function installWalkingRenderEffect(){
     if(!renderer || renderer===walkRenderer)return;
     let originalRender=renderer.render;
     renderer.render=function(renderScene,camera,...rest){
+        // Apply the remote-arena camera position at actual render time, too.
+        // This prevents an idle A-Frame P5 camera tick from undoing teleport synchronization.
+        if(camera===scene.camera && !(renderer.xr && renderer.xr.isPresenting)){
+            if(typeof finalOrvilleLook!=='undefined' && finalOrvilleLook)faceTeleportDirection(finalOrvilleLook,scene);
+            const cinematic=typeof finalFallCameraPosition!=='undefined'?finalFallCameraPosition:null;
+            const target=cinematic || guardianTransition?.cameraPosition || combatBattle?.lastPlayerPosition;
+            if(target){
+                syncTeleportCameraPosition(target,scene);
+                if(cinematic && finalFallCameraDirection)faceTeleportDirection(finalFallCameraDirection,scene);
+                else if(guardianTransition?.lookDirection)faceTeleportDirection(guardianTransition.lookDirection,scene);
+                return originalRender.call(this,renderScene,camera,...rest);
+            }
+        }
         // Do not alter the player transform, collision checks, or VR views.
         if(camera!==scene.camera || (renderer.xr && renderer.xr.isPresenting) || walkBlend<0.001){
             return originalRender.call(this,renderScene,camera,...rest);

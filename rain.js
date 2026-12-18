@@ -54,7 +54,10 @@ function setupRain(){
 function updateRain(position){
     if(!coastalRain)return;
     const rain=coastalRain;
-    const outdoor=rainOutdoors(position,playerInside);
+    const peaceful=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
+    const storm=peaceful?1-(typeof peacefulDawnAmount==='function'?peacefulDawnAmount():1):1;
+    const outdoor=rainOutdoors(position,playerInside) && storm>.01;
+    rain.mesh.material.opacity=.48*storm;
     rain.mesh.visible=outdoor;
     if(!outdoor){rain.last=null;return;}
     const floor=position.y-playerEyeHeight-.10;
@@ -78,7 +81,7 @@ function updateRain(position){
         // Keep drops out of the tower and away from the player's eyes.
         const inTower=worldX*worldX+worldZ*worldZ<12*12;
         const tooClose=drop.x*drop.x+drop.z*drop.z<.65*.65;
-        const length=inTower||tooClose?0:drop.length;
+        const length=inTower||tooClose||i>=rainCount*storm?0:drop.length;
         rain.positions[j]=drop.x;
         rain.positions[j+1]=drop.y;
         rain.positions[j+2]=drop.z;

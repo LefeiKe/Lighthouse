@@ -24,7 +24,7 @@ function setupCoastalAudio(){
     window.addEventListener('pointerdown',unlock,true);
     window.addEventListener('keydown',unlock,true);
     document.addEventListener('visibilitychange',()=>{
-        if(document.hidden)setCoastalVolume(0);
+        if(document.hidden){setCoastalVolume(0);setStoveVolume(0);}
     });
 }
 
@@ -46,6 +46,10 @@ function startCoastalAudio(){
     master.gain.value=0;
     master.connect(context.destination);
     const buffer=makeCoastalNoise(context);
+    // Weather gets a separate bus so the rain and wind can disappear at dawn
+    // without silencing the waves.
+    const weather=context.createGain();weather.gain.value=1;weather.connect(master);
+    const surf=context.createGain();surf.gain.value=1;surf.connect(master);
 
     function noise(){
         const source=context.createBufferSource();
@@ -65,7 +69,7 @@ function startCoastalAudio(){
     const rainLow=filter('lowpass',6200);
     const rainGain=context.createGain();
     rainGain.gain.value=.24;
-    rain.connect(rainHigh);rainHigh.connect(rainLow);rainLow.connect(rainGain);rainGain.connect(master);
+    rain.connect(rainHigh);rainHigh.connect(rainLow);rainLow.connect(rainGain);rainGain.connect(weather);
     rain.start();
 
     // Lower, rhythmically swelling noise suggests breaking waves and retreating surf.
@@ -74,7 +78,7 @@ function startCoastalAudio(){
     const oceanLow=filter('lowpass',560,.55);
     const oceanGain=context.createGain();
     oceanGain.gain.value=.11;
-    ocean.connect(oceanHigh);oceanHigh.connect(oceanLow);oceanLow.connect(oceanGain);oceanGain.connect(master);
+    ocean.connect(oceanHigh);oceanHigh.connect(oceanLow);oceanLow.connect(oceanGain);oceanGain.connect(surf);
     ocean.start(0,1.7);
 
     // A quiet, distant wind bed, with slow changes in strength rather than sharp gusts.
@@ -83,7 +87,7 @@ function startCoastalAudio(){
     const windLow=filter('lowpass',1050,.55);
     const windGain=context.createGain();
     windGain.gain.value=.035;
-    wind.connect(windHigh);windHigh.connect(windLow);windLow.connect(windGain);windGain.connect(master);
+    wind.connect(windHigh);windHigh.connect(windLow);windLow.connect(windGain);windGain.connect(weather);
     wind.start(0,3.1);
 
     // Different slow modulations keep the weather from feeling like a fixed loop.
@@ -99,7 +103,7 @@ function startCoastalAudio(){
         swell(.068,.015,windGain.gain),swell(.097,.009,windGain.gain),
         swell(.074,115,windLow.frequency)];
 
-    coastalAudio={context,master,rain,ocean,wind,buffer,swells,target:null,nextCreak:null};
+    coastalAudio={context,master,weather,surf,calm:false,dawnLevel:0,rain,ocean,wind,buffer,swells,target:null,nextCreak:null,nextGull:null};
     setCoastalVolume(coastalAudioTarget);
 }
 
@@ -107,7 +111,7 @@ function setCoastalVolume(target){
     coastalAudioTarget=target;
     if(!coastalAudio || coastalAudio.target===target)return;
     coastalAudio.target=target;
-    if(target===0)coastalAudio.nextCreak=null;
+    if(target===0){coastalAudio.nextCreak=null;coastalAudio.nextGull=null;}
     const {context,master}=coastalAudio;
     // Exponential approach avoids clicks or sudden volume changes at the door.
     const now=context.currentTime;
@@ -153,12 +157,53 @@ function playCoastalCreak(audio,presence){
     source.stop(now+duration);
 }
 
+// A few quiet, distant gull-like calls at dawn, using a short pitched
+// two-part envelope rather than another continuously looping sound.
+function playCoastalGull(audio){
+    const {context,master}=audio,now=context.currentTime;
+    for(let i=0;i<2;i++){
+        const start=now+i*.42,duration=.28+Math.random()*.12;
+        const voice=context.createOscillator(),filter=context.createBiquadFilter(),envelope=context.createGain();
+        voice.type='triangle';
+        const pitch=620+Math.random()*180;
+        voice.frequency.setValueAtTime(pitch*.8,start);
+        voice.frequency.linearRampToValueAtTime(pitch*1.35,start+duration*.36);
+        voice.frequency.linearRampToValueAtTime(pitch*.76,start+duration);
+        filter.type='lowpass';filter.frequency.value=1700;filter.Q.value=.65;
+        envelope.gain.setValueAtTime(.0001,start);
+        envelope.gain.linearRampToValueAtTime(.028,start+duration*.13);
+        envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
+        voice.connect(filter);filter.connect(envelope);envelope.connect(master);
+        voice.onended=()=>[voice,filter,envelope].forEach(node=>node.disconnect());
+        voice.start(start);voice.stop(start+duration);
+    }
+}
+
 function updateCoastalAudio(position,openingVolume=1){
     // Quantize only the opening envelope; the gain node smooths each tiny step.
     const reveal=Math.round(Math.max(0,Math.min(1,openingVolume))*64)/64;
-    const target=coastalVolume(playerInside,position,document.hidden)*reveal;
+    const calm=typeof finalBossIsPeaceful==='function' && finalBossIsPeaceful();
+    const dawn=calm?(typeof peacefulDawnAmount==='function'?peacefulDawnAmount():1):0;
+    const balcony=calm && position.y>40.5 && position.y<48 && !document.hidden;
+    const target=Math.max(coastalVolume(playerInside,position,document.hidden),balcony?.24:0)*reveal;
     setCoastalVolume(target);
     if(!coastalAudio || coastalAudio.context.state!=='running')return;
+    coastalAudio.calm=calm;
+    const level=Math.round(dawn*32)/32;
+    if(coastalAudio.dawnLevel!==level){
+        coastalAudio.dawnLevel=level;
+        const now=coastalAudio.context.currentTime;
+        coastalAudio.surf.gain.setTargetAtTime(1-.45*level,now,.45);
+        coastalAudio.weather.gain.setTargetAtTime(1-level,now,.45);
+    }
+    if(calm && target && dawn>.45){
+        const now=coastalAudio.context.currentTime;
+        if(coastalAudio.nextGull===null)coastalAudio.nextGull=now+1+Math.random()*2;
+        else if(now>=coastalAudio.nextGull){
+            playCoastalGull(coastalAudio);
+            coastalAudio.nextGull=now+10+Math.random()*15;
+        }
+    }else coastalAudio.nextGull=null;
     const presence=coastalDockPresence(position,typeof dock!=='undefined'?dock:null);
     if(!target || reveal<1 || presence<.08){
         coastalAudio.nextCreak=null;
@@ -172,4 +217,118 @@ function updateCoastalAudio(position,openingVolume=1){
         playCoastalCreak(coastalAudio,presence);
         coastalAudio.nextCreak=now+13+Math.random()*12;
     }
+}
+
+// Fire ambience is a separate, indoor sound bus: it does not share the
+// outdoor master gain (which fades to zero when entering the lighthouse).
+let stoveAudio=null;
+function stovePresence(position,source,lit,inside,muted=false){
+    if(!lit || !inside || muted || !source)return 0;
+    // Smooth falloff through the room; stair height attenuates the sound too.
+    const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+    const distance=Math.hypot(position.x-source.x,position.z-source.z);
+    const height=Math.abs(position.y-playerEyeHeight-source.y);
+    return (1-smooth((distance-1.5)/7.5))*(1-smooth((height-1)/2.5));
+}
+
+function makeStoveCrackle(context){
+    const rate=context.sampleRate,duration=23;
+    const buffer=context.createBuffer(1,Math.floor(rate*duration),rate);
+    const data=buffer.getChannelData(0);
+    // The body of the fire is soft colored noise, not a constant loud hiss.
+    let low=0,mid=0;
+    const lowBlend=1-Math.exp(-2*Math.PI*180/rate);
+    const midBlend=1-Math.exp(-2*Math.PI*1800/rate);
+    for(let i=0;i<data.length;i++){
+        const noise=Math.random()*2-1;
+        low+=(noise-low)*lowBlend;
+        mid+=(noise-mid)*midBlend;
+        data[i]=low*.12+mid*.035;
+    }
+    // Irregular wood pops with fast attacks, woody resonances and short tails.
+    for(let t=.15;t<duration-.15;t+=.08+Math.random()*.62){
+        const offset=Math.floor(t*rate);
+        const length=Math.floor((.022+Math.random()*.095)*rate);
+        const strength=.13+Math.random()*.38;
+        const pitch=115+Math.random()*185;
+        let grain=0;
+        for(let i=0;i<length&&offset+i<data.length;i++){
+            const progress=i/Math.max(1,length);
+            const envelope=Math.min(1,progress*28)*Math.exp(-progress*6)*(1-progress);
+            grain=.34*grain+.66*(Math.random()*2-1);
+            const body=Math.sin(i/rate*pitch*2*Math.PI)*Math.exp(-progress*12);
+            data[offset+i]+=strength*envelope*(grain*.82+body*.18);
+        }
+    }
+    // Quiet loop seam avoids an artificial click each time it repeats.
+    const seam=Math.floor(rate*.025);
+    for(let i=0;i<seam;i++){
+        const fade=i/Math.max(1,seam);
+        data[i]*=fade;
+        data[data.length-1-i]*=fade;
+    }
+    return buffer;
+}
+function startStoveAudio(context){
+    const source=context.createBufferSource();
+    source.buffer=makeStoveCrackle(context);
+    source.loop=true;
+    const gain=context.createGain();gain.gain.value=0;
+    source.connect(gain);gain.connect(context.destination);
+    source.start();
+    stoveAudio={source,gain,context,target:0};
+}
+function setStoveVolume(target){
+    if(!stoveAudio || stoveAudio.target===target)return;
+    stoveAudio.target=target;
+    const {context,gain}=stoveAudio,now=context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(target,now,.42);
+}
+function updateStoveAudio(position,muted=false){
+    const keeper=friendlyGhosts.find(ghost=>ghost.hearth);
+    const hearth=keeper?.hearth;
+    const presence=stovePresence(position,hearth?.audioPosition,hearth?.lit,playerInside,muted||document.hidden);
+    // Start the single reusable loop only once the fire is audible.
+    if(presence && !stoveAudio && coastalAudio?.context.state==='running'){
+        try{startStoveAudio(coastalAudio.context);}catch(_){return;}
+    }
+    // Stronger crackling close to the fire without extending its audible range.
+    const target=Math.round(presence*64)/64*.82;
+    setStoveVolume(target);
+}
+
+// A one-shot throat-like rumble, independent of the muted indoor weather mix.
+// Reuse the unlocked Web Audio context: no large audio asset or new permission.
+function playFinalCreatureGrowl(){
+    if(!coastalAudio || coastalAudio.context.state!=='running' || document.hidden)return;
+    const {context,buffer}=coastalAudio,now=context.currentTime,duration=1.8;
+    const voice=context.createOscillator(),overtone=context.createOscillator();
+    const noise=context.createBufferSource(),filter=context.createBiquadFilter();
+    const body=context.createGain(),grit=context.createGain(),envelope=context.createGain();
+    const tremor=context.createOscillator(),depth=context.createGain();
+    voice.type='triangle';overtone.type='sawtooth';
+    voice.frequency.setValueAtTime(82,now);
+    voice.frequency.linearRampToValueAtTime(105,now+.32);
+    voice.frequency.exponentialRampToValueAtTime(45,now+duration);
+    overtone.frequency.setValueAtTime(164,now);
+    overtone.frequency.linearRampToValueAtTime(208,now+.32);
+    overtone.frequency.exponentialRampToValueAtTime(90,now+duration);
+    body.gain.value=.45;grit.gain.value=.22;
+    noise.buffer=buffer;
+    filter.type='lowpass';filter.Q.value=2.1;
+    filter.frequency.setValueAtTime(460,now);
+    filter.frequency.exponentialRampToValueAtTime(170,now+duration);
+    envelope.gain.setValueAtTime(.0001,now);
+    envelope.gain.linearRampToValueAtTime(.28,now+.26);
+    envelope.gain.linearRampToValueAtTime(.18,now+.95);
+    envelope.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    tremor.frequency.value=28;depth.gain.value=.045;
+    tremor.connect(depth);depth.connect(envelope.gain);
+    voice.connect(body);overtone.connect(grit);noise.connect(grit);
+    body.connect(filter);grit.connect(filter);filter.connect(envelope);
+    envelope.connect(context.destination);
+    const nodes=[voice,overtone,noise,tremor,depth,body,grit,filter,envelope];
+    voice.onended=()=>nodes.forEach(node=>node.disconnect());
+    for(const source of [voice,overtone,noise,tremor]){source.start(now);source.stop(now+duration);}
 }

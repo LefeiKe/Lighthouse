@@ -5,6 +5,9 @@ const combatHalfWidth = 1.9;
 const combatFront = -0.65;
 const combatBack = 2.2;
 const arenaDepth=2.0;
+const bossArenaHalfWidth=6;
+const bossArenaFront=-3.5,bossArenaBack=5.5;
+const bossMaxHealth=100,bossHarpoonDamage=5,bossFireCooldown=.60;
 
 function combatActive() {
     return combatBattle !== null;
@@ -18,19 +21,24 @@ function combatBlocksMove(from, x, z) {
     const side=battle.arena?dx*battle.right.x+dz*battle.right.z:dx;
     const depth=battle.arena?-(dx*battle.forward.x+dz*battle.forward.z):dz;
     const width=battle.arena?battle.halfWidth:combatHalfWidth;
-    return Math.abs(side)>width || depth<(battle.arena?-arenaDepth:combatFront) || depth>(battle.arena?arenaDepth:combatBack);
+    return Math.abs(side)>width || depth<(battle.arena?(battle.front??-arenaDepth):combatFront) || depth>(battle.arena?(battle.back??arenaDepth):combatBack);
 }
 
 function setupCombat() {
     if (combatHUD) return;
     combatHUD = document.createElement('div');
     combatHUD.id = 'combatHUD';
-    combatHUD.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:25;color:#f0e0c5;font-family:Georgia,serif;display:none;text-shadow:0 1px 5px black';
+    combatHUD.style.display='none';
     combatHUD.innerHTML = `
-        <div id="combatStatus" style="position:absolute;top:24px;left:50%;transform:translateX(-50%);text-align:center;background:rgba(8,10,13,.86);border:1px solid #776747;padding:10px 18px;width:max-content;max-width:85vw"></div>
-        <div id="combatInstructions" style="position:absolute;top:105px;left:50%;transform:translateX(-50%);width:max-content;max-width:85vw;text-align:center;background:rgba(8,10,13,.7);padding:8px 12px;font-size:14px"></div>
-        <div id="combatCrosshair" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:23px;display:none">+</div>
-        <div id="combatHitFlash" style="position:absolute;inset:0;box-shadow:inset 0 0 120px 35px #973b25;opacity:0"></div>`;
+        <div id="combatStatus">
+            <div class="combat-title"><span id="combatEnemyName"></span><span id="combatEnemyValue"></span></div>
+            <div id="combatEnemyTrack"><div id="combatEnemyBar"></div></div>
+        </div>
+        <div id="combatPlayerPips" aria-label="Player health"></div>
+        <div id="combatCrosshair" aria-hidden="true"></div>
+        <div id="combatReload"><div id="combatReloadTrack"><div id="combatReloadFill"></div></div><span id="combatReloadLabel"></span></div>
+        <div id="combatInstructions"></div>
+        <div id="combatHitFlash"></div>`;
     document.body.appendChild(combatHUD);
     // Capture the click before opening.js can trigger unrelated story targets.
     document.addEventListener('click', combatShoot, true);
@@ -43,10 +51,48 @@ function combatMesh(geometry, color, opacity=1) {
     }));
 }
 
+// Build from the lantern-room anatomy rather than the old unrelated arena
+// placeholder. Fit its head to the established combat target; the enemy root
+// still owns the same position, hitboxes, movement and projectile origins.
+function buildArenaCreature(enemy){
+    const T=AFRAME.THREE;
+    const visual=new T.Group();
+    visual.scale.set(1.6/1.65,1.45/1.65,1.6/1.65);
+    enemy.add(visual);
+    function shape(parent,x,y,z,sx,sy,sz,color){
+        const mesh=new T.Mesh(new T.SphereGeometry(1,16,12),new T.MeshStandardMaterial({color,roughness:.65}));
+        mesh.position.set(x,y,z);
+        mesh.scale.set(sx,sy,sz);
+        parent.add(mesh);
+        return mesh;
+    }
+    for(const part of [...finalCreatureHeadParts,...finalCreatureEyeParts])shape(visual,...part);
+    enemy.userData.tentacles=[];
+    for(let i=0;i<8;i++){
+        const limb=new T.Group();
+        const points=finalTentaclePoints(i,true);
+        const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p.x,p.y,p.z)));
+        const tube=new T.TubeGeometry(curve,20,finalTentacleAwakeRadius,7,false);
+        limb.add(new T.Mesh(tube,new T.MeshStandardMaterial({color:finalTentacleColor(i),roughness:.65})));
+        const tip=points.at(-1);
+        shape(limb,tip.x,tip.y,tip.z,finalTentacleAwakeTip,finalTentacleAwakeTip,finalTentacleAwakeTip,finalCreatureSkin);
+        visual.add(limb);
+        enemy.userData.tentacles.push(limb);
+    }
+    // Dedicated soft lighting allows the standard materials to remain visible
+    // in the black arena, without illuminating its unlit background.
+    enemy.add(new T.AmbientLight('#c4d4d3',.75));
+    const key=new T.PointLight('#e4d4b4',16,9,2);
+    key.position.set(-1.7,2.8,3.5);
+    enemy.add(key);
+}
+
 function buildCombatEnemy(battle,index=0) {
     const T = AFRAME.THREE;
     const enemy = new T.Group();
-    if (!battle.boss && typeof ghostSheet !== 'undefined' && ghostSheet && ghostSheet.image) {
+    if (battle.boss) {
+        buildArenaCreature(enemy);
+    } else if (typeof ghostSheet !== 'undefined' && ghostSheet && ghostSheet.image) {
         // Reuse Margot's existing spritesheet; animate a different row per ghost.
         const texture=ghostSheet.clone();
         texture.repeat.set(.25,.25);
@@ -58,9 +104,9 @@ function buildCombatEnemy(battle,index=0) {
         enemy.add(mesh);
         enemy.userData.spriteTexture=texture;
     } else {
-        // Primitive-backed monster: ocean-dark torso, luminous eyes and swaying tentacles.
-        const head = combatMesh(new T.SphereGeometry(1,24,16), battle.boss?'#28463c':'#657a72', .95);
-        head.scale.set(battle.boss?1.25:.78, battle.boss?1.15:1.08, .65);
+        // Primitive fallback for a guardian with an unavailable sprite.
+        const head = combatMesh(new T.SphereGeometry(1,24,16), '#657a72', .95);
+        head.scale.set(.78,1.08,.65);
         enemy.add(head);
         for (const side of [-1,1]) {
             const eye=combatMesh(new T.SphereGeometry(.105,12,8), '#ffe1a1');
@@ -68,11 +114,11 @@ function buildCombatEnemy(battle,index=0) {
             enemy.add(eye);
         }
         enemy.userData.tentacles=[];
-        for (let i=0; i<(battle.boss?7:4); i++) {
+        for (let i=0; i<4; i++) {
             const limb=new T.Group();
-            limb.position.set((i-((battle.boss?7:4)-1)/2)*.28,-.6,0);
+            limb.position.set((i-(4-1)/2)*.28,-.6,0);
             for(let j=0;j<7;j++){
-                const segment=combatMesh(new T.SphereGeometry(.17-j*.015,8,6),battle.boss?'#344e3b':'#708b79',.86);
+                const segment=combatMesh(new T.SphereGeometry(.17-j*.015,8,6),'#708b79',.86);
                 segment.position.set(Math.sin(j*.54+i)*j*.10,-j*.13,Math.sin(j*.5)*.12);
                 limb.add(segment);
             }
@@ -81,12 +127,14 @@ function buildCombatEnemy(battle,index=0) {
         }
     }
     const offset=(index-(battle.enemyCount-1)/2)*2.35;
-    const distance=battle.arena?4.6:3.3;
+    const distance=battle.boss&&battle.arena?7.6:battle.arena?4.6:3.3;
     enemy.position.set(battle.origin.x+battle.forward.x*distance+battle.right.x*offset,
         battle.eyeY,battle.origin.z+battle.forward.z*distance+battle.right.z*offset);
     // Billboard faces the player even during the fade, before the first combat tick.
     enemy.rotation.y=Math.atan2(battle.origin.x-enemy.position.x,battle.origin.z-enemy.position.z);
     battle.group.add(enemy);
+    enemy.traverse?.(node=>node.frustumCulled=false);
+    enemy.updateMatrixWorld?.(true);
     return enemy;
 }
 
@@ -142,24 +190,27 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     // Guardian arenas always open at the center, facing the fixed -Z direction.
     // Do not inherit a staircase yaw or a camera that was looking up the stairs.
     const forward=new T.Vector3(0,0,-1);
-    let eyeY=origin.y+1.65;
-    if(arena && scene.camera){
+    const eyeY=origin.y+playerEyeHeight;
+    if(arena){
+        syncTeleportCameraPosition({x:origin.x,y:eyeY,z:origin.z},scene);
         faceTeleportDirection({x:0,y:0,z:-1},scene);
-        const eye=new T.Vector3();
-        scene.camera.getWorldPosition(eye);
-        if(Math.abs(eye.y-eyeY)<3)eyeY=eye.y;
     }
     const right=new T.Vector3(-forward.z,0,forward.x);
     const battle={
-        level,boss,arena,enemyCount,forward,right,eyeY,halfWidth:enemyCount>1?3.5:3,origin:{...origin},onWin,onLose,
-        scene,group:new T.Group(),shots:[],goo:[],
-        health:4,maxHealth:4,enemyHealth:boss?7:0,
-        enemyMaxHealth:boss?7:0,
+        level,boss,arena,enemyCount,forward,right,eyeY,halfWidth:boss?bossArenaHalfWidth:enemyCount>1?3.5:3,front:boss?bossArenaFront:-arenaDepth,back:boss?bossArenaBack:arenaDepth,origin:{...origin},onWin,onLose,
+        scene,group:new T.Group(),shots:[],goo:[],lastPlayerPosition:{x:origin.x,y:eyeY,z:origin.z},
+        health:4,maxHealth:4,enemyHealth:boss?bossMaxHealth:0,
+        enemyMaxHealth:boss?bossMaxHealth:0,fireCooldown:boss?bossFireCooldown:.27,
         waveCount:boss?Infinity:enemyCount>1?12:late?9:7,
         launched:0,elapsed:0,nextWave:2,lastFire:-10,flashUntil:0,
         enemyHitUntil:0,spriteTexture:null
     };
     combatBattle=battle;
+    // The final-choice button is hidden now. Put keyboard focus back on the game.
+    if(scene.canvas){
+        scene.canvas.setAttribute('tabindex','-1');
+        scene.canvas.focus({preventScroll:true});
+    }
     scene.object3D.add(battle.group);
     if(arena){
         enterDarkArena(battle);
@@ -176,7 +227,7 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     // Thin glowing boundary conveys the actual movement bounds.
     const x=origin.x, y=origin.y+.04, z=origin.z;
     const width=arena?battle.halfWidth:combatHalfWidth;
-    const front=arena?-arenaDepth:combatFront,back=arena?arenaDepth:combatBack;
+    const front=arena?battle.front:combatFront,back=arena?battle.back:combatBack;
     const points=[
         [-width,front],[width,front],
         [width,back],[-width,back],
@@ -189,32 +240,96 @@ function startCombat({level=1, boss=false, origin, arena=false, enemyCount=1, on
     document.getElementById('storyMessage').hidden=true;
     combatHUD.style.display='block';
     document.getElementById('combatInstructions').textContent=boss?
-        'Goal: land 7 harpoon hits. Aim with the mouse and left-click to shoot. WASD to dodge green sea goo. You have 4 health.':
-        (enemyCount>1?'Three spirits are attacking. ': '')+
-        'Survive all incoming shots. WASD to dodge, aim and left-click to shoot the green goo. You have 4 health.';
-    if(arena)refreshTeleportCamera(scene);
+        'WASD to dodge · Left mouse button to fire · Aim for the creature’s body':
+        'WASD to dodge · Left mouse button to intercept sea goo';
+    if(arena){
+        syncTeleportCameraPosition({x:origin.x,y:eyeY,z:origin.z},scene);
+        faceTeleportDirection({x:0,y:0,z:-1},scene);
+        battle.group.updateMatrixWorld?.(true);
+        refreshTeleportCamera(scene);
+    }
     refreshCombatHud(battle);
     return true;
 }
 
 function refreshCombatHud(battle) {
-    const status=document.getElementById('combatStatus');
-    const health='Health: '+ '●'.repeat(battle.health)+'○'.repeat(battle.maxHealth-battle.health);
-    const goal=battle.boss?'Sea monster: '+battle.enemyHealth+' / '+battle.enemyMaxHealth:
-        'Waves remaining: '+(battle.waveCount-battle.launched+battle.goo.length);
-    status.textContent=health+'   |   '+goal;
+    const id=name=>document.getElementById(name);
+    const waves=Math.max(0,battle.waveCount-battle.launched+battle.goo.length);
+    id('combatEnemyName').textContent=battle.boss?'Sea creature':battle.enemyCount>1?'Vengeful spirits':'Vengeful spirit';
+    id('combatEnemyValue').textContent=battle.boss?battle.enemyHealth+' / '+battle.enemyMaxHealth:waves+' remaining';
+    id('combatEnemyTrack').style.display=battle.boss?'block':'none';
+    id('combatEnemyBar').style.width=(battle.boss?100*battle.enemyHealth/battle.enemyMaxHealth:0)+'%';
+    id('combatEnemyBar').classList?.toggle('combat-damaged',battle.elapsed<battle.enemyHitUntil);
+    id('combatPlayerPips').textContent='◆ '.repeat(battle.health)+'◇ '.repeat(battle.maxHealth-battle.health);
+    const charge=Math.min(1,Math.max(0,(battle.elapsed-battle.lastFire)/battle.fireCooldown));
+    id('combatReloadFill').style.width=charge*100+'%';
+    id('combatReloadLabel').textContent=charge<1?'Reloading':'Harpoon ready';
+}
+
+function combatArenaPlayerPosition(battle,position){
+    // The arena controller owns its position. The A-Frame P5 rig may report an
+    // earlier position (or the tower floor) while its camera catches up.
+    return battle.arena?battle.lastPlayerPosition:position;
+}
+
+function updateCombatMovement(battle){
+    const position=battle.lastPlayerPosition;
+    if(guardianTransitionActive())return position;
+    const forward=Number(movementKeys.has('KeyW')||movementKeys.has('ArrowUp'))-
+        Number(movementKeys.has('KeyS')||movementKeys.has('ArrowDown'));
+    const right=Number(movementKeys.has('KeyD')||movementKeys.has('ArrowRight'))-
+        Number(movementKeys.has('KeyA')||movementKeys.has('ArrowLeft'));
+    if(!forward && !right)return position;
+
+    const heading=new AFRAME.THREE.Vector3(battle.forward.x,0,battle.forward.z);
+    battle.scene?.camera?.getWorldDirection(heading);
+    const horizontal=Math.hypot(heading.x,heading.z);
+    const fx=horizontal>.001?heading.x/horizontal:battle.forward.x;
+    const fz=horizontal>.001?heading.z/horizontal:battle.forward.z;
+    const step=walkSpeed*Math.min(Math.max(0,deltaTime||0),100)/1000/Math.hypot(forward,right);
+    const dx=(fx*forward-fz*right)*step,dz=(fz*forward+fx*right)*step;
+    const x=position.x+dx-battle.origin.x,z=position.z+dz-battle.origin.z;
+
+    // Clip to the actual rectangular arena, including sliding along its edges.
+    const side=Math.max(-battle.halfWidth,Math.min(battle.halfWidth,x*battle.right.x+z*battle.right.z));
+    const depth=Math.max(battle.front,Math.min(battle.back,-(x*battle.forward.x+z*battle.forward.z)));
+    const next={
+        x:battle.origin.x+battle.right.x*side-battle.forward.x*depth,
+        y:battle.eyeY,
+        z:battle.origin.z+battle.right.z*side-battle.forward.z*depth
+    };
+    // Publish before touching the camera/rig, so render and projectile updates
+    // never snap back to an old position from getUserPosition().
+    battle.lastPlayerPosition=next;
+    world.setUserPosition(next.x,next.y,next.z);
+    syncTeleportCameraPosition(next,battle.scene);
+    return next;
+}
+function combatCanFire(battle){
+    return battle.elapsed-battle.lastFire>=battle.fireCooldown;
+}
+function combatBossDamage(battle){
+    battle.enemyHealth=Math.max(0,battle.enemyHealth-bossHarpoonDamage);
+    battle.enemyHitUntil=battle.elapsed+.18;
+}
+function combatWaveDelay(battle){
+    // Three individually aimed shots, then a longer breathing/reload window.
+    if(battle.boss)return battle.launched%3===0?2.05:.42;
+    return battle.enemyCount>1?1.05:battle.level>1?1.4:1.65;
 }
 
 function combatShoot(event) {
     const battle=combatBattle;
-    if(guardianTransitionActive() || !battle || event.target!==battle.scene.canvas || event.button!==0 || !battle.scene.camera) return;
+    if(guardianTransitionActive() || !battle || (event.target!==battle.scene.canvas && document.pointerLockElement!==battle.scene.canvas) || event.button!==0 || !battle.scene.camera) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if(battle.elapsed-battle.lastFire<.27) return;
-    battle.lastFire=battle.elapsed;
+    if(!combatCanFire(battle)) return;
     const T=AFRAME.THREE;
     const rect=battle.scene.canvas.getBoundingClientRect();
     if(!rect.width || !rect.height) return;
+    if(battle.arena)syncTeleportCameraPosition(combatArenaPlayerPosition(battle),battle.scene);
+    refreshTeleportCamera(battle.scene);
+    battle.lastFire=battle.elapsed;
     const pointer=document.pointerLockElement ? new T.Vector2(0,0) :
         new T.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
     const ray=new T.Raycaster();
@@ -229,7 +344,7 @@ function combatShoot(event) {
     mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);
     mesh.position.copy(ray.ray.origin).addScaledVector(dir,.34);
     battle.group.add(mesh);
-    battle.shots.push({mesh,velocity:dir.multiplyScalar(13),age:0});
+    battle.shots.push({mesh,velocity:dir.multiplyScalar(battle.boss?23:13),age:0});
 }
 
 function launchCombatGoo(battle,position) {
@@ -244,7 +359,7 @@ function launchCombatGoo(battle,position) {
     const direction=target.sub(mesh.position).normalize();
     mesh.position.addScaledVector(direction,.65);
     battle.group.add(mesh);
-    const speed=battle.boss?4.1:battle.level>1?3.45:2.9;
+    const speed=battle.boss?5.2:battle.level>1?3.45:2.9;
     battle.goo.push({mesh,velocity:direction.multiplyScalar(speed),age:0});
     battle.launched++;
 }
@@ -267,9 +382,20 @@ function combatSegmentDistance(a,b,point) {
     return a.clone().addScaledVector(segment,t).distanceTo(point);
 }
 
+function combatBossHit(before,after,enemy){
+    if(combatSegmentDistance(before,after,enemy.position)<1.55)return true;
+    const lower=enemy.position.clone();
+    lower.y-=1.2;
+    return combatSegmentDistance(before,after,lower)<1.15;
+}
+
 function updateCombat(position) {
     const battle=combatBattle;
     if(!battle) return;
+    if(battle.arena){
+        position=combatArenaPlayerPosition(battle,position);
+        syncTeleportCameraPosition(position,battle.scene);
+    }
     const T=AFRAME.THREE;
     const dt=Math.min(.075,Math.max(0,deltaTime/1000||.016));
     battle.elapsed+=dt;
@@ -278,23 +404,29 @@ function updateCombat(position) {
         enemy.position.y=battle.eyeY+Math.sin(time*1.6+index)*.13;
         enemy.rotation.y=Math.atan2(position.x-enemy.position.x,position.z-enemy.position.z);
         const {tentacles,spriteTexture}=enemy.userData;
-        if(tentacles)tentacles.forEach((limb,i)=>limb.rotation.z=Math.sin(time*2+i)*.21);
+        if(tentacles)tentacles.forEach((limb,i)=>{
+            if(battle.boss){
+                limb.rotation.y=Math.sin(time*1.4+i)*.08;
+                limb.rotation.z=Math.sin(time*1.6+i)*.045;
+            }else limb.rotation.z=Math.sin(time*2+i)*.21;
+        });
         if(spriteTexture)spriteTexture.offset.x=(Math.floor(time*5+index)%4)*.25;
         enemy.scale.setScalar(time<battle.enemyHitUntil?0.91:1);
     });
 
     if(time>=battle.nextWave && battle.launched<battle.waveCount) {
         launchCombatGoo(battle,position);
-        battle.nextWave=time+(battle.boss?1.25:battle.enemyCount>1?1.05:battle.level>1?1.4:1.65);
+        battle.nextWave=time+combatWaveDelay(battle);
     }
 
-    // Harpoons intercept the swept path of goo before checking impact on the player.
+    // Guardian shots intercept goo. During the boss fight, harpoons penetrate goo
+    // and damage the monster, so incoming volleys cannot absorb every shot.
     for(let i=battle.shots.length-1;i>=0;i--){
         const shot=battle.shots[i], before=shot.mesh.position.clone();
         shot.mesh.position.addScaledVector(shot.velocity,dt);
         shot.age+=dt;
         let consumed=false;
-        for(let j=battle.goo.length-1;j>=0;j--){
+        for(let j=battle.boss?-1:battle.goo.length-1;j>=0;j--){
             const slime=battle.goo[j];
             const predicted=slime.mesh.position.clone().addScaledVector(slime.velocity,dt*.5);
             if(combatSegmentDistance(before,shot.mesh.position,predicted)<.41) {
@@ -303,12 +435,11 @@ function updateCombat(position) {
                 break;
             }
         }
-        if(!consumed && battle.boss && combatSegmentDistance(before,shot.mesh.position,battle.enemy.position)<1.2) {
-            battle.enemyHealth--;
-            battle.enemyHitUntil=time+.18;
+        if(!consumed && battle.boss && combatBossHit(before,shot.mesh.position,battle.enemy)) {
+            combatBossDamage(battle);
             consumed=true;
         }
-        if(consumed || shot.age>1.5) removeCombatProjectile(battle,battle.shots,i);
+        if(consumed || shot.age>(battle.boss?2.2:1.5)) removeCombatProjectile(battle,battle.shots,i);
     }
 
     const player=new T.Vector3(position.x,position.y-.16,position.z);
@@ -320,7 +451,7 @@ function updateCombat(position) {
             battle.health--;
             battle.flashUntil=time+.24;
             removeCombatProjectile(battle,battle.goo,i);
-        }else if(slime.age>3.1){
+        }else if(slime.age>(battle.boss?4.5:3.1)){
             removeCombatProjectile(battle,battle.goo,i);
         }
     }

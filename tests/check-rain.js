@@ -24,3 +24,12 @@ assert.strictEqual(children[0].visible,false);
 assert.strictEqual(run('rainWrap(-8,-7,7)'),6);
 assert(run('let drop={x:0,y:.01,z:0,speed:10,length:.4};rainStepDrop(drop,.1,0,0,0,()=>.5);drop.y>=0&&drop.y<8'));
 console.log('PASS: single batched rain mesh, local movement, wrapping, indoor and arena visibility');
+
+ctx.finalBossIsPeaceful=()=>true;
+ctx.peacefulDawnAmount=()=>.5;
+run('playerInside=false;updateRain({x:0,y:1.65,z:37})');
+assert(children[0].visible && children[0].material.opacity===.24);
+ctx.peacefulDawnAmount=()=>1;
+run('playerInside=false;updateRain({x:0,y:1.65,z:37})');
+assert.strictEqual(children[0].visible,false);
+console.log('PASS: rain stays off in peaceful free exploration');

@@ -85,3 +85,47 @@ assert.equal(run('coastalAudio.target'),0);
 run('updateCoastalAudio({x:-3,y:1.65,z:45},.5)');
 assert.equal(run('coastalAudio.target'),.36);
 console.log('PASS: automatic startup, gesture fallback, reusable rain/surf/wind loops, rare attenuated dock creaks, cleanup, smooth indoor fade, outdoor return, no repeated scheduling, hidden-tab quiet');
+
+// Stove sound does not play before ignition, uses a separate gain,
+// fades by distance and floor, and is muted during combat or a hidden tab.
+run('let playerEyeHeight=1.65;let friendlyGhosts=[{hearth:{lit:false,audioPosition:{x:.2,y:16,z:-9.8}}}];playerInside=true');
+const beforeStove=sources.length;
+run('updateStoveAudio({x:.2,y:17.65,z:-8.4})');
+assert.equal(sources.length,beforeStove);
+run('friendlyGhosts[0].hearth.lit=true;updateStoveAudio({x:.2,y:17.65,z:-8.4})');
+assert.equal(sources.length,beforeStove+1);
+assert(sources.at(-1).loop);
+const nearGain=run('stoveAudio.target');
+assert(nearGain>0);
+run('updateStoveAudio({x:.2,y:17.65,z:-5.8})');
+const midGain=run('stoveAudio.target');
+assert(midGain>0 && midGain<nearGain);
+run('updateStoveAudio({x:.2,y:17.65,z:1})');
+assert.equal(run('stoveAudio.target'),0);
+run('updateStoveAudio({x:.2,y:17.65,z:-8.4})');
+assert.equal(run('stoveAudio.target'),nearGain);
+assert.equal(sources.length,beforeStove+1);
+run('updateStoveAudio({x:.2,y:25.65,z:-8.4})');
+assert.equal(run('stoveAudio.target'),0);
+run('updateStoveAudio({x:.2,y:17.65,z:-8.4},true)');
+assert.equal(run('stoveAudio.target'),0);
+run('updateStoveAudio({x:.2,y:17.65,z:-8.4})');
+ctx.document.hidden=true;events.visibilitychange();
+assert.equal(run('stoveAudio.target'),0);
+assert.equal(targets.at(-1)[2],.42);
+console.log('PASS: fire starts only after lighting, smooth proximity and height attenuation, no duplicate audio loops, hidden tab and combat mute');
+
+ctx.finalBossIsPeaceful=()=>true;
+ctx.peacefulDawnAmount=()=>.5;
+ctx.document.hidden=false;
+run('playerInside=false;updateCoastalAudio({x:-3,y:1.65,z:45})');
+assert(run('coastalAudio.calm'));
+assert.equal(run('coastalAudio.target'),.72);
+assert.equal(targets.at(-1)[0],.5);
+ctx.peacefulDawnAmount=()=>1;
+run('updateCoastalAudio({x:-3,y:1.65,z:45})');
+assert.equal(targets.at(-1)[0],0);
+assert(run('coastalAudio.nextGull!==null'));
+run('coastalAudio.context.currentTime=coastalAudio.nextGull;updateCoastalAudio({x:-3,y:1.65,z:45})');
+assert(run('coastalAudio.nextGull>coastalAudio.context.currentTime'));
+console.log('PASS: dawn fades rain and wind without muting the ocean');
